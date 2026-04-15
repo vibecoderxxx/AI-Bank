@@ -2,6 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
   Platform,
+  ScrollView,
   SectionList,
   StyleSheet,
   Text,
@@ -85,7 +86,12 @@ export default function TransactionsScreen() {
       </View>
 
       {/* Category Filter */}
-      <View style={[styles.filterRow, { backgroundColor: colors.background }]}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={[styles.filterScroll, { backgroundColor: colors.background }]}
+        contentContainerStyle={styles.filterRow}
+      >
         {CATEGORIES.map((cat) => (
           <TouchableOpacity
             key={cat}
@@ -108,7 +114,7 @@ export default function TransactionsScreen() {
             </Text>
           </TouchableOpacity>
         ))}
-      </View>
+      </ScrollView>
 
       <SectionList
         sections={sections}
@@ -156,26 +162,27 @@ export default function TransactionsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1 },
-  title: { fontSize: 24, fontFamily: "Onest_700Bold", marginBottom: 16 },
-  summaryRow: { flexDirection: "row", gap: 12, marginBottom: 12 },
-  summaryBox: { flex: 1, borderRadius: 12, padding: 12 },
+  header: { paddingHorizontal: 20, paddingBottom: 20, borderBottomWidth: 1 },
+  title: { fontSize: 24, fontFamily: "Onest_700Bold", marginBottom: 18 },
+  summaryRow: { flexDirection: "row", gap: 12, marginBottom: 14 },
+  summaryBox: { flex: 1, borderRadius: 14, padding: 14 },
   summaryLabel: { fontSize: 12, color: "#6b7280", marginBottom: 4 },
   summaryAmount: { fontSize: 16, fontFamily: "Onest_700Bold" },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
     borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     gap: 8,
     borderWidth: 1,
   },
   searchInput: { flex: 1, fontSize: 14, fontFamily: "Onest_400Regular" },
+  filterScroll: { flexGrow: 0 },
   filterRow: {
     flexDirection: "row",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     gap: 8,
   },
   filterChip: {
@@ -185,28 +192,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   filterChipText: { fontSize: 12, fontFamily: "Onest_500Medium" },
-  sectionHeader: { paddingTop: 16, paddingBottom: 8 },
+  sectionHeader: { paddingTop: 18, paddingBottom: 10 },
   sectionTitle: { fontSize: 13, fontFamily: "Onest_500Medium", letterSpacing: 0.3 },
   txRow: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 8,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 10,
     gap: 12,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 1,
   },
-  txIcon: { width: 44, height: 44, borderRadius: 12, justifyContent: "center", alignItems: "center" },
+  txIcon: { width: 46, height: 46, borderRadius: 13, justifyContent: "center", alignItems: "center" },
   txInfo: { flex: 1 },
   txTitle: { fontSize: 15, fontFamily: "Onest_500Medium" },
-  txDesc: { fontSize: 12, marginTop: 2 },
-  txCategory: { fontSize: 11, marginTop: 2, fontFamily: "Onest_500Medium" },
+  txDesc: { fontSize: 12, marginTop: 3 },
+  txCategory: { fontSize: 11, marginTop: 3, fontFamily: "Onest_500Medium" },
   txRight: { alignItems: "flex-end" },
   txAmount: { fontSize: 15, fontFamily: "Onest_600SemiBold" },
-  txTime: { fontSize: 11, marginTop: 2 },
+  txTime: { fontSize: 11, marginTop: 3 },
   empty: { alignItems: "center", paddingTop: 64, gap: 12 },
   emptyText: { fontSize: 16, fontFamily: "Onest_400Regular" },
 });

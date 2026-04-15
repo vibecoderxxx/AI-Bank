@@ -2,9 +2,10 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Animated,
+  Easing,
   Platform,
   Pressable,
   ScrollView,
@@ -78,6 +79,23 @@ export default function HomeScreen() {
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
+  // Animated gradient border for Ask AI
+  const borderSpin = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.loop(
+      Animated.timing(borderSpin, {
+        toValue: 1,
+        duration: 2800,
+        easing: Easing.linear,
+        useNativeDriver: Platform.OS !== "web",
+      })
+    ).start();
+  }, []);
+  const rotateDeg = borderSpin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0deg", "360deg"],
+  });
+
   const formatBalance = (val: number) => {
     return val.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   };
@@ -109,12 +127,24 @@ export default function HomeScreen() {
           <TouchableOpacity style={styles.profileButton} onPress={() => router.push("/profile")}>
             <Feather name="user" size={18} color="#fff" />
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push("/chat")}
-            style={styles.aiButtonCenter}
-          >
-            <Feather name="cpu" size={14} color="#fff" />
-            <Text style={styles.aiButtonText}>Ask AI</Text>
+          {/* Ask AI — animated gradient border */}
+          <TouchableOpacity onPress={() => router.push("/chat")} activeOpacity={0.82}>
+            <View style={styles.aiGradientOuter}>
+              <View style={styles.aiGradientCenter}>
+                <Animated.View style={[styles.aiGradientRotator, { transform: [{ rotate: rotateDeg }] }]}>
+                  <LinearGradient
+                    colors={["#c084fc", "#60a5fa", "#34d399", "#fb7185", "#c084fc"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                  />
+                </Animated.View>
+                <View style={styles.aiButtonInner}>
+                  <Feather name="cpu" size={14} color="#fff" />
+                  <Text style={styles.aiButtonText}>Ask AI</Text>
+                </View>
+              </View>
+            </View>
           </TouchableOpacity>
           <TouchableOpacity style={styles.notifButton} onPress={() => router.push("/notifications")}>
             <Feather name="bell" size={20} color="rgba(255,255,255,0.9)" />
@@ -260,14 +290,28 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  aiButtonCenter: {
+  aiGradientOuter: {
+    borderRadius: 22,
+    overflow: "hidden",
+  },
+  aiGradientCenter: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  aiGradientRotator: {
+    position: "absolute",
+    width: 200,
+    height: 200,
+  },
+  aiButtonInner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: "rgba(30, 10, 90, 0.55)",
     borderRadius: 20,
     paddingHorizontal: 18,
     paddingVertical: 9,
     gap: 6,
+    margin: 1.5,
   },
   aiButtonText: { color: "#fff", fontSize: 13, fontFamily: "Onest_500Medium" },
   balanceSection: { alignItems: "center" },

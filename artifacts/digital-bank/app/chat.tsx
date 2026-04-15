@@ -31,6 +31,15 @@ interface Message {
   imageUri?: string;
 }
 
+const CONTACTS = [
+  { id: "1", name: "Emma Larsson",   initials: "EL", color: "#6366f1" },
+  { id: "2", name: "Marco Ricci",    initials: "MR", color: "#10b981" },
+  { id: "3", name: "Priya Nair",     initials: "PN", color: "#f59e0b" },
+  { id: "4", name: "James Müller",   initials: "JM", color: "#ef4444" },
+  { id: "5", name: "Sofia Andersen", initials: "SA", color: "#8b5cf6" },
+  { id: "6", name: "Luca Ferrari",   initials: "LF", color: "#0ea5e9" },
+];
+
 const SUGGESTIONS = [
   { icon: "✦", label: "What can AI do?" },
   { icon: "💳", label: "Check my balance" },
@@ -92,6 +101,9 @@ export default function ChatScreen() {
   const [attachedImage, setAttachedImage] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [showContacts, setShowContacts] = useState(false);
+  const [contactQuery, setContactQuery] = useState("");
+  const inputRef = useRef<TextInput>(null);
   const recordingRef = useRef<Audio.Recording | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const listRef = useRef<FlatList>(null);
@@ -301,6 +313,32 @@ export default function ChatScreen() {
     }
   };
 
+  const handleInputChange = (text: string) => {
+    setInput(text);
+    const atIdx = text.lastIndexOf("@");
+    if (atIdx !== -1) {
+      const query = text.slice(atIdx + 1).split(" ")[0];
+      setContactQuery(query);
+      setShowContacts(true);
+    } else {
+      setShowContacts(false);
+      setContactQuery("");
+    }
+  };
+
+  const selectContact = (name: string) => {
+    const atIdx = input.lastIndexOf("@");
+    const newText = input.slice(0, atIdx) + `@${name} `;
+    setInput(newText);
+    setShowContacts(false);
+    setContactQuery("");
+    inputRef.current?.focus();
+  };
+
+  const filteredContacts = CONTACTS.filter((c) =>
+    c.name.toLowerCase().includes(contactQuery.toLowerCase())
+  );
+
   const renderItem = useCallback(({ item }: { item: Message }) => <ChatBubble message={item} />, []);
   const keyExtractor = useCallback((item: Message) => item.id, []);
   const isEmpty = messages.length === 0 && !isLoading;
@@ -381,48 +419,79 @@ export default function ChatScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0}>
         <View style={[styles.inputArea, { paddingBottom: bottomPadding + 10 }]}>
 
-          {/* Attached image preview */}
-          {attachedImage && (
-            <View style={styles.previewRow}>
-              <View style={styles.imagePreviewWrapper}>
-                <Image source={{ uri: attachedImage }} style={styles.imagePreview} resizeMode="cover" />
-                <TouchableOpacity style={styles.removeImageBtn} onPress={() => setAttachedImage(null)}>
-                  <Feather name="x" size={12} color="#fff" />
-                </TouchableOpacity>
-              </View>
+          {/* Contact mention suggestions */}
+          {showContacts && filteredContacts.length > 0 && (
+            <View style={styles.contactPopover}>
+              <Text style={styles.contactPopoverLabel}>Tag to send money</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.contactList}>
+                {filteredContacts.map((c) => (
+                  <TouchableOpacity key={c.id} style={styles.contactChip} onPress={() => selectContact(c.name)}>
+                    <View style={[styles.contactAvatar, { backgroundColor: c.color + "33" }]}>
+                      <Text style={[styles.contactInitials, { color: c.color }]}>{c.initials}</Text>
+                    </View>
+                    <Text style={styles.contactName} numberOfLines={1}>{c.name.split(" ")[0]}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
             </View>
           )}
 
-          {/* Recording indicator */}
-          {isRecording && (
-            <View style={styles.recordingBanner}>
-              <Animated.View style={[styles.recordingDot, { transform: [{ scale: pulseAnim }] }]} />
-              <Text style={styles.recordingText}>Listening… tap mic to finish</Text>
-            </View>
-          )}
-          {isTranscribing && (
-            <View style={styles.recordingBanner}>
-              <ActivityIndicator size="small" color="#a78bfa" />
-              <Text style={styles.recordingText}>Transcribing…</Text>
+          {/* Image preview + recording status row */}
+          {(attachedImage || isRecording || isTranscribing) && (
+            <View style={styles.statusRow}>
+              {attachedImage && (
+                <View style={styles.imagePreviewWrapper}>
+                  <Image source={{ uri: attachedImage }} style={styles.imagePreview} resizeMode="cover" />
+                  <TouchableOpacity style={styles.removeImageBtn} onPress={() => setAttachedImage(null)}>
+                    <Feather name="x" size={11} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+              )}
+              {isRecording && (
+                <View style={styles.recordingBadge}>
+                  <Animated.View style={[styles.recordingDot, { transform: [{ scale: pulseAnim }] }]} />
+                  <Text style={styles.recordingText}>Listening…</Text>
+                </View>
+              )}
+              {isTranscribing && (
+                <View style={styles.recordingBadge}>
+                  <ActivityIndicator size="small" color="#a78bfa" />
+                  <Text style={styles.recordingText}>Transcribing…</Text>
+                </View>
+              )}
             </View>
           )}
 
-          {/* Input pill */}
+          {/* Single inline input pill */}
           <View style={styles.inputPill}>
-            {/* Left actions */}
-            <TouchableOpacity style={styles.actionBtn} onPress={pickFromGallery}>
-              <Feather name="image" size={20} color="rgba(255,255,255,0.6)" />
+            <TouchableOpacity style={styles.iconBtn} onPress={pickFromGallery} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
+              <Feather name="image" size={19} color="rgba(255,255,255,0.55)" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionBtn} onPress={takePhoto}>
-              <Feather name="camera" size={20} color="rgba(255,255,255,0.6)" />
+            <TouchableOpacity style={styles.iconBtn} onPress={takePhoto} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
+              <Feather name="camera" size={19} color="rgba(255,255,255,0.55)" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.iconBtn}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+              onPress={() => {
+                const newText = input.endsWith(" ") || input === "" ? input + "@" : input + " @";
+                setInput(newText);
+                setShowContacts(true);
+                setContactQuery("");
+                inputRef.current?.focus();
+              }}
+            >
+              <Text style={styles.atIcon}>@</Text>
             </TouchableOpacity>
 
-            {/* Text input */}
+            <View style={styles.divider} />
+
             <TextInput
+              ref={inputRef}
               value={input}
-              onChangeText={setInput}
-              placeholder={isRecording ? "Listening…" : "Ask AI Assistant"}
-              placeholderTextColor={isRecording ? "#a78bfa" : "rgba(255,255,255,0.35)"}
+              onChangeText={handleInputChange}
+              placeholder={isRecording ? "Listening…" : "Message"}
+              placeholderTextColor={isRecording ? "#a78bfa" : "rgba(255,255,255,0.3)"}
               style={[styles.textInput, isRecording && styles.textInputRecording]}
               multiline
               maxLength={500}
@@ -432,18 +501,14 @@ export default function ChatScreen() {
               editable={!isRecording}
             />
 
-            {/* Right: mic (when empty) or send */}
             {canSend ? (
               <TouchableOpacity style={styles.sendBtn} onPress={() => sendMessage()}>
-                <Feather name="arrow-up" size={18} color="#fff" />
+                <Feather name="arrow-up" size={17} color="#fff" />
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity
-                style={[styles.micBtn, isRecording && styles.micBtnActive]}
-                onPress={handleMic}
-              >
+              <TouchableOpacity style={[styles.micBtn, isRecording && styles.micBtnActive]} onPress={handleMic}>
                 <Animated.View style={{ transform: [{ scale: isRecording ? pulseAnim : new Animated.Value(1) }] }}>
-                  <Feather name="mic" size={18} color={isRecording ? "#ff4d6d" : "rgba(255,255,255,0.7)"} />
+                  <Feather name="mic" size={17} color={isRecording ? "#ff4d6d" : "rgba(255,255,255,0.6)"} />
                 </Animated.View>
               </TouchableOpacity>
             )}
@@ -555,91 +620,141 @@ const styles = StyleSheet.create({
   botBubbleText: { color: "rgba(255,255,255,0.9)", paddingHorizontal: 16, paddingVertical: 12 },
   bubbleImage: { width: 200, height: 150, borderRadius: 12 },
 
+  /* Contact popover */
+  contactPopover: {
+    backgroundColor: "rgba(20,10,50,0.95)",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    paddingTop: 10,
+    paddingBottom: 8,
+    marginBottom: 4,
+  },
+  contactPopoverLabel: {
+    color: "rgba(255,255,255,0.45)",
+    fontSize: 11,
+    fontFamily: "Onest_500Medium",
+    letterSpacing: 0.4,
+    paddingHorizontal: 14,
+    marginBottom: 8,
+    textTransform: "uppercase",
+  },
+  contactList: { paddingHorizontal: 10, gap: 6 },
+  contactChip: {
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    minWidth: 56,
+  },
+  contactAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  contactInitials: { fontSize: 14, fontFamily: "Onest_600SemiBold" },
+  contactName: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontFamily: "Onest_500Medium", textAlign: "center" },
+
+  /* Status row (image preview / recording) */
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 4,
+    marginBottom: 4,
+  },
+  imagePreviewWrapper: { position: "relative" },
+  imagePreview: { width: 56, height: 56, borderRadius: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
+  removeImageBtn: {
+    position: "absolute",
+    top: -5,
+    right: -5,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "rgba(0,0,0,0.75)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  recordingBadge: { flexDirection: "row", alignItems: "center", gap: 6 },
+  recordingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#ff4d6d" },
+  recordingText: { color: "#a78bfa", fontSize: 13, fontFamily: "Onest_500Medium" },
+
+  /* Input area wrapper */
   inputArea: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,0.07)",
-    backgroundColor: "rgba(255,255,255,0.03)",
-    gap: 8,
+    backgroundColor: "rgba(255,255,255,0.02)",
+    gap: 6,
   },
-  previewRow: { flexDirection: "row" },
-  imagePreviewWrapper: { position: "relative" },
-  imagePreview: { width: 64, height: 64, borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
-  removeImageBtn: {
-    position: "absolute",
-    top: -6,
-    right: -6,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: "rgba(0,0,0,0.7)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  recordingBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 4,
-  },
-  recordingDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#ff4d6d",
-  },
-  recordingText: { color: "#a78bfa", fontSize: 13, fontFamily: "Onest_500Medium" },
+
+  /* Single-row pill */
   inputPill: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     backgroundColor: "rgba(255,255,255,0.07)",
-    borderRadius: 26,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    gap: 4,
+    paddingVertical: 7,
+    gap: 2,
+    minHeight: 46,
   },
-  actionBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  iconBtn: {
+    width: 30,
+    height: 30,
     justifyContent: "center",
     alignItems: "center",
+  },
+  atIcon: {
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 16,
+    fontFamily: "Onest_600SemiBold",
+    lineHeight: 20,
+  },
+  divider: {
+    width: 1,
+    height: 18,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    marginHorizontal: 4,
   },
   textInput: {
     flex: 1,
     color: "#fff",
     fontSize: 15,
     fontFamily: "Onest_400Regular",
-    maxHeight: 100,
-    paddingVertical: 6,
-    paddingHorizontal: 4,
+    maxHeight: 90,
+    paddingVertical: 0,
+    paddingHorizontal: 2,
   },
   textInputRecording: { color: "#a78bfa" },
   sendBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: "#4f46e5",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 1,
+    marginLeft: 4,
   },
   micBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.08)",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 1,
+    marginLeft: 4,
   },
   micBtnActive: { backgroundColor: "rgba(255,77,109,0.2)" },
   footerText: {
     textAlign: "center",
-    color: "rgba(255,255,255,0.2)",
+    color: "rgba(255,255,255,0.18)",
     fontSize: 11,
     fontFamily: "Onest_400Regular",
     paddingBottom: 2,

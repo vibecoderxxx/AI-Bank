@@ -2,6 +2,7 @@ import { db } from "@workspace/db";
 import { conversations, messages } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { Router } from "express";
+import { toFile } from "openai";
 import { openai } from "@workspace/integrations-openai-ai-server";
 
 const router = Router();
@@ -129,6 +130,27 @@ router.post("/conversations/:id/messages", async (req, res) => {
       res.write(`data: ${JSON.stringify({ error: "Stream failed" })}\n\n`);
       res.end();
     }
+  }
+});
+
+router.post("/transcribe", async (req, res) => {
+  const { audio, mimeType } = req.body;
+  if (!audio) {
+    res.status(400).json({ error: "No audio provided" });
+    return;
+  }
+  try {
+    const buffer = Buffer.from(audio, "base64");
+    const ext = (mimeType || "audio/m4a").includes("webm") ? "webm" : "m4a";
+    const file = await toFile(buffer, `recording.${ext}`, { type: mimeType || "audio/m4a" });
+    const transcription = await openai.audio.transcriptions.create({
+      file,
+      model: "whisper-1",
+    });
+    res.json({ text: transcription.text });
+  } catch (err) {
+    req.log.error({ err }, "Failed to transcribe audio");
+    res.status(500).json({ error: "Failed to transcribe audio" });
   }
 });
 

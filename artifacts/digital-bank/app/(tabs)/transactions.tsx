@@ -182,16 +182,16 @@ const styles = StyleSheet.create({
   filterRow: {
     flexDirection: "row",
     paddingHorizontal: 20,
-    paddingVertical: 14,
-    gap: 8,
+    paddingVertical: 12,
+    gap: 10,
   },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 24,
     borderWidth: 1,
   },
-  filterChipText: { fontSize: 12, fontFamily: "Onest_500Medium" },
+  filterChipText: { fontSize: 13, fontFamily: "Onest_500Medium" },
   sectionHeader: { paddingTop: 18, paddingBottom: 10 },
   sectionTitle: { fontSize: 13, fontFamily: "Onest_500Medium", letterSpacing: 0.3 },
   txRow: {

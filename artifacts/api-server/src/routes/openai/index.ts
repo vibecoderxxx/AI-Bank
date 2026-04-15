@@ -1,0 +1,135 @@
+import { db } from "@workspace/db";
+import { conversations, messages } from "@workspace/db";
+import { eq } from "drizzle-orm";
+import { Router } from "express";
+import { openai } from "@workspace/integrations-openai-ai-server";
+
+const router = Router();
+
+router.get("/conversations", async (req, res) => {
+  try {
+    const convs = await db.select().from(conversations).orderBy(conversations.createdAt);
+    res.json(convs);
+  } catch (err) {
+    req.log.error({ err }, "Failed to list conversations");
+    res.status(500).json({ error: "Failed to list conversations" });
+  }
+});
+
+router.post("/conversations", async (req, res) => {
+  try {
+    const { title } = req.body;
+    const [conv] = await db.insert(conversations).values({ title: title || "New Chat" }).returning();
+    res.status(201).json(conv);
+  } catch (err) {
+    req.log.error({ err }, "Failed to create conversation");
+    res.status(500).json({ error: "Failed to create conversation" });
+  }
+});
+
+router.get("/conversations/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [conv] = await db.select().from(conversations).where(eq(conversations.id, id));
+    if (!conv) {
+      res.status(404).json({ error: "Conversation not found" });
+      return;
+    }
+    const msgs = await db.select().from(messages).where(eq(messages.conversationId, id)).orderBy(messages.createdAt);
+    res.json({ ...conv, messages: msgs });
+  } catch (err) {
+    req.log.error({ err }, "Failed to get conversation");
+    res.status(500).json({ error: "Failed to get conversation" });
+  }
+});
+
+router.delete("/conversations/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [conv] = await db.select().from(conversations).where(eq(conversations.id, id));
+    if (!conv) {
+      res.status(404).json({ error: "Conversation not found" });
+      return;
+    }
+    await db.delete(messages).where(eq(messages.conversationId, id));
+    await db.delete(conversations).where(eq(conversations.id, id));
+    res.status(204).end();
+  } catch (err) {
+    req.log.error({ err }, "Failed to delete conversation");
+    res.status(500).json({ error: "Failed to delete conversation" });
+  }
+});
+
+router.get("/conversations/:id/messages", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const msgs = await db.select().from(messages).where(eq(messages.conversationId, id)).orderBy(messages.createdAt);
+    res.json(msgs);
+  } catch (err) {
+    req.log.error({ err }, "Failed to list messages");
+    res.status(500).json({ error: "Failed to list messages" });
+  }
+});
+
+router.post("/conversations/:id/messages", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const { content } = req.body;
+
+  try {
+    const [conv] = await db.select().from(conversations).where(eq(conversations.id, id));
+    if (!conv) {
+      res.status(404).json({ error: "Conversation not found" });
+      return;
+    }
+
+    await db.insert(messages).values({ conversationId: id, role: "user", content });
+
+    const history = await db.select().from(messages).where(eq(messages.conversationId, id)).orderBy(messages.createdAt);
+
+    const chatMessages = history.map((m) => ({
+      role: m.role as "user" | "assistant" | "system",
+      content: m.content,
+    }));
+
+    chatMessages.unshift({
+      role: "system",
+      content: `You are a helpful AI banking assistant for a digital bank app. You can help users with account inquiries, transaction questions, financial advice, and general banking support. Be friendly, concise, and professional.`,
+    });
+
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+
+    let fullResponse = "";
+
+    const stream = await openai.chat.completions.create({
+      model: "gpt-5.2",
+      max_completion_tokens: 8192,
+      messages: chatMessages,
+      stream: true,
+    });
+
+    for await (const chunk of stream) {
+      const chunkContent = chunk.choices[0]?.delta?.content;
+      if (chunkContent) {
+        fullResponse += chunkContent;
+        res.write(`data: ${JSON.stringify({ content: chunkContent })}\n\n`);
+      }
+    }
+
+    await db.insert(messages).values({ conversationId: id, role: "assistant", content: fullResponse });
+
+    res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+    res.end();
+  } catch (err) {
+    req.log.error({ err }, "Failed to send message");
+    if (!res.headersSent) {
+      res.status(500).json({ error: "Failed to send message" });
+    } else {
+      res.write(`data: ${JSON.stringify({ error: "Stream failed" })}\n\n`);
+      res.end();
+    }
+  }
+});
+
+export default router;

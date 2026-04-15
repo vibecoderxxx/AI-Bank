@@ -1,0 +1,212 @@
+import { Feather } from "@expo/vector-icons";
+import React, { useState } from "react";
+import {
+  Platform,
+  SectionList,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Transaction, useBankData } from "@/context/BankContext";
+import { useColors } from "@/hooks/useColors";
+
+const CATEGORIES = ["All", "Income", "Food", "Transport", "Entertainment", "Utilities"];
+
+function groupByDate(transactions: Transaction[]) {
+  const groups: { [key: string]: Transaction[] } = {};
+  for (const tx of transactions) {
+    const date = new Date(tx.date);
+    const key = date.toLocaleDateString("en-MY", { month: "long", day: "numeric", year: "numeric" });
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(tx);
+  }
+  return Object.entries(groups).map(([title, data]) => ({ title, data }));
+}
+
+export default function TransactionsScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { data } = useBankData();
+  const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState("All");
+
+  const topPadding = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const filtered = data.transactions.filter((tx) => {
+    const matchSearch =
+      tx.title.toLowerCase().includes(search.toLowerCase()) ||
+      tx.description.toLowerCase().includes(search.toLowerCase());
+    const matchCat = activeCategory === "All" || tx.category === activeCategory;
+    return matchSearch && matchCat;
+  });
+
+  const sections = groupByDate(filtered);
+
+  const totalIn = data.transactions.filter((t) => t.type === "credit").reduce((s, t) => s + t.amount, 0);
+  const totalOut = data.transactions.filter((t) => t.type === "debit").reduce((s, t) => s + t.amount, 0);
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: topPadding + 16, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+        <Text style={[styles.title, { color: colors.foreground }]}>Activity</Text>
+        {/* Summary */}
+        <View style={styles.summaryRow}>
+          <View style={[styles.summaryBox, { backgroundColor: "#d1fae5" }]}>
+            <Text style={styles.summaryLabel}>Money In</Text>
+            <Text style={[styles.summaryAmount, { color: "#065f46" }]}>+RM {totalIn.toFixed(2)}</Text>
+          </View>
+          <View style={[styles.summaryBox, { backgroundColor: "#fee2e2" }]}>
+            <Text style={styles.summaryLabel}>Money Out</Text>
+            <Text style={[styles.summaryAmount, { color: "#991b1b" }]}>RM {Math.abs(totalOut).toFixed(2)}</Text>
+          </View>
+        </View>
+        {/* Search */}
+        <View style={[styles.searchBar, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+          <Feather name="search" size={16} color={colors.mutedForeground} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search transactions..."
+            placeholderTextColor={colors.mutedForeground}
+            style={[styles.searchInput, { color: colors.foreground }]}
+          />
+          {search.length > 0 && (
+            <TouchableOpacity onPress={() => setSearch("")}>
+              <Feather name="x" size={16} color={colors.mutedForeground} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      {/* Category Filter */}
+      <View style={[styles.filterRow, { backgroundColor: colors.background }]}>
+        {CATEGORIES.map((cat) => (
+          <TouchableOpacity
+            key={cat}
+            onPress={() => setActiveCategory(cat)}
+            style={[
+              styles.filterChip,
+              {
+                backgroundColor: activeCategory === cat ? colors.primary : colors.secondary,
+                borderColor: activeCategory === cat ? colors.primary : colors.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.filterChipText,
+                { color: activeCategory === cat ? "#fff" : colors.mutedForeground },
+              ]}
+            >
+              {cat}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <SectionList
+        sections={sections}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={{ paddingBottom: bottomPadding + 90, paddingHorizontal: 16 }}
+        renderSectionHeader={({ section }) => (
+          <View style={[styles.sectionHeader, { backgroundColor: colors.background }]}>
+            <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{section.title}</Text>
+          </View>
+        )}
+        renderItem={({ item: tx }) => (
+          <View style={[styles.txRow, { backgroundColor: colors.card, shadowColor: colors.border }]}>
+            <View style={[styles.txIcon, { backgroundColor: tx.type === "credit" ? "#d1fae5" : "#fee2e2" }]}>
+              <Feather
+                name={tx.icon as any}
+                size={18}
+                color={tx.type === "credit" ? "#10b981" : "#ef4444"}
+              />
+            </View>
+            <View style={styles.txInfo}>
+              <Text style={[styles.txTitle, { color: colors.foreground }]}>{tx.title}</Text>
+              <Text style={[styles.txDesc, { color: colors.mutedForeground }]}>{tx.description}</Text>
+              <Text style={[styles.txCategory, { color: colors.accent }]}>{tx.category}</Text>
+            </View>
+            <View style={styles.txRight}>
+              <Text style={[styles.txAmount, { color: tx.type === "credit" ? "#10b981" : colors.destructive }]}>
+                {tx.type === "credit" ? "+" : ""}RM {Math.abs(tx.amount).toFixed(2)}
+              </Text>
+              <Text style={[styles.txTime, { color: colors.mutedForeground }]}>
+                {new Date(tx.date).toLocaleTimeString("en-MY", { hour: "2-digit", minute: "2-digit" })}
+              </Text>
+            </View>
+          </View>
+        )}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Feather name="inbox" size={48} color={colors.mutedForeground} />
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No transactions found</Text>
+          </View>
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: { paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1 },
+  title: { fontSize: 24, fontFamily: "Inter_700Bold", marginBottom: 16 },
+  summaryRow: { flexDirection: "row", gap: 12, marginBottom: 12 },
+  summaryBox: { flex: 1, borderRadius: 12, padding: 12 },
+  summaryLabel: { fontSize: 12, color: "#6b7280", marginBottom: 4 },
+  summaryAmount: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+    borderWidth: 1,
+  },
+  searchInput: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
+  filterRow: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  filterChipText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  sectionHeader: { paddingTop: 16, paddingBottom: 8 },
+  sectionTitle: { fontSize: 13, fontFamily: "Inter_500Medium", letterSpacing: 0.3 },
+  txRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 8,
+    gap: 12,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  txIcon: { width: 44, height: 44, borderRadius: 12, justifyContent: "center", alignItems: "center" },
+  txInfo: { flex: 1 },
+  txTitle: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  txDesc: { fontSize: 12, marginTop: 2 },
+  txCategory: { fontSize: 11, marginTop: 2, fontFamily: "Inter_500Medium" },
+  txRight: { alignItems: "flex-end" },
+  txAmount: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  txTime: { fontSize: 11, marginTop: 2 },
+  empty: { alignItems: "center", paddingTop: 64, gap: 12 },
+  emptyText: { fontSize: 16, fontFamily: "Inter_400Regular" },
+});

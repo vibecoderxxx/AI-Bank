@@ -1,0 +1,246 @@
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import React from "react";
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useBankData } from "@/context/BankContext";
+import { useColors } from "@/hooks/useColors";
+
+const MENU_ITEMS = [
+  { section: "Account", items: [
+    { icon: "user", label: "Personal Information", desc: "Name, phone, email" },
+    { icon: "shield", label: "Security", desc: "PIN, biometrics, 2FA" },
+    { icon: "bell", label: "Notifications", desc: "Alerts and reminders" },
+  ]},
+  { section: "Finance", items: [
+    { icon: "bar-chart-2", label: "Statements", desc: "Monthly reports" },
+    { icon: "file-text", label: "Tax Documents", desc: "Annual tax forms" },
+    { icon: "percent", label: "Rewards & Cashback", desc: "View your earnings" },
+  ]},
+  { section: "Support", items: [
+    { icon: "headphones", label: "Help & Support", desc: "Chat, call, FAQ" },
+    { icon: "info", label: "About", desc: "App version 1.0.0" },
+  ]},
+];
+
+export default function ProfileScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { data } = useBankData();
+
+  const topPadding = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const spendThisMonth = data.transactions
+    .filter((tx) => {
+      const d = new Date(tx.date);
+      const now = new Date();
+      return d.getMonth() === now.getMonth() && tx.type === "debit";
+    })
+    .reduce((s, t) => s + Math.abs(t.amount), 0);
+
+  return (
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={{ paddingBottom: bottomPadding + 90 }}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Hero Header */}
+      <LinearGradient
+        colors={[colors.gradientStart, colors.gradientEnd]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.header, { paddingTop: topPadding + 16 }]}
+      >
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>AH</Text>
+        </View>
+        <Text style={styles.headerName}>Ahmad Hafizuddin</Text>
+        <Text style={styles.headerEmail}>ahmad.h@example.com</Text>
+        <View style={styles.verifiedBadge}>
+          <Feather name="check-circle" size={12} color="#4ade80" />
+          <Text style={styles.verifiedText}>Verified Account</Text>
+        </View>
+      </LinearGradient>
+
+      {/* Stats */}
+      <View style={[styles.statsCard, { backgroundColor: colors.card, shadowColor: colors.border }]}>
+        <View style={styles.statItem}>
+          <Text style={[styles.statValue, { color: colors.foreground }]}>
+            RM {data.balance.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+          </Text>
+          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Total Balance</Text>
+        </View>
+        <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+        <View style={styles.statItem}>
+          <Text style={[styles.statValue, { color: colors.foreground }]}>{data.transactions.length}</Text>
+          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Transactions</Text>
+        </View>
+        <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+        <View style={styles.statItem}>
+          <Text style={[styles.statValue, { color: colors.destructive }]}>RM {spendThisMonth.toFixed(0)}</Text>
+          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Spent This Month</Text>
+        </View>
+      </View>
+
+      {/* Savings Progress */}
+      <View style={styles.sectionPad}>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Savings Goal</Text>
+        <View style={[styles.savingsCard, { backgroundColor: colors.card, shadowColor: colors.border }]}>
+          <View style={styles.savingsHeader}>
+            <View>
+              <Text style={[styles.savingsTitle, { color: colors.foreground }]}>Emergency Fund</Text>
+              <Text style={[styles.savingsProgress, { color: colors.mutedForeground }]}>
+                RM {data.savingsProgress.toLocaleString()} of RM {data.savingsGoal.toLocaleString()}
+              </Text>
+            </View>
+            <Text style={[styles.savingsPct, { color: colors.primary }]}>
+              {Math.round((data.savingsProgress / data.savingsGoal) * 100)}%
+            </Text>
+          </View>
+          <View style={[styles.progressTrack, { backgroundColor: colors.secondary }]}>
+            <View
+              style={[
+                styles.progressBar,
+                {
+                  backgroundColor: colors.primary,
+                  width: `${Math.min(100, (data.savingsProgress / data.savingsGoal) * 100)}%` as any,
+                },
+              ]}
+            />
+          </View>
+        </View>
+      </View>
+
+      {/* Menu */}
+      {MENU_ITEMS.map((group) => (
+        <View key={group.section} style={styles.sectionPad}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{group.section}</Text>
+          <View style={[styles.menuCard, { backgroundColor: colors.card, shadowColor: colors.border }]}>
+            {group.items.map((item, idx) => (
+              <TouchableOpacity
+                key={item.label}
+                style={[
+                  styles.menuItem,
+                  idx < group.items.length - 1 ? [styles.menuItemBorder, { borderBottomColor: colors.border }] : null,
+                ]}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.menuIcon, { backgroundColor: colors.secondary }]}>
+                  <Feather name={item.icon as any} size={18} color={colors.primary} />
+                </View>
+                <View style={styles.menuInfo}>
+                  <Text style={[styles.menuLabel, { color: colors.foreground }]}>{item.label}</Text>
+                  <Text style={[styles.menuDesc, { color: colors.mutedForeground }]}>{item.desc}</Text>
+                </View>
+                <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      ))}
+
+      {/* Log Out */}
+      <View style={[styles.sectionPad, { paddingBottom: 8 }]}>
+        <TouchableOpacity style={[styles.logoutBtn, { backgroundColor: "#fee2e2" }]}>
+          <Feather name="log-out" size={18} color="#ef4444" />
+          <Text style={styles.logoutText}>Log Out</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+    alignItems: "center",
+  },
+  avatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  avatarText: { color: "#fff", fontSize: 28, fontFamily: "Inter_700Bold" },
+  headerName: { color: "#fff", fontSize: 20, fontFamily: "Inter_700Bold" },
+  headerEmail: { color: "rgba(255,255,255,0.7)", fontSize: 13, marginTop: 4 },
+  verifiedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 8,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  verifiedText: { color: "#4ade80", fontSize: 12, fontFamily: "Inter_500Medium" },
+  statsCard: {
+    marginHorizontal: 20,
+    marginTop: -20,
+    borderRadius: 20,
+    padding: 20,
+    flexDirection: "row",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  statItem: { flex: 1, alignItems: "center" },
+  statValue: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  statLabel: { fontSize: 11, marginTop: 4, textAlign: "center" },
+  statDivider: { width: 1, marginHorizontal: 4 },
+  sectionPad: { paddingHorizontal: 20, marginTop: 24 },
+  sectionTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", marginBottom: 12 },
+  savingsCard: {
+    borderRadius: 16,
+    padding: 16,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  savingsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 },
+  savingsTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  savingsProgress: { fontSize: 12, marginTop: 4 },
+  savingsPct: { fontSize: 24, fontFamily: "Inter_700Bold" },
+  progressTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
+  progressBar: { height: 8, borderRadius: 4 },
+  menuCard: {
+    borderRadius: 16,
+    overflow: "hidden",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  menuItem: { flexDirection: "row", alignItems: "center", padding: 14, gap: 12 },
+  menuItemBorder: { borderBottomWidth: 1 },
+  menuIcon: { width: 40, height: 40, borderRadius: 10, justifyContent: "center", alignItems: "center" },
+  menuInfo: { flex: 1 },
+  menuLabel: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  menuDesc: { fontSize: 12, marginTop: 2 },
+  logoutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    borderRadius: 16,
+    padding: 16,
+  },
+  logoutText: { color: "#ef4444", fontSize: 16, fontFamily: "Inter_600SemiBold" },
+});

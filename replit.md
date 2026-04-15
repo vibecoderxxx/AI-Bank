@@ -15,6 +15,26 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **AI**: OpenAI via Replit AI Integrations proxy
+
+## Artifacts
+
+### Digital Bank Mobile App (`artifacts/digital-bank`)
+- **Type**: Expo mobile app
+- **Preview**: `/`
+- **Screens**:
+  - Home: Balance display, quick actions (Scan, Add Money, Receive, Transfer), PayLater/Invest promos, services grid, recent transactions
+  - Transactions: Searchable/filterable transaction history with category filters
+  - Cards: Virtual cards management with freeze/unfreeze controls
+  - AI Chat: AI banking assistant powered by GPT-5.2 via streaming SSE
+  - Profile: Account overview, savings goal progress, settings menu
+  - Transfer: Money transfer flow with recent contacts
+- **Colors**: Deep cobalt blue (`#1a3aff`) primary, purple gradient accent
+
+### API Server (`artifacts/api-server`)
+- Express.js REST API
+- OpenAI conversation routes: `/api/openai/conversations/*`
+- Database: PostgreSQL via Drizzle ORM (conversations and messages tables)
 
 ## Key Commands
 

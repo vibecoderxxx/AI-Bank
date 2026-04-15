@@ -104,24 +104,22 @@ export default function HomeScreen() {
         end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + 16 }]}
       >
-        {/* Top row: bell left, profile right */}
+        {/* Top row: profile left, Ask AI center, bell right */}
         <View style={styles.headerTop}>
-          <TouchableOpacity style={styles.notifButton}>
-            <Feather name="bell" size={20} color="rgba(255,255,255,0.9)" />
-          </TouchableOpacity>
           <TouchableOpacity style={styles.profileButton}>
             <Feather name="user" size={18} color="#fff" />
           </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => router.push("/chat")}
+            style={styles.aiButtonCenter}
+          >
+            <Feather name="cpu" size={14} color="#fff" />
+            <Text style={styles.aiButtonText}>Ask AI</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.notifButton}>
+            <Feather name="bell" size={20} color="rgba(255,255,255,0.9)" />
+          </TouchableOpacity>
         </View>
-
-        {/* Ask AI — centered */}
-        <TouchableOpacity
-          onPress={() => router.push("/chat")}
-          style={styles.aiButtonCenter}
-        >
-          <Feather name="cpu" size={14} color="#fff" />
-          <Text style={styles.aiButtonText}>Ask AI</Text>
-        </TouchableOpacity>
 
         {/* Balance */}
         <View style={styles.balanceSection}>
@@ -244,7 +242,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 14,
+    marginBottom: 22,
   },
   notifButton: {
     width: 36,
@@ -265,13 +263,11 @@ const styles = StyleSheet.create({
   aiButtonCenter: {
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "center",
     backgroundColor: "rgba(255,255,255,0.2)",
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 8,
     gap: 6,
-    marginBottom: 20,
   },
   aiButtonText: { color: "#fff", fontSize: 13, fontFamily: "Onest_500Medium" },
   balanceSection: { alignItems: "center" },

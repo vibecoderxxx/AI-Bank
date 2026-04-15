@@ -89,7 +89,7 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="chat"
+        name="rewards"
         options={{
           title: "Rewards",
           tabBarIcon: ({ color }) =>
@@ -99,6 +99,10 @@ export default function TabLayout() {
               <Feather name="gift" size={22} color={color} />
             ),
         }}
+      />
+      <Tabs.Screen
+        name="chat"
+        options={{ href: null }}
       />
     </Tabs>
   );

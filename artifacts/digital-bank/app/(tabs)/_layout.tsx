@@ -21,10 +21,6 @@ function NativeTabLayout() {
         <Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} />
         <Label>Insights</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="profile">
-        <Icon sf={{ default: "person", selected: "person.fill" }} />
-        <Label>Account</Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="cards">
         <Icon sf={{ default: "creditcard", selected: "creditcard.fill" }} />
         <Label>Cards</Label>
@@ -103,15 +99,7 @@ function ClassicTabLayout() {
       />
       <Tabs.Screen
         name="profile"
-        options={{
-          title: "Account",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="person" tintColor={color} size={24} />
-            ) : (
-              <Feather name="user" size={22} color={color} />
-            ),
-        }}
+        options={{ href: null }}
       />
       <Tabs.Screen
         name="cards"

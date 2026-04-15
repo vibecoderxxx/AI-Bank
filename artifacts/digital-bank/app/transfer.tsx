@@ -68,7 +68,7 @@ export default function TransferScreen() {
       });
       setIsProcessing(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("Transfer Successful", `RM ${numAmount.toFixed(2)} sent successfully!`, [
+      Alert.alert("Transfer Successful", `€${numAmount.toFixed(2)} sent successfully!`, [
         { text: "Done", onPress: () => router.back() },
       ]);
     }, 1500);
@@ -85,7 +85,7 @@ export default function TransferScreen() {
       <View style={[styles.amountSection, { backgroundColor: colors.primary }]}>
         <Text style={styles.amountLabel}>Amount to Transfer</Text>
         <View style={styles.amountRow}>
-          <Text style={styles.currency}>RM</Text>
+          <Text style={styles.currency}>€</Text>
           <TextInput
             value={amount}
             onChangeText={setAmount}
@@ -96,7 +96,7 @@ export default function TransferScreen() {
           />
         </View>
         <Text style={styles.balanceHint}>
-          Available: RM {data.balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+          Available: €{data.balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
         </Text>
         <View style={styles.quickAmounts}>
           {QUICK_AMOUNTS.map((a) => (
@@ -201,19 +201,19 @@ const styles = StyleSheet.create({
   amountSection: { padding: 24, alignItems: "center" },
   amountLabel: { color: "rgba(255,255,255,0.8)", fontSize: 14, marginBottom: 12 },
   amountRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  currency: { color: "#fff", fontSize: 28, fontFamily: "Inter_600SemiBold" },
-  amountInput: { color: "#fff", fontSize: 48, fontFamily: "Inter_700Bold", minWidth: 120 },
+  currency: { color: "#fff", fontSize: 28, fontFamily: "Onest_600SemiBold" },
+  amountInput: { color: "#fff", fontSize: 48, fontFamily: "Onest_700Bold", minWidth: 120 },
   balanceHint: { color: "rgba(255,255,255,0.65)", fontSize: 13, marginTop: 8 },
   quickAmounts: { flexDirection: "row", gap: 10, marginTop: 16 },
   quickAmount: { paddingHorizontal: 18, paddingVertical: 8, borderRadius: 20 },
-  quickAmountText: { color: "#fff", fontSize: 14, fontFamily: "Inter_500Medium" },
+  quickAmountText: { color: "#fff", fontSize: 14, fontFamily: "Onest_500Medium" },
   section: { paddingHorizontal: 20, marginTop: 24 },
-  sectionTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", marginBottom: 12 },
+  sectionTitle: { fontSize: 16, fontFamily: "Onest_600SemiBold", marginBottom: 12 },
   contactsRow: { flexDirection: "row", justifyContent: "space-around" },
   contactItem: { alignItems: "center", gap: 6 },
   contactAvatar: { width: 54, height: 54, borderRadius: 27, justifyContent: "center", alignItems: "center" },
-  contactInitials: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  contactName: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  contactInitials: { fontSize: 16, fontFamily: "Onest_700Bold" },
+  contactName: { fontSize: 12, fontFamily: "Onest_500Medium" },
   contactBank: { fontSize: 11 },
   inputGroup: {
     flexDirection: "row",
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     gap: 10,
     borderWidth: 1,
   },
-  textInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  textInput: { flex: 1, fontSize: 15, fontFamily: "Onest_400Regular" },
   transferBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -233,5 +233,5 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 10,
   },
-  transferBtnText: { color: "#fff", fontSize: 17, fontFamily: "Inter_600SemiBold" },
+  transferBtnText: { color: "#fff", fontSize: 17, fontFamily: "Onest_600SemiBold" },
 });

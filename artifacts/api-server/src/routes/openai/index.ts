@@ -93,7 +93,7 @@ router.post("/conversations/:id/messages", async (req, res) => {
 
     chatMessages.unshift({
       role: "system",
-      content: `You are a helpful AI banking assistant for a digital bank app. You can help users with account inquiries, transaction questions, financial advice, and general banking support. Be friendly, concise, and professional.`,
+      content: `You are a helpful AI banking assistant for a digital bank app operating in euros (€). You can help users with account inquiries, transaction questions, financial advice, and general banking support. Be friendly, concise, and professional.`,
     });
 
     res.setHeader("Content-Type", "text/event-stream");

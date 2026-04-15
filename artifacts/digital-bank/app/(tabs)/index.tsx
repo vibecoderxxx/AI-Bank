@@ -82,6 +82,8 @@ export default function HomeScreen() {
     return val.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   };
 
+  const EUR = "€";
+
   const handleQuickAction = (id: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (id === "transfer") {
@@ -126,7 +128,7 @@ export default function HomeScreen() {
           <Text style={styles.accountLabel}>{data.accountName}</Text>
           <View style={styles.balanceRow}>
             <Text style={styles.balanceAmount}>
-              RM {balanceVisible ? formatBalance(data.balance) : "••••••"}
+              €{balanceVisible ? formatBalance(data.balance) : "••••••"}
             </Text>
             <TouchableOpacity onPress={toggleBalanceVisibility} style={styles.eyeBtn}>
               <Feather name={balanceVisible ? "eye" : "eye-off"} size={20} color="rgba(255,255,255,0.8)" />
@@ -134,7 +136,7 @@ export default function HomeScreen() {
           </View>
           <View style={styles.interestRow}>
             <Feather name="trending-up" size={14} color="#4ade80" />
-            <Text style={styles.interestText}>Interest earned +RM {data.interestEarned.toFixed(2)}</Text>
+            <Text style={styles.interestText}>Interest earned +€{data.interestEarned.toFixed(2)}</Text>
           </View>
         </View>
       </LinearGradient>
@@ -155,7 +157,7 @@ export default function HomeScreen() {
       <View style={styles.promoRow}>
         <Pressable style={[styles.promoCard, { backgroundColor: colors.card }]}>
           <Text style={[styles.promoTitle, { color: colors.foreground }]}>PayLater</Text>
-          <Text style={[styles.promoSubtext, { color: colors.mutedForeground }]}>Credit up to RM 1,499</Text>
+          <Text style={[styles.promoSubtext, { color: colors.mutedForeground }]}>Credit up to €1,499</Text>
           <View style={[styles.promoButton, { borderColor: colors.primary }]}>
             <Text style={[styles.promoButtonText, { color: colors.primary }]}>Get instantly</Text>
           </View>
@@ -187,7 +189,7 @@ export default function HomeScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={[styles.forYouCard, { backgroundColor: "#d1fae5" }]}>
             <Text style={[styles.forYouTitle, { color: "#065f46" }]}>REFERRAL</Text>
-            <Text style={[styles.forYouDesc, { color: "#047857" }]}>RM 99 for your friends!</Text>
+            <Text style={[styles.forYouDesc, { color: "#047857" }]}>€99 for your friends!</Text>
             <Feather name="gift" size={32} color="#10b981" style={styles.forYouIcon} />
           </View>
           <View style={[styles.forYouCard, { backgroundColor: "#ede9fe" }]}>
@@ -225,7 +227,7 @@ export default function HomeScreen() {
               <Text style={[styles.txDesc, { color: colors.mutedForeground }]}>{tx.description}</Text>
             </View>
             <Text style={[styles.txAmount, { color: tx.type === "credit" ? colors.success : colors.destructive }]}>
-              {tx.type === "credit" ? "+" : ""}RM {Math.abs(tx.amount).toFixed(2)}
+              {tx.type === "credit" ? "+" : ""}€{Math.abs(tx.amount).toFixed(2)}
             </Text>
           </View>
         ))}
@@ -249,7 +251,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   headerGreeting: { color: "rgba(255,255,255,0.7)", fontSize: 13 },
-  headerName: { color: "#fff", fontSize: 18, fontFamily: "Inter_600SemiBold" },
+  headerName: { color: "#fff", fontSize: 18, fontFamily: "Onest_600SemiBold" },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 12 },
   aiButton: {
     flexDirection: "row",
@@ -260,7 +262,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     gap: 6,
   },
-  aiButtonText: { color: "#fff", fontSize: 13, fontFamily: "Inter_500Medium" },
+  aiButtonText: { color: "#fff", fontSize: 13, fontFamily: "Onest_500Medium" },
   notifButton: {
     width: 36,
     height: 36,
@@ -272,7 +274,7 @@ const styles = StyleSheet.create({
   balanceSection: { alignItems: "center" },
   accountLabel: { color: "rgba(255,255,255,0.75)", fontSize: 14, marginBottom: 6 },
   balanceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  balanceAmount: { color: "#fff", fontSize: 36, fontFamily: "Inter_700Bold" },
+  balanceAmount: { color: "#fff", fontSize: 36, fontFamily: "Onest_700Bold" },
   eyeBtn: { padding: 4 },
   interestRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
   interestText: { color: "#4ade80", fontSize: 13 },
@@ -297,7 +299,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 8,
   },
-  quickActionLabel: { fontSize: 12, textAlign: "center", fontFamily: "Inter_400Regular" },
+  quickActionLabel: { fontSize: 12, textAlign: "center", fontFamily: "Onest_400Regular" },
   promoRow: { flexDirection: "row", marginHorizontal: 16, marginTop: 16, gap: 12 },
   promoCard: {
     flex: 1,
@@ -308,10 +310,10 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
-  promoTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 4 },
+  promoTitle: { fontSize: 15, fontFamily: "Onest_600SemiBold", marginBottom: 4 },
   promoSubtext: { fontSize: 12, marginBottom: 12 },
   promoButton: { borderWidth: 1.5, borderRadius: 20, paddingVertical: 6, alignItems: "center" },
-  promoButtonText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  promoButtonText: { fontSize: 12, fontFamily: "Onest_500Medium" },
   servicesCard: {
     marginHorizontal: 16,
     marginTop: 16,
@@ -326,11 +328,11 @@ const styles = StyleSheet.create({
   },
   serviceItem: { alignItems: "center", gap: 6 },
   serviceIcon: { width: 44, height: 44, borderRadius: 12, justifyContent: "center", alignItems: "center" },
-  serviceLabel: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center" },
+  serviceLabel: { fontSize: 11, fontFamily: "Onest_400Regular", textAlign: "center" },
   section: { marginHorizontal: 16, marginTop: 24 },
   sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  sectionTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", marginBottom: 12 },
-  seeAll: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  sectionTitle: { fontSize: 18, fontFamily: "Onest_600SemiBold", marginBottom: 12 },
+  seeAll: { fontSize: 14, fontFamily: "Onest_500Medium" },
   forYouCard: {
     width: 160,
     borderRadius: 16,
@@ -340,8 +342,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     minHeight: 110,
   },
-  forYouTitle: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 1.2, marginBottom: 4 },
-  forYouDesc: { fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
+  forYouTitle: { fontSize: 11, fontFamily: "Onest_700Bold", letterSpacing: 1.2, marginBottom: 4 },
+  forYouDesc: { fontSize: 13, fontFamily: "Onest_500Medium", lineHeight: 18 },
   forYouIcon: { position: "absolute", bottom: 12, right: 12, opacity: 0.6 },
   txRow: {
     flexDirection: "row",
@@ -352,7 +354,7 @@ const styles = StyleSheet.create({
   },
   txIcon: { width: 44, height: 44, borderRadius: 12, justifyContent: "center", alignItems: "center" },
   txInfo: { flex: 1 },
-  txTitle: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  txTitle: { fontSize: 15, fontFamily: "Onest_500Medium" },
   txDesc: { fontSize: 13, marginTop: 2 },
-  txAmount: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  txAmount: { fontSize: 15, fontFamily: "Onest_600SemiBold" },
 });

@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  headerTitle: { color: "#fff", fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  headerTitle: { color: "#fff", fontSize: 16, fontFamily: "Onest_600SemiBold" },
   onlineDot: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#4ade80" },
   onlineText: { color: "rgba(255,255,255,0.7)", fontSize: 12 },
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: "75%", borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 },
   userBubble: { borderBottomRightRadius: 4 },
   botBubble: { borderWidth: 1, borderBottomLeftRadius: 4 },
-  bubbleText: { fontSize: 15, lineHeight: 22, fontFamily: "Inter_400Regular" },
+  bubbleText: { fontSize: 15, lineHeight: 22, fontFamily: "Onest_400Regular" },
   quickPromptsRow: {
     paddingHorizontal: 16,
     paddingBottom: 8,
@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
   },
-  quickPromptText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  quickPromptText: { fontSize: 13, fontFamily: "Onest_500Medium" },
   inputRow: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     borderWidth: 1,
     maxHeight: 100,
-    fontFamily: "Inter_400Regular",
+    fontFamily: "Onest_400Regular",
   },
   sendBtn: {
     width: 44,

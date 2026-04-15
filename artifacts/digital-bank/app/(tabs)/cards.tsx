@@ -69,7 +69,7 @@ function BankCard({
         <View>
           <Text style={styles.cardLabel}>Balance</Text>
           <Text style={styles.cardBalance}>
-            RM {balanceVisible ? card.balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "••••••"}
+            €{balanceVisible ? card.balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "••••••"}
           </Text>
         </View>
         <View>
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 16,
   },
-  title: { fontSize: 24, fontFamily: "Inter_700Bold" },
+  title: { fontSize: 24, fontFamily: "Onest_700Bold" },
   addCardBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 6,
   },
-  addCardText: { color: "#fff", fontSize: 13, fontFamily: "Inter_500Medium" },
+  addCardText: { color: "#fff", fontSize: 13, fontFamily: "Onest_500Medium" },
   cardWrapper: { paddingHorizontal: 20, marginBottom: 8 },
   card: {
     borderRadius: 20,
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  cardName: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontFamily: "Inter_500Medium" },
+  cardName: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontFamily: "Onest_500Medium" },
   frozenBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -221,17 +221,17 @@ const styles = StyleSheet.create({
     gap: 4,
     marginTop: 4,
   },
-  frozenText: { color: "#fff", fontSize: 11, fontFamily: "Inter_500Medium" },
+  frozenText: { color: "#fff", fontSize: 11, fontFamily: "Onest_500Medium" },
   cardBrand: { alignItems: "flex-end" },
-  visaText: { color: "#fff", fontSize: 22, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  visaText: { color: "#fff", fontSize: 22, fontFamily: "Onest_700Bold", letterSpacing: 1 },
   mastercardCircles: { flexDirection: "row", alignItems: "center" },
   mcCircle: { width: 28, height: 28, borderRadius: 14, opacity: 0.9 },
   cardMiddle: { flexDirection: "row", alignItems: "center", gap: 12 },
   cardChip: { fontSize: 20 },
-  cardNumber: { color: "rgba(255,255,255,0.8)", fontSize: 15, fontFamily: "Inter_400Regular", letterSpacing: 2 },
+  cardNumber: { color: "rgba(255,255,255,0.8)", fontSize: 15, fontFamily: "Onest_400Regular", letterSpacing: 2 },
   cardBottom: { flexDirection: "row", justifyContent: "space-between" },
   cardLabel: { color: "rgba(255,255,255,0.6)", fontSize: 11, marginBottom: 2 },
-  cardBalance: { color: "#fff", fontSize: 18, fontFamily: "Inter_700Bold" },
+  cardBalance: { color: "#fff", fontSize: 18, fontFamily: "Onest_700Bold" },
   cardExpiry: { color: "rgba(255,255,255,0.9)", fontSize: 14 },
   controlsCard: {
     borderRadius: 16,
@@ -243,18 +243,18 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
-  controlsTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 12 },
+  controlsTitle: { fontSize: 15, fontFamily: "Onest_600SemiBold", marginBottom: 12 },
   controlRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
   controlLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
   controlIcon: { width: 40, height: 40, borderRadius: 10, justifyContent: "center", alignItems: "center" },
-  controlLabel: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  controlLabel: { fontSize: 14, fontFamily: "Onest_500Medium" },
   controlDesc: { fontSize: 12, marginTop: 2 },
   quickControls: { flexDirection: "row", justifyContent: "space-around" },
   quickControlItem: { alignItems: "center", gap: 6 },
   quickControlIcon: { width: 44, height: 44, borderRadius: 12, justifyContent: "center", alignItems: "center" },
   quickControlLabel: { fontSize: 11 },
   sectionPad: { paddingHorizontal: 20, marginTop: 8 },
-  sectionTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", marginBottom: 12 },
+  sectionTitle: { fontSize: 18, fontFamily: "Onest_600SemiBold", marginBottom: 12 },
   cashbackCard: {
     borderRadius: 16,
     padding: 16,
@@ -264,8 +264,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   cashbackRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  cashbackTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  cashbackTitle: { fontSize: 15, fontFamily: "Onest_600SemiBold" },
   cashbackDesc: { fontSize: 12, marginTop: 4, maxWidth: 220 },
   cashbackBadge: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
-  cashbackPct: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  cashbackPct: { fontSize: 20, fontFamily: "Onest_700Bold" },
 });

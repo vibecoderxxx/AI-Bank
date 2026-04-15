@@ -59,11 +59,11 @@ export default function TransactionsScreen() {
         <View style={styles.summaryRow}>
           <View style={[styles.summaryBox, { backgroundColor: "#d1fae5" }]}>
             <Text style={styles.summaryLabel}>Money In</Text>
-            <Text style={[styles.summaryAmount, { color: "#065f46" }]}>+RM {totalIn.toFixed(2)}</Text>
+            <Text style={[styles.summaryAmount, { color: "#065f46" }]}>+€{totalIn.toFixed(2)}</Text>
           </View>
           <View style={[styles.summaryBox, { backgroundColor: "#fee2e2" }]}>
             <Text style={styles.summaryLabel}>Money Out</Text>
-            <Text style={[styles.summaryAmount, { color: "#991b1b" }]}>RM {Math.abs(totalOut).toFixed(2)}</Text>
+            <Text style={[styles.summaryAmount, { color: "#991b1b" }]}>€{Math.abs(totalOut).toFixed(2)}</Text>
           </View>
         </View>
         {/* Search */}
@@ -135,7 +135,7 @@ export default function TransactionsScreen() {
             </View>
             <View style={styles.txRight}>
               <Text style={[styles.txAmount, { color: tx.type === "credit" ? "#10b981" : colors.destructive }]}>
-                {tx.type === "credit" ? "+" : ""}RM {Math.abs(tx.amount).toFixed(2)}
+                {tx.type === "credit" ? "+" : ""}€{Math.abs(tx.amount).toFixed(2)}
               </Text>
               <Text style={[styles.txTime, { color: colors.mutedForeground }]}>
                 {new Date(tx.date).toLocaleTimeString("en-MY", { hour: "2-digit", minute: "2-digit" })}
@@ -157,11 +157,11 @@ export default function TransactionsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1 },
-  title: { fontSize: 24, fontFamily: "Inter_700Bold", marginBottom: 16 },
+  title: { fontSize: 24, fontFamily: "Onest_700Bold", marginBottom: 16 },
   summaryRow: { flexDirection: "row", gap: 12, marginBottom: 12 },
   summaryBox: { flex: 1, borderRadius: 12, padding: 12 },
   summaryLabel: { fontSize: 12, color: "#6b7280", marginBottom: 4 },
-  summaryAmount: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  summaryAmount: { fontSize: 16, fontFamily: "Onest_700Bold" },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     gap: 8,
     borderWidth: 1,
   },
-  searchInput: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
+  searchInput: { flex: 1, fontSize: 14, fontFamily: "Onest_400Regular" },
   filterRow: {
     flexDirection: "row",
     paddingHorizontal: 16,
@@ -184,9 +184,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
   },
-  filterChipText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  filterChipText: { fontSize: 12, fontFamily: "Onest_500Medium" },
   sectionHeader: { paddingTop: 16, paddingBottom: 8 },
-  sectionTitle: { fontSize: 13, fontFamily: "Inter_500Medium", letterSpacing: 0.3 },
+  sectionTitle: { fontSize: 13, fontFamily: "Onest_500Medium", letterSpacing: 0.3 },
   txRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -201,12 +201,12 @@ const styles = StyleSheet.create({
   },
   txIcon: { width: 44, height: 44, borderRadius: 12, justifyContent: "center", alignItems: "center" },
   txInfo: { flex: 1 },
-  txTitle: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  txTitle: { fontSize: 15, fontFamily: "Onest_500Medium" },
   txDesc: { fontSize: 12, marginTop: 2 },
-  txCategory: { fontSize: 11, marginTop: 2, fontFamily: "Inter_500Medium" },
+  txCategory: { fontSize: 11, marginTop: 2, fontFamily: "Onest_500Medium" },
   txRight: { alignItems: "flex-end" },
-  txAmount: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  txAmount: { fontSize: 15, fontFamily: "Onest_600SemiBold" },
   txTime: { fontSize: 11, marginTop: 2 },
   empty: { alignItems: "center", paddingTop: 64, gap: 12 },
-  emptyText: { fontSize: 16, fontFamily: "Inter_400Regular" },
+  emptyText: { fontSize: 16, fontFamily: "Onest_400Regular" },
 });

@@ -104,24 +104,24 @@ export default function HomeScreen() {
         end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + 16 }]}
       >
+        {/* Top row: bell left, profile right */}
         <View style={styles.headerTop}>
-          <View>
-            <Text style={styles.headerGreeting}>Good morning</Text>
-            <Text style={styles.headerName}>Welcome back</Text>
-          </View>
-          <View style={styles.headerActions}>
-            <TouchableOpacity
-              onPress={() => router.push("/chat")}
-              style={styles.aiButton}
-            >
-              <Feather name="cpu" size={14} color="#fff" />
-              <Text style={styles.aiButtonText}>Ask AI</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.notifButton}>
-              <Feather name="bell" size={20} color="rgba(255,255,255,0.9)" />
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity style={styles.notifButton}>
+            <Feather name="bell" size={20} color="rgba(255,255,255,0.9)" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.profileButton}>
+            <Feather name="user" size={18} color="#fff" />
+          </TouchableOpacity>
         </View>
+
+        {/* Ask AI — centered */}
+        <TouchableOpacity
+          onPress={() => router.push("/chat")}
+          style={styles.aiButtonCenter}
+        >
+          <Feather name="cpu" size={14} color="#fff" />
+          <Text style={styles.aiButtonText}>Ask AI</Text>
+        </TouchableOpacity>
 
         {/* Balance */}
         <View style={styles.balanceSection}>
@@ -133,10 +133,6 @@ export default function HomeScreen() {
             <TouchableOpacity onPress={toggleBalanceVisibility} style={styles.eyeBtn}>
               <Feather name={balanceVisible ? "eye" : "eye-off"} size={20} color="rgba(255,255,255,0.8)" />
             </TouchableOpacity>
-          </View>
-          <View style={styles.interestRow}>
-            <Feather name="trending-up" size={14} color="#4ade80" />
-            <Text style={styles.interestText}>Interest earned +€{data.interestEarned.toFixed(2)}</Text>
           </View>
         </View>
       </LinearGradient>
@@ -248,21 +244,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 24,
+    marginBottom: 14,
   },
-  headerGreeting: { color: "rgba(255,255,255,0.7)", fontSize: 13 },
-  headerName: { color: "#fff", fontSize: 18, fontFamily: "Onest_600SemiBold" },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 12 },
-  aiButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.2)",
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    gap: 6,
-  },
-  aiButtonText: { color: "#fff", fontSize: 13, fontFamily: "Onest_500Medium" },
   notifButton: {
     width: 36,
     height: 36,
@@ -271,13 +254,31 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  profileButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.25)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  aiButtonCenter: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    backgroundColor: "rgba(255,255,255,0.2)",
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 6,
+    marginBottom: 20,
+  },
+  aiButtonText: { color: "#fff", fontSize: 13, fontFamily: "Onest_500Medium" },
   balanceSection: { alignItems: "center" },
   accountLabel: { color: "rgba(255,255,255,0.75)", fontSize: 14, marginBottom: 6 },
   balanceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   balanceAmount: { color: "#fff", fontSize: 36, fontFamily: "Onest_700Bold" },
   eyeBtn: { padding: 4 },
-  interestRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
-  interestText: { color: "#4ade80", fontSize: 13 },
   quickActionsCard: {
     marginHorizontal: 16,
     marginTop: -20,

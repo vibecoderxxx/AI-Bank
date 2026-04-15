@@ -106,7 +106,7 @@ export default function HomeScreen() {
       >
         {/* Top row: profile left, Ask AI center, bell right */}
         <View style={styles.headerTop}>
-          <TouchableOpacity style={styles.profileButton}>
+          <TouchableOpacity style={styles.profileButton} onPress={() => router.push("/profile")}>
             <Feather name="user" size={18} color="#fff" />
           </TouchableOpacity>
           <TouchableOpacity
@@ -116,7 +116,7 @@ export default function HomeScreen() {
             <Feather name="cpu" size={14} color="#fff" />
             <Text style={styles.aiButtonText}>Ask AI</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.notifButton}>
+          <TouchableOpacity style={styles.notifButton} onPress={() => router.push("/notifications")}>
             <Feather name="bell" size={20} color="rgba(255,255,255,0.9)" />
           </TouchableOpacity>
         </View>

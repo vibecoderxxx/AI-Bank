@@ -25,9 +25,10 @@ const queryClient = new QueryClient();
 
 function RootLayoutNav() {
   return (
-    <Stack screenOptions={{ headerBackTitle: "Back" }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="transfer" options={{ title: "Transfer Money", presentation: "modal" }} />
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="transfer" options={{ headerShown: true, title: "Transfer Money", presentation: "modal" }} />
+      <Stack.Screen name="notifications" />
     </Stack>
   );
 }

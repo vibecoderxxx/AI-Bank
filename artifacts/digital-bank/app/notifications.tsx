@@ -1,0 +1,147 @@
+import { Feather } from "@expo/vector-icons";
+import { router } from "expo-router";
+import React from "react";
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useColors } from "@/hooks/useColors";
+
+const NOTIFICATIONS = [
+  {
+    id: "1",
+    icon: "arrow-down-left",
+    iconBg: "#d1fae5",
+    iconColor: "#10b981",
+    title: "Money Received",
+    desc: "You received €250.00 from Sarah K.",
+    time: "2 min ago",
+    unread: true,
+  },
+  {
+    id: "2",
+    icon: "shield",
+    iconBg: "#dbeafe",
+    iconColor: "#3b82f6",
+    title: "Security Alert",
+    desc: "New login detected from iPhone 15 Pro.",
+    time: "1 hour ago",
+    unread: true,
+  },
+  {
+    id: "3",
+    icon: "percent",
+    iconBg: "#ede9fe",
+    iconColor: "#8b5cf6",
+    title: "Interest Credited",
+    desc: "€25.80 interest added to your savings.",
+    time: "Yesterday",
+    unread: false,
+  },
+  {
+    id: "4",
+    icon: "credit-card",
+    iconBg: "#fee2e2",
+    iconColor: "#ef4444",
+    title: "Card Transaction",
+    desc: "€45.00 spent at Starbucks.",
+    time: "Yesterday",
+    unread: false,
+  },
+  {
+    id: "5",
+    icon: "gift",
+    iconBg: "#fef3c7",
+    iconColor: "#f59e0b",
+    title: "Reward Unlocked",
+    desc: "You've earned 500 reward points this month!",
+    time: "2 days ago",
+    unread: false,
+  },
+];
+
+export default function NotificationsScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const topPadding = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { paddingTop: topPadding + 12, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <Feather name="arrow-left" size={22} color={colors.foreground} />
+        </TouchableOpacity>
+        <Text style={[styles.title, { color: colors.foreground }]}>Notifications</Text>
+        <TouchableOpacity>
+          <Text style={[styles.markAll, { color: colors.primary }]}>Mark all read</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: bottomPadding + 90 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {NOTIFICATIONS.map((n) => (
+          <TouchableOpacity
+            key={n.id}
+            activeOpacity={0.75}
+            style={[styles.row, { backgroundColor: colors.card, borderColor: n.unread ? colors.primary + "33" : "transparent" }]}
+          >
+            <View style={[styles.iconBox, { backgroundColor: n.iconBg }]}>
+              <Feather name={n.icon as any} size={20} color={n.iconColor} />
+            </View>
+            <View style={styles.info}>
+              <Text style={[styles.rowTitle, { color: colors.foreground }]}>{n.title}</Text>
+              <Text style={[styles.rowDesc, { color: colors.mutedForeground }]}>{n.desc}</Text>
+              <Text style={[styles.rowTime, { color: colors.mutedForeground }]}>{n.time}</Text>
+            </View>
+            {n.unread && <View style={[styles.dot, { backgroundColor: colors.primary }]} />}
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+  },
+  backBtn: { padding: 4 },
+  title: { fontSize: 18, fontFamily: "Onest_600SemiBold" },
+  markAll: { fontSize: 13, fontFamily: "Onest_500Medium" },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 10,
+    gap: 14,
+    borderWidth: 1,
+  },
+  iconBox: {
+    width: 46,
+    height: 46,
+    borderRadius: 13,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  info: { flex: 1 },
+  rowTitle: { fontSize: 15, fontFamily: "Onest_500Medium" },
+  rowDesc: { fontSize: 13, marginTop: 3, lineHeight: 18 },
+  rowTime: { fontSize: 11, marginTop: 4, fontFamily: "Onest_400Regular" },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+});

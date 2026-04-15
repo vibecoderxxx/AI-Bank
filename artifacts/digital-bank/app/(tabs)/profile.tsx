@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
 import React from "react";
 import {
   Platform,
@@ -60,6 +61,9 @@ export default function ProfileScreen() {
         end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + 16 }]}
       >
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <Feather name="arrow-left" size={22} color="rgba(255,255,255,0.9)" />
+        </TouchableOpacity>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>AH</Text>
         </View>
@@ -165,6 +169,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 40,
     alignItems: "center",
+  },
+  backBtn: {
+    alignSelf: "flex-start",
+    marginBottom: 16,
+    padding: 4,
   },
   avatar: {
     width: 84,

@@ -156,7 +156,11 @@ export default function TransferScreen() {
               </TouchableOpacity>
             );
           })}
-          <TouchableOpacity style={styles.beneficiaryCol} activeOpacity={0.8} onPress={() => Haptics.selectionAsync()}>
+          <TouchableOpacity
+            style={styles.beneficiaryCol}
+            activeOpacity={0.8}
+            onPress={() => { Haptics.selectionAsync(); router.push("/add-beneficiary"); }}
+          >
             <View style={styles.beneficiaryPlus}>
               <Feather name="plus" size={20} color="rgba(255,255,255,0.8)" />
             </View>

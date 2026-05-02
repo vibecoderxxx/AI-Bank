@@ -58,6 +58,34 @@ function AskAiPill() {
   const spin = rotate.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   const ringSize = Math.max(size.w, size.h) * 1.6 || 260;
 
+  const twinkle = useRef(new Animated.Value(0)).current;
+  const dot1 = useRef(new Animated.Value(0)).current;
+  const dot2 = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const mkPulse = (v: Animated.Value, dur: number, delay = 0) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.timing(v, { toValue: 1, duration: dur, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+          Animated.timing(v, { toValue: 0, duration: dur, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        ]),
+      );
+    const a = mkPulse(twinkle, 900);
+    const b = mkPulse(dot1, 700, 200);
+    const c = mkPulse(dot2, 850, 500);
+    a.start(); b.start(); c.start();
+    return () => { a.stop(); b.stop(); c.stop(); };
+  }, [twinkle, dot1, dot2]);
+
+  const sparkScale = twinkle.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.25] });
+  const sparkRot = twinkle.interpolate({ inputRange: [0, 1], outputRange: ["-12deg", "12deg"] });
+  const sparkOp = twinkle.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
+  const dot1Scale = dot1.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] });
+  const dot1Op = dot1.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+  const dot2Scale = dot2.interpolate({ inputRange: [0, 1], outputRange: [0.2, 0.9] });
+  const dot2Op = dot2.interpolate({ inputRange: [0, 1], outputRange: [0, 0.9] });
+
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/chat")} style={styles.askAiWrap}>
       <View
@@ -85,7 +113,23 @@ function AskAiPill() {
           </Animated.View>
         )}
         <View style={styles.askAiInner}>
-          <Ionicons name="sparkles" size={14} color="#fff" />
+          <View style={styles.sparkWrap}>
+            <Animated.View style={{ transform: [{ scale: sparkScale }, { rotate: sparkRot }], opacity: sparkOp }}>
+              <Ionicons name="sparkles" size={14} color="#fff" />
+            </Animated.View>
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.sparkDot, { top: -3, right: -5, opacity: dot1Op, transform: [{ scale: dot1Scale }] }]}
+            >
+              <Ionicons name="sparkles" size={7} color="#67e8f9" />
+            </Animated.View>
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.sparkDot, { bottom: -2, left: -4, opacity: dot2Op, transform: [{ scale: dot2Scale }] }]}
+            >
+              <Ionicons name="sparkles" size={6} color="#ec4899" />
+            </Animated.View>
+          </View>
           <Text style={styles.askAiText}>Ask AI Assistant</Text>
         </View>
       </View>
@@ -380,6 +424,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   askAiText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
+  sparkWrap: { width: 16, height: 16, alignItems: "center", justifyContent: "center" },
+  sparkDot: { position: "absolute" },
   iconCircle: {
     width: 38,
     height: 38,

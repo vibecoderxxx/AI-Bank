@@ -813,18 +813,6 @@ export default function ChatScreen() {
                   </TouchableOpacity>
                 </View>
               )}
-              {isRecording && (
-                <View style={styles.recordingBadge}>
-                  <Animated.View style={[styles.recordingDot, { transform: [{ scale: pulseAnim }] }]} />
-                  <Text style={styles.recordingText}>Listening…</Text>
-                </View>
-              )}
-              {isTranscribing && (
-                <View style={styles.recordingBadge}>
-                  <ActivityIndicator size="small" color="#a78bfa" />
-                  <Text style={styles.recordingText}>Transcribing…</Text>
-                </View>
-              )}
             </View>
           )}
 

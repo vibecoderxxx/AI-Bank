@@ -17,7 +17,7 @@ const NOTIFICATIONS = [
   {
     id: "1",
     icon: "arrow-down-left",
-    iconBg: "#d1fae5",
+    iconBg: "rgba(16,185,129,0.15)",
     iconColor: "#10b981",
     title: "Money Received",
     desc: "You received €250.00 from Sarah K.",
@@ -27,8 +27,8 @@ const NOTIFICATIONS = [
   {
     id: "2",
     icon: "shield",
-    iconBg: "#dbeafe",
-    iconColor: "#3b82f6",
+    iconBg: "rgba(59,130,246,0.15)",
+    iconColor: "#60a5fa",
     title: "Security Alert",
     desc: "New login detected from iPhone 15 Pro.",
     time: "1 hour ago",
@@ -37,8 +37,8 @@ const NOTIFICATIONS = [
   {
     id: "3",
     icon: "percent",
-    iconBg: "#ede9fe",
-    iconColor: "#8b5cf6",
+    iconBg: "rgba(139,92,246,0.15)",
+    iconColor: "#a78bfa",
     title: "Interest Credited",
     desc: "€25.80 interest added to your savings.",
     time: "Yesterday",
@@ -47,8 +47,8 @@ const NOTIFICATIONS = [
   {
     id: "4",
     icon: "credit-card",
-    iconBg: "#fee2e2",
-    iconColor: "#ef4444",
+    iconBg: "rgba(239,68,68,0.15)",
+    iconColor: "#f87171",
     title: "Card Transaction",
     desc: "€45.00 spent at Starbucks.",
     time: "Yesterday",
@@ -57,8 +57,8 @@ const NOTIFICATIONS = [
   {
     id: "5",
     icon: "gift",
-    iconBg: "#fef3c7",
-    iconColor: "#f59e0b",
+    iconBg: "rgba(245,158,11,0.15)",
+    iconColor: "#fbbf24",
     title: "Reward Unlocked",
     desc: "You've earned 500 reward points this month!",
     time: "2 days ago",
@@ -92,7 +92,13 @@ export default function NotificationsScreen() {
           <TouchableOpacity
             key={n.id}
             activeOpacity={0.75}
-            style={[styles.row, { backgroundColor: colors.card, borderColor: n.unread ? colors.primary + "33" : "transparent" }]}
+            style={[
+              styles.row,
+              {
+                backgroundColor: colors.card,
+                borderColor: n.unread ? colors.primary + "44" : colors.border,
+              },
+            ]}
           >
             <View style={[styles.iconBox, { backgroundColor: n.iconBg }]}>
               <Feather name={n.icon as any} size={20} color={n.iconColor} />

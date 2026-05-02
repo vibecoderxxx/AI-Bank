@@ -58,13 +58,13 @@ export default function TransactionsScreen() {
         <Text style={[styles.title, { color: colors.foreground }]}>Activity</Text>
         {/* Summary */}
         <View style={styles.summaryRow}>
-          <View style={[styles.summaryBox, { backgroundColor: "#d1fae5" }]}>
-            <Text style={styles.summaryLabel}>Money In</Text>
-            <Text style={[styles.summaryAmount, { color: "#065f46" }]}>+€{totalIn.toFixed(2)}</Text>
+          <View style={[styles.summaryBox, { backgroundColor: "rgba(16,185,129,0.12)", borderColor: "rgba(16,185,129,0.2)", borderWidth: 1 }]}>
+            <Text style={[styles.summaryLabel, { color: "rgba(255,255,255,0.4)" }]}>Money In</Text>
+            <Text style={[styles.summaryAmount, { color: "#10b981" }]}>+€{totalIn.toFixed(2)}</Text>
           </View>
-          <View style={[styles.summaryBox, { backgroundColor: "#fee2e2" }]}>
-            <Text style={styles.summaryLabel}>Money Out</Text>
-            <Text style={[styles.summaryAmount, { color: "#991b1b" }]}>€{Math.abs(totalOut).toFixed(2)}</Text>
+          <View style={[styles.summaryBox, { backgroundColor: "rgba(239,68,68,0.12)", borderColor: "rgba(239,68,68,0.2)", borderWidth: 1 }]}>
+            <Text style={[styles.summaryLabel, { color: "rgba(255,255,255,0.4)" }]}>Money Out</Text>
+            <Text style={[styles.summaryAmount, { color: "#ef4444" }]}>€{Math.abs(totalOut).toFixed(2)}</Text>
           </View>
         </View>
         {/* Search */}
@@ -126,12 +126,15 @@ export default function TransactionsScreen() {
           </View>
         )}
         renderItem={({ item: tx }) => (
-          <View style={[styles.txRow, { backgroundColor: colors.card, shadowColor: colors.border }]}>
-            <View style={[styles.txIcon, { backgroundColor: tx.type === "credit" ? "#d1fae5" : "#fee2e2" }]}>
+          <View style={[styles.txRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[
+              styles.txIcon,
+              { backgroundColor: tx.type === "credit" ? "rgba(16,185,129,0.15)" : "rgba(99,102,241,0.15)" },
+            ]}>
               <Feather
                 name={tx.icon as any}
                 size={18}
-                color={tx.type === "credit" ? "#10b981" : "#ef4444"}
+                color={tx.type === "credit" ? "#10b981" : "#818cf8"}
               />
             </View>
             <View style={styles.txInfo}>
@@ -140,8 +143,8 @@ export default function TransactionsScreen() {
               <Text style={[styles.txCategory, { color: colors.accent }]}>{tx.category}</Text>
             </View>
             <View style={styles.txRight}>
-              <Text style={[styles.txAmount, { color: tx.type === "credit" ? "#10b981" : colors.destructive }]}>
-                {tx.type === "credit" ? "+" : ""}€{Math.abs(tx.amount).toFixed(2)}
+              <Text style={[styles.txAmount, { color: tx.type === "credit" ? "#10b981" : "#fff" }]}>
+                {tx.type === "credit" ? "+" : "−"}€{Math.abs(tx.amount).toFixed(2)}
               </Text>
               <Text style={[styles.txTime, { color: colors.mutedForeground }]}>
                 {new Date(tx.date).toLocaleTimeString("en-MY", { hour: "2-digit", minute: "2-digit" })}
@@ -166,7 +169,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontFamily: "Onest_700Bold", marginBottom: 18 },
   summaryRow: { flexDirection: "row", gap: 12, marginBottom: 14 },
   summaryBox: { flex: 1, borderRadius: 14, padding: 14 },
-  summaryLabel: { fontSize: 12, color: "#6b7280", marginBottom: 4 },
+  summaryLabel: { fontSize: 12, marginBottom: 4, fontFamily: "Onest_400Regular" },
   summaryAmount: { fontSize: 16, fontFamily: "Onest_700Bold" },
   searchBar: {
     flexDirection: "row",
@@ -201,10 +204,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 10,
     gap: 12,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 1,
+    borderWidth: 1,
   },
   txIcon: { width: 46, height: 46, borderRadius: 13, justifyContent: "center", alignItems: "center" },
   txInfo: { flex: 1 },

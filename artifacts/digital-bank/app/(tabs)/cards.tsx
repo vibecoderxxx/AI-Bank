@@ -17,9 +17,9 @@ import { useBankData } from "@/context/BankContext";
 import { useColors } from "@/hooks/useColors";
 
 const CARD_GRADIENTS = [
-  ["#1a3aff", "#6a0dad"] as [string, string],
-  ["#0f172a", "#1e3a5f"] as [string, string],
-  ["#065f46", "#0d9488"] as [string, string],
+  ["#4f46e5", "#7c3aed"] as [string, string],
+  ["#0ea5e9", "#2563eb"] as [string, string],
+  ["#10b981", "#0d9488"] as [string, string],
 ];
 
 function BankCard({
@@ -31,8 +31,6 @@ function BankCard({
   gradientColors: [string, string];
   balanceVisible: boolean;
 }) {
-  const colors = useColors();
-
   return (
     <LinearGradient
       colors={gradientColors}
@@ -120,12 +118,19 @@ export default function CardsScreen() {
           />
 
           {/* Card Controls */}
-          <View style={[styles.controlsCard, { backgroundColor: colors.card, shadowColor: colors.border }]}>
+          <View style={[styles.controlsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.controlsTitle, { color: colors.foreground }]}>Card Controls</Text>
             <View style={styles.controlRow}>
               <View style={styles.controlLeft}>
-                <View style={[styles.controlIcon, { backgroundColor: card.frozen ? "#fee2e2" : "#d1fae5" }]}>
-                  <Feather name={card.frozen ? "lock" : "unlock"} size={18} color={card.frozen ? "#ef4444" : "#10b981"} />
+                <View style={[
+                  styles.controlIcon,
+                  { backgroundColor: card.frozen ? "rgba(239,68,68,0.15)" : "rgba(16,185,129,0.15)" },
+                ]}>
+                  <Feather
+                    name={card.frozen ? "lock" : "unlock"}
+                    size={18}
+                    color={card.frozen ? "#ef4444" : "#10b981"}
+                  />
                 </View>
                 <View>
                   <Text style={[styles.controlLabel, { color: colors.foreground }]}>
@@ -139,7 +144,7 @@ export default function CardsScreen() {
               <Switch
                 value={!card.frozen}
                 onValueChange={() => toggleFreeze(card.id)}
-                trackColor={{ false: "#fca5a5", true: "#86efac" }}
+                trackColor={{ false: "rgba(239,68,68,0.4)", true: "rgba(16,185,129,0.4)" }}
                 thumbColor={card.frozen ? "#ef4444" : "#10b981"}
               />
             </View>
@@ -153,7 +158,7 @@ export default function CardsScreen() {
               ].map((ctrl) => (
                 <TouchableOpacity key={ctrl.label} style={styles.quickControlItem}>
                   <View style={[styles.quickControlIcon, { backgroundColor: colors.secondary }]}>
-                    <Feather name={ctrl.icon as any} size={18} color={colors.primary} />
+                    <Feather name={ctrl.icon as any} size={18} color={colors.accent} />
                   </View>
                   <Text style={[styles.quickControlLabel, { color: colors.mutedForeground }]}>{ctrl.label}</Text>
                 </TouchableOpacity>
@@ -166,14 +171,14 @@ export default function CardsScreen() {
       {/* Cashback Section */}
       <View style={styles.sectionPad}>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Cashback</Text>
-        <View style={[styles.cashbackCard, { backgroundColor: colors.card, shadowColor: colors.border }]}>
+        <View style={[styles.cashbackCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.cashbackRow}>
             <View>
               <Text style={[styles.cashbackTitle, { color: colors.foreground }]}>Overseas Cashback</Text>
               <Text style={[styles.cashbackDesc, { color: colors.mutedForeground }]}>Unlimited 1.2% on all overseas spend</Text>
             </View>
-            <View style={[styles.cashbackBadge, { backgroundColor: colors.secondary }]}>
-              <Text style={[styles.cashbackPct, { color: colors.primary }]}>1.2%</Text>
+            <View style={[styles.cashbackBadge, { backgroundColor: "rgba(99,102,241,0.15)" }]}>
+              <Text style={[styles.cashbackPct, { color: "#818cf8" }]}>1.2%</Text>
             </View>
           </View>
         </View>
@@ -205,7 +210,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 22,
     padding: 24,
-    marginBottom: 0,
     height: 196,
     justifyContent: "space-between",
   },
@@ -238,10 +242,7 @@ const styles = StyleSheet.create({
     padding: 18,
     marginTop: 14,
     marginBottom: 20,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    borderWidth: 1,
   },
   controlsTitle: { fontSize: 15, fontFamily: "Onest_600SemiBold", marginBottom: 14 },
   controlRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
@@ -258,10 +259,7 @@ const styles = StyleSheet.create({
   cashbackCard: {
     borderRadius: 16,
     padding: 16,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    borderWidth: 1,
   },
   cashbackRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   cashbackTitle: { fontSize: 15, fontFamily: "Onest_600SemiBold" },

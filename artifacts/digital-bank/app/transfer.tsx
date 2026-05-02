@@ -18,10 +18,10 @@ import { useBankData } from "@/context/BankContext";
 import { useColors } from "@/hooks/useColors";
 
 const RECENT_CONTACTS = [
-  { id: "1", name: "Sarah Lim", initials: "SL", bank: "Maybank" },
+  { id: "1", name: "Sarah Lim",   initials: "SL", bank: "Maybank" },
   { id: "2", name: "Rajan Kumar", initials: "RK", bank: "CIMB" },
-  { id: "3", name: "Wei Chen", initials: "WC", bank: "Public Bank" },
-  { id: "4", name: "Aisha B.", initials: "AB", bank: "RHB" },
+  { id: "3", name: "Wei Chen",    initials: "WC", bank: "Public Bank" },
+  { id: "4", name: "Aisha B.",    initials: "AB", bank: "RHB" },
 ];
 
 const QUICK_AMOUNTS = [50, 100, 200, 500];
@@ -82,7 +82,7 @@ export default function TransferScreen() {
       keyboardShouldPersistTaps="handled"
     >
       {/* Amount */}
-      <View style={[styles.amountSection, { backgroundColor: colors.primary }]}>
+      <View style={[styles.amountSection, { backgroundColor: "#1a0a3d" }]}>
         <Text style={styles.amountLabel}>Amount to Transfer</Text>
         <View style={styles.amountRow}>
           <Text style={styles.currency}>€</Text>
@@ -90,7 +90,7 @@ export default function TransferScreen() {
             value={amount}
             onChangeText={setAmount}
             placeholder="0.00"
-            placeholderTextColor="rgba(255,255,255,0.5)"
+            placeholderTextColor="rgba(255,255,255,0.35)"
             keyboardType="decimal-pad"
             style={styles.amountInput}
           />
@@ -103,7 +103,7 @@ export default function TransferScreen() {
             <TouchableOpacity
               key={a}
               onPress={() => setAmount(a.toString())}
-              style={[styles.quickAmount, { backgroundColor: "rgba(255,255,255,0.2)" }]}
+              style={[styles.quickAmount, { backgroundColor: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.15)", borderWidth: 1 }]}
             >
               <Text style={styles.quickAmountText}>+{a}</Text>
             </TouchableOpacity>
@@ -131,13 +131,15 @@ export default function TransferScreen() {
                   {
                     backgroundColor:
                       selectedContact === contact.id ? colors.primary : colors.secondary,
+                    borderWidth: selectedContact === contact.id ? 2 : 0,
+                    borderColor: colors.primary,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.contactInitials,
-                    { color: selectedContact === contact.id ? "#fff" : colors.foreground },
+                    { color: selectedContact === contact.id ? "#fff" : colors.mutedForeground },
                   ]}
                 >
                   {contact.initials}
@@ -199,11 +201,11 @@ export default function TransferScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   amountSection: { padding: 24, alignItems: "center" },
-  amountLabel: { color: "rgba(255,255,255,0.8)", fontSize: 14, marginBottom: 12 },
+  amountLabel: { color: "rgba(255,255,255,0.6)", fontSize: 14, marginBottom: 12, fontFamily: "Onest_400Regular" },
   amountRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   currency: { color: "#fff", fontSize: 28, fontFamily: "Onest_600SemiBold" },
   amountInput: { color: "#fff", fontSize: 48, fontFamily: "Onest_700Bold", minWidth: 120 },
-  balanceHint: { color: "rgba(255,255,255,0.65)", fontSize: 13, marginTop: 8 },
+  balanceHint: { color: "rgba(255,255,255,0.45)", fontSize: 13, marginTop: 8, fontFamily: "Onest_400Regular" },
   quickAmounts: { flexDirection: "row", gap: 10, marginTop: 16 },
   quickAmount: { paddingHorizontal: 18, paddingVertical: 8, borderRadius: 20 },
   quickAmountText: { color: "#fff", fontSize: 14, fontFamily: "Onest_500Medium" },

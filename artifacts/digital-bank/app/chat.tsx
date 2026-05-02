@@ -246,19 +246,23 @@ function MarkdownText({
   };
 
   const renderInline = (segment: string, keyPrefix: string) => {
-    // Tokenize **bold**, *italic*, `code` in order of precedence.
-    const regex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g;
-    const parts = segment.split(regex).filter((p) => p !== "");
+    // Tokenize **bold** / __bold__, *italic* / _italic_, `code`.
+    // Non-greedy so multiple occurrences on one line work, and inner spaces
+    // (e.g. "** name **") are tolerated and trimmed when rendered.
+    const regex = /(\*\*[\s\S]+?\*\*|__[\s\S]+?__|`[^`\n]+`|(?<![A-Za-z0-9])\*[^*\n]+?\*(?![A-Za-z0-9])|(?<![A-Za-z0-9])_[^_\n]+?_(?![A-Za-z0-9]))/g;
+    const parts = segment.split(regex).filter((p) => p !== undefined && p !== "");
     return parts.map((part, i) => {
       const key = `${keyPrefix}-${i}`;
-      if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
-        return <Text key={key} style={boldStyle}>{part.slice(2, -2)}</Text>;
+      if ((part.startsWith("**") && part.endsWith("**") && part.length >= 4) ||
+          (part.startsWith("__") && part.endsWith("__") && part.length >= 4)) {
+        return <Text key={key} style={boldStyle}>{part.slice(2, -2).trim()}</Text>;
       }
       if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
         return <Text key={key} style={codeStyle}>{part.slice(1, -1)}</Text>;
       }
-      if (part.startsWith("*") && part.endsWith("*") && part.length >= 2) {
-        return <Text key={key} style={italicStyle}>{part.slice(1, -1)}</Text>;
+      if ((part.startsWith("*") && part.endsWith("*") && part.length >= 2) ||
+          (part.startsWith("_") && part.endsWith("_") && part.length >= 2)) {
+        return <Text key={key} style={italicStyle}>{part.slice(1, -1).trim()}</Text>;
       }
       return <Text key={key}>{part}</Text>;
     });

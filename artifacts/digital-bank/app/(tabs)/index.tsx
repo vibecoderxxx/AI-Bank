@@ -51,15 +51,13 @@ export default function HomeScreen() {
         locations={[0, 0.45, 1]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
-        style={[styles.bgGradient, { height: 480 }]}
-        pointerEvents="none"
+        style={[styles.bgGradient, { height: 480, pointerEvents: "none" }]}
       />
       <LinearGradient
         colors={["rgba(168,85,247,0.35)", "rgba(168,85,247,0)"]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
-        style={[styles.bgGradient, { height: 320 }]}
-        pointerEvents="none"
+        style={[styles.bgGradient, { height: 320, pointerEvents: "none" }]}
       />
 
       <ScrollView

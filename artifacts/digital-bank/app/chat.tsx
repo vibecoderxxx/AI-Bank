@@ -828,36 +828,14 @@ export default function ChatScreen() {
             </View>
           )}
 
-          {/* Single inline input pill */}
-          <View style={styles.inputPill}>
-            <TouchableOpacity style={styles.pillBtn} onPress={pickFromGallery} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
-              <Feather name="image" size={19} color="rgba(255,255,255,0.55)" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.pillBtn} onPress={takePhoto} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
-              <Feather name="camera" size={19} color="rgba(255,255,255,0.55)" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.pillBtn}
-              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-              onPress={() => {
-                const newText = input.endsWith(" ") || input === "" ? input + "@" : input + " @";
-                setInput(newText);
-                setShowContacts(true);
-                setContactQuery("");
-                inputRef.current?.focus();
-              }}
-            >
-              <Text style={styles.atIcon}>@</Text>
-            </TouchableOpacity>
-
-            <View style={styles.divider} />
-
+          {/* Stacked input card — text on top, action row below */}
+          <View style={styles.inputCard}>
             <TextInput
               ref={inputRef}
               value={input}
               onChangeText={handleInputChange}
               placeholder={isRecording ? "Listening…" : "Message"}
-              placeholderTextColor={isRecording ? "#a78bfa" : "rgba(255,255,255,0.3)"}
+              placeholderTextColor={isRecording ? "#a78bfa" : "rgba(255,255,255,0.35)"}
               style={[styles.textInput, isRecording && styles.textInputRecording]}
               multiline
               maxLength={500}
@@ -867,17 +845,41 @@ export default function ChatScreen() {
               editable={!isRecording}
             />
 
-            {canSend ? (
-              <TouchableOpacity style={styles.sendBtn} onPress={() => sendMessage()}>
-                <Feather name="arrow-up" size={17} color="#fff" />
+            <View style={styles.inputActionRow}>
+              <TouchableOpacity style={styles.actionBtn} onPress={pickFromGallery} hitSlop={6}>
+                <Feather name="plus" size={20} color="rgba(255,255,255,0.7)" />
               </TouchableOpacity>
-            ) : (
-              <TouchableOpacity style={[styles.micBtn, isRecording && styles.micBtnActive]} onPress={handleMic}>
-                <Animated.View style={{ transform: [{ scale: isRecording ? pulseAnim : new Animated.Value(1) }] }}>
-                  <Feather name="mic" size={17} color={isRecording ? "#ff4d6d" : "rgba(255,255,255,0.6)"} />
-                </Animated.View>
+              <TouchableOpacity style={styles.actionBtn} onPress={takePhoto} hitSlop={6}>
+                <Feather name="image" size={18} color="rgba(255,255,255,0.7)" />
               </TouchableOpacity>
-            )}
+              <TouchableOpacity
+                style={styles.actionBtn}
+                hitSlop={6}
+                onPress={() => {
+                  const newText = input.endsWith(" ") || input === "" ? input + "@" : input + " @";
+                  setInput(newText);
+                  setShowContacts(true);
+                  setContactQuery("");
+                  inputRef.current?.focus();
+                }}
+              >
+                <Text style={styles.atIcon}>@</Text>
+              </TouchableOpacity>
+
+              <View style={{ flex: 1 }} />
+
+              {canSend ? (
+                <TouchableOpacity style={styles.sendBtn} onPress={() => sendMessage()}>
+                  <Feather name="arrow-up" size={18} color="#0a0612" />
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity style={[styles.micBtn, isRecording && styles.micBtnActive]} onPress={handleMic}>
+                  <Animated.View style={{ transform: [{ scale: isRecording ? pulseAnim : new Animated.Value(1) }] }}>
+                    <Feather name="mic" size={18} color={isRecording ? "#ff4d6d" : "rgba(255,255,255,0.7)"} />
+                  </Animated.View>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
 
           <Text style={styles.footerText}>Powered by AI · Not financial advice</Text>
@@ -1059,64 +1061,61 @@ const styles = StyleSheet.create({
     gap: 6,
   },
 
-  /* Single-row pill */
-  inputPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.07)",
-    borderRadius: 28,
+  /* Stacked input card */
+  inputCard: {
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    gap: 2,
-    minHeight: 46,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 10,
+    gap: 6,
   },
-  pillBtn: {
-    width: 30,
-    height: 30,
+  textInput: {
+    color: "#fff",
+    fontSize: 15,
+    fontFamily: "Raleway_400Regular",
+    minHeight: 24,
+    maxHeight: 110,
+    paddingVertical: 2,
+    paddingHorizontal: 0,
+  },
+  textInputRecording: { color: "#a78bfa" },
+  inputActionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 2,
+  },
+  actionBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     justifyContent: "center",
     alignItems: "center",
   },
   atIcon: {
-    color: "rgba(255,255,255,0.55)",
-    fontSize: 16,
+    color: "rgba(255,255,255,0.7)",
+    fontSize: 17,
     fontFamily: "Raleway_600SemiBold",
     lineHeight: 20,
   },
-  divider: {
-    width: 1,
-    height: 18,
-    backgroundColor: "rgba(255,255,255,0.12)",
-    marginHorizontal: 4,
-  },
-  textInput: {
-    flex: 1,
-    color: "#fff",
-    fontSize: 15,
-    fontFamily: "Raleway_400Regular",
-    maxHeight: 90,
-    paddingVertical: 0,
-    paddingHorizontal: 2,
-  },
-  textInputRecording: { color: "#a78bfa" },
   sendBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#a855f7",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#fff",
     justifyContent: "center",
     alignItems: "center",
-    marginLeft: 4,
   },
   micBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.08)",
     justifyContent: "center",
     alignItems: "center",
-    marginLeft: 4,
   },
   micBtnActive: { backgroundColor: "rgba(255,77,109,0.2)" },
   footerText: {

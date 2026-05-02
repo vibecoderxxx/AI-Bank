@@ -331,7 +331,7 @@ export default function HomeScreen() {
                 activeOpacity={0.8}
                 onPress={() => router.push("/transfer")}
               >
-                <View style={[styles.contactAvatar, { borderColor: c.color }]}>
+                <View style={styles.contactAvatar}>
                   <Image source={{ uri: c.img }} style={styles.contactAvatarImg} />
                 </View>
                 <Text style={styles.contactNameLabel} numberOfLines={1}>{c.name}</Text>
@@ -548,7 +548,6 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 2,
     overflow: "hidden",
     backgroundColor: "#1a0a35",
   },

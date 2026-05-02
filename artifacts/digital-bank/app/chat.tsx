@@ -992,7 +992,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
-    borderRadius: 26,
+    borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
     width: "48%",

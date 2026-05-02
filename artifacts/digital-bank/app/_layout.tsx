@@ -30,6 +30,7 @@ function RootLayoutNav() {
       <Stack.Screen name="transfer" options={{ headerShown: false }} />
       <Stack.Screen name="request-money" options={{ headerShown: false }} />
       <Stack.Screen name="add-beneficiary" options={{ headerShown: false, presentation: "modal" }} />
+      <Stack.Screen name="account-details" options={{ headerShown: false, presentation: "modal" }} />
       <Stack.Screen name="notifications" />
       <Stack.Screen name="chat" />
     </Stack>

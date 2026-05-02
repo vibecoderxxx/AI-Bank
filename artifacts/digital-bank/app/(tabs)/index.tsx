@@ -298,18 +298,32 @@ export default function HomeScreen() {
             {balanceVisible ? `€${formatBalance(data.balance)}` : "€••••••"}
           </Text>
 
-          {/* Action pills */}
+          {/* Action buttons */}
           <View style={styles.actionRow}>
-            <TouchableOpacity style={styles.pillBtn} onPress={() => handleAction("send")} activeOpacity={0.8}>
-              <Feather name="send" size={14} color="#0a0612" />
-              <Text style={styles.pillBtnText}>Transfer Funds</Text>
+            <TouchableOpacity style={styles.actionBtn} onPress={() => handleAction("send")} activeOpacity={0.85}>
+              <LinearGradient
+                colors={["#a855f7", "#7c3aed"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.actionIconWrap}
+              >
+                <Feather name="arrow-up-right" size={18} color="#fff" />
+              </LinearGradient>
+              <Text style={styles.actionBtnText}>Transfer</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.pillBtn} onPress={() => handleAction("receive")} activeOpacity={0.8}>
-              <Feather name="plus" size={14} color="#0a0612" />
-              <Text style={styles.pillBtnText}>Receive Funds</Text>
+
+            <TouchableOpacity style={styles.actionBtn} onPress={() => handleAction("receive")} activeOpacity={0.85}>
+              <View style={[styles.actionIconWrap, styles.actionIconGlass]}>
+                <Feather name="arrow-down-left" size={18} color="#67e8f9" />
+              </View>
+              <Text style={styles.actionBtnText}>Receive</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.pillSmall} onPress={() => handleAction("topup")} activeOpacity={0.8}>
-              <Feather name="plus" size={16} color="rgba(255,255,255,0.85)" />
+
+            <TouchableOpacity style={styles.actionBtn} onPress={() => router.push("/account-details")} activeOpacity={0.85}>
+              <View style={[styles.actionIconWrap, styles.actionIconGlass]}>
+                <Feather name="credit-card" size={17} color="#f0abfc" />
+              </View>
+              <Text style={styles.actionBtnText}>Details</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -456,27 +470,21 @@ const styles = StyleSheet.create({
   balanceLabel: { color: "rgba(255,255,255,0.65)", fontSize: 13, fontFamily: "Raleway_500Medium" },
   balanceAmount: { color: "#fff", fontSize: 44, fontFamily: "Raleway_700Bold", letterSpacing: -1.2, marginBottom: 22 },
 
-  actionRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  pillBtn: {
-    flexDirection: "row",
+  actionRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start", gap: 22, marginTop: 4 },
+  actionBtn: { alignItems: "center", gap: 8 },
+  actionIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: "center",
-    gap: 8,
-    backgroundColor: "#fff",
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 24,
-  },
-  pillBtnText: { color: "#0a0612", fontSize: 13, fontFamily: "Raleway_600SemiBold" },
-  pillSmall: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
     justifyContent: "center",
-    alignItems: "center",
   },
+  actionIconGlass: {
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+  },
+  actionBtnText: { color: "rgba(255,255,255,0.88)", fontSize: 12, fontFamily: "Raleway_600SemiBold" },
 
   /* Promo banner */
   bannerSection: { marginBottom: 24 },

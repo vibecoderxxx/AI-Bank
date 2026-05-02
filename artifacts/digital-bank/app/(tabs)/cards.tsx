@@ -1,8 +1,12 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
+  Animated,
+  Dimensions,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,86 +20,144 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBankData } from "@/context/BankContext";
 import { useColors } from "@/hooks/useColors";
 
-const CARD_ACCENTS = ["#a855f7", "#22d3ee", "#10b981"];
+const CARD_THEMES: { base: [string, string]; accent: string }[] = [
+  { base: ["#3b1361", "#0a0612"], accent: "#a855f7" },
+  { base: ["#0e3a4a", "#0a0612"], accent: "#22d3ee" },
+  { base: ["#3a1240", "#0a0612"], accent: "#ec4899" },
+  { base: ["#0d3b2e", "#0a0612"], accent: "#10b981" },
+];
+
+interface CardModel {
+  id: string;
+  name: string;
+  cardholder: string;
+  number: string;
+  last4: string;
+  expiry: string;
+  balance: number;
+  type: "visa" | "mastercard";
+  frozen: boolean;
+}
 
 function BankCard({
   card,
-  accentColor,
+  theme,
   balanceVisible,
+  scrollX,
+  index,
+  cardWidth,
+  snap,
 }: {
-  card: any;
-  accentColor: string;
+  card: CardModel;
+  theme: (typeof CARD_THEMES)[number];
   balanceVisible: boolean;
+  scrollX: Animated.Value;
+  index: number;
+  cardWidth: number;
+  snap: number;
 }) {
-  return (
-    <View style={styles.card}>
-      {/* Glass base — darker for readability */}
-      <LinearGradient
-        colors={["#1f1133", "#0a0612"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      {/* Top-left highlight (subtle) */}
-      <LinearGradient
-        colors={["rgba(255,255,255,0.12)", "rgba(255,255,255,0)"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.cornerGlowTL}
-      />
-      {/* Top-right accent glow */}
-      <LinearGradient
-        colors={[accentColor + "33", "rgba(255,255,255,0)"]}
-        start={{ x: 1, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.cornerGlowTR}
-      />
-      {/* Bottom-right subtle highlight */}
-      <LinearGradient
-        colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.06)"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.cornerGlowBR}
-      />
+  const inputRange = [(index - 1) * snap, index * snap, (index + 1) * snap];
+  const scale = scrollX.interpolate({
+    inputRange,
+    outputRange: [0.88, 1, 0.88],
+    extrapolate: "clamp",
+  });
+  const opacity = scrollX.interpolate({
+    inputRange,
+    outputRange: [0.55, 1, 0.55],
+    extrapolate: "clamp",
+  });
+  const rotateY = scrollX.interpolate({
+    inputRange,
+    outputRange: ["8deg", "0deg", "-8deg"],
+    extrapolate: "clamp",
+  });
+  const translateY = scrollX.interpolate({
+    inputRange,
+    outputRange: [12, 0, 12],
+    extrapolate: "clamp",
+  });
 
-      <View style={styles.cardTop}>
-        <View>
-          <Text style={styles.cardName}>{card.name}</Text>
-          {card.frozen && (
-            <View style={styles.frozenBadge}>
-              <Feather name="lock" size={10} color="#fff" />
-              <Text style={styles.frozenText}>Frozen</Text>
-            </View>
-          )}
+  return (
+    <Animated.View
+      style={[
+        styles.cardOuter,
+        {
+          width: cardWidth,
+          opacity,
+          transform: [{ perspective: 900 }, { scale }, { rotateY }, { translateY }],
+        },
+      ]}
+    >
+      <View style={styles.card}>
+        <LinearGradient
+          colors={theme.base}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <LinearGradient
+          colors={["rgba(255,255,255,0.16)", "rgba(255,255,255,0)"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.cornerGlowTL}
+        />
+        <LinearGradient
+          colors={[theme.accent + "55", "rgba(255,255,255,0)"]}
+          start={{ x: 1, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={styles.cornerGlowTR}
+        />
+        <LinearGradient
+          colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.08)"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.cornerGlowBR}
+        />
+
+        <View style={styles.cardTop}>
+          <View>
+            <Text style={styles.cardName}>{card.name}</Text>
+            {card.frozen && (
+              <View style={styles.frozenBadge}>
+                <Feather name="lock" size={10} color="#fff" />
+                <Text style={styles.frozenText}>Frozen</Text>
+              </View>
+            )}
+          </View>
+          <View style={styles.cardBrand}>
+            {card.type === "visa" ? (
+              <Text style={styles.visaText}>VISA</Text>
+            ) : (
+              <View style={styles.mastercardCircles}>
+                <View style={[styles.mcCircle, { backgroundColor: "#eb001b" }]} />
+                <View style={[styles.mcCircle, { backgroundColor: "#f79e1b", marginLeft: -10 }]} />
+              </View>
+            )}
+          </View>
         </View>
-        <View style={styles.cardBrand}>
-          {card.type === "visa" ? (
-            <Text style={styles.visaText}>VISA</Text>
-          ) : (
-            <View style={styles.mastercardCircles}>
-              <View style={[styles.mcCircle, { backgroundColor: "#eb001b" }]} />
-              <View style={[styles.mcCircle, { backgroundColor: "#f79e1b", marginLeft: -10 }]} />
-            </View>
-          )}
+
+        <View style={styles.cardMiddle}>
+          <View style={styles.chip}>
+            <View style={styles.chipInner} />
+          </View>
+          <Text style={styles.cardNumber}>•••• •••• •••• {card.last4}</Text>
+        </View>
+
+        <View style={styles.cardBottom}>
+          <View>
+            <Text style={styles.cardLabel}>Balance</Text>
+            <Text style={styles.cardBalance}>
+              €{balanceVisible ? card.balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "••••••"}
+            </Text>
+          </View>
+          <View style={{ alignItems: "flex-end" }}>
+            <Text style={styles.cardLabel}>Expires</Text>
+            <Text style={styles.cardExpiry}>{card.expiry}</Text>
+          </View>
         </View>
       </View>
-      <View style={styles.cardMiddle}>
-        <Text style={styles.cardChip}>⬜</Text>
-        <Text style={styles.cardNumber}>•••• •••• •••• {card.last4}</Text>
-      </View>
-      <View style={styles.cardBottom}>
-        <View>
-          <Text style={styles.cardLabel}>Balance</Text>
-          <Text style={styles.cardBalance}>
-            €{balanceVisible ? card.balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "••••••"}
-          </Text>
-        </View>
-        <View>
-          <Text style={styles.cardLabel}>Expires</Text>
-          <Text style={styles.cardExpiry}>{card.expiry}</Text>
-        </View>
-      </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -103,17 +165,34 @@ export default function CardsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data, balanceVisible } = useBankData();
-  const [cards, setCards] = useState(data.cards);
+  const [cards, setCards] = useState(data.cards as CardModel[]);
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  const screenW = Dimensions.get("window").width;
+  const cardWidth = Math.min(screenW, 440) - 56;
+  const sidePad = (Math.min(screenW, 440) - cardWidth) / 2;
+  const snap = cardWidth + 14;
+
+  const scrollX = useRef(new Animated.Value(0)).current;
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
   const toggleFreeze = (id: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setCards((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, frozen: !c.frozen } : c))
-    );
+    setCards((prev) => prev.map((c) => (c.id === id ? { ...c, frozen: !c.frozen } : c)));
   };
+
+  const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const idx = Math.round(e.nativeEvent.contentOffset.x / snap);
+    if (idx !== activeIdx) {
+      setActiveIdx(idx);
+      Haptics.selectionAsync();
+    }
+  };
+
+  const activeCard = cards[activeIdx] ?? cards[0];
+  const activeTheme = CARD_THEMES[activeIdx % CARD_THEMES.length];
 
   return (
     <ScrollView
@@ -129,73 +208,133 @@ export default function CardsScreen() {
         </TouchableOpacity>
       </View>
 
-      {cards.map((card, i) => (
-        <View key={card.id} style={styles.cardWrapper}>
-          <BankCard
-            card={card}
-            accentColor={CARD_ACCENTS[i % CARD_ACCENTS.length]}
-            balanceVisible={balanceVisible}
-          />
+      {/* Swipeable card carousel */}
+      <View style={styles.carouselWrap}>
+        <Animated.ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={snap}
+          decelerationRate="fast"
+          contentContainerStyle={{ paddingHorizontal: sidePad }}
+          onScroll={Animated.event(
+            [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+            { useNativeDriver: true },
+          )}
+          scrollEventThrottle={16}
+          onMomentumScrollEnd={onMomentumEnd}
+        >
+          {cards.map((card, i) => (
+            <BankCard
+              key={card.id}
+              card={card}
+              theme={CARD_THEMES[i % CARD_THEMES.length]}
+              balanceVisible={balanceVisible}
+              scrollX={scrollX}
+              index={i}
+              cardWidth={cardWidth}
+              snap={snap}
+            />
+          ))}
+        </Animated.ScrollView>
 
-          {/* Card Controls */}
-          <View style={[styles.controlsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.controlsTitle, { color: colors.foreground }]}>Card Controls</Text>
-            <View style={styles.controlRow}>
-              <View style={styles.controlLeft}>
-                <View style={[
-                  styles.controlIcon,
-                  { backgroundColor: card.frozen ? "rgba(239,68,68,0.15)" : "rgba(16,185,129,0.15)" },
-                ]}>
-                  <Feather
-                    name={card.frozen ? "lock" : "unlock"}
-                    size={18}
-                    color={card.frozen ? "#ef4444" : "#10b981"}
-                  />
-                </View>
-                <View>
-                  <Text style={[styles.controlLabel, { color: colors.foreground }]}>
-                    {card.frozen ? "Card Frozen" : "Card Active"}
-                  </Text>
-                  <Text style={[styles.controlDesc, { color: colors.mutedForeground }]}>
-                    {card.frozen ? "Tap to unfreeze" : "Tap to freeze"}
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={!card.frozen}
-                onValueChange={() => toggleFreeze(card.id)}
-                trackColor={{ false: "rgba(239,68,68,0.4)", true: "rgba(16,185,129,0.4)" }}
-                thumbColor={card.frozen ? "#ef4444" : "#10b981"}
+        {/* Dot indicator */}
+        <View style={styles.dotsRow}>
+          {cards.map((_, i) => {
+            const dotInputRange = [(i - 1) * snap, i * snap, (i + 1) * snap];
+            const dotW = scrollX.interpolate({
+              inputRange: dotInputRange,
+              outputRange: [6, 22, 6],
+              extrapolate: "clamp",
+            });
+            const dotOp = scrollX.interpolate({
+              inputRange: dotInputRange,
+              outputRange: [0.3, 1, 0.3],
+              extrapolate: "clamp",
+            });
+            return (
+              <Animated.View
+                key={i}
+                style={[
+                  styles.dot,
+                  { width: dotW, opacity: dotOp, backgroundColor: CARD_THEMES[i % CARD_THEMES.length].accent },
+                ]}
               />
-            </View>
+            );
+          })}
+        </View>
+      </View>
 
-            <View style={styles.quickControls}>
-              {[
-                { icon: "eye-off", label: "View PIN" },
-                { icon: "globe", label: "Online Pay" },
-                { icon: "map-pin", label: "Overseas" },
-                { icon: "settings", label: "Limits" },
-              ].map((ctrl) => (
-                <TouchableOpacity key={ctrl.label} style={styles.quickControlItem}>
-                  <View style={[styles.quickControlIcon, { backgroundColor: colors.secondary }]}>
-                    <Feather name={ctrl.icon as any} size={18} color={colors.accent} />
-                  </View>
-                  <Text style={[styles.quickControlLabel, { color: colors.mutedForeground }]}>{ctrl.label}</Text>
-                </TouchableOpacity>
-              ))}
+      {/* Active card controls */}
+      <View style={{ paddingHorizontal: 20 }}>
+        <View style={[styles.controlsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.controlsHeaderRow}>
+            <Text style={[styles.controlsTitle, { color: colors.foreground }]}>
+              {activeCard.name}
+            </Text>
+            <Text style={[styles.controlsLast4, { color: colors.mutedForeground }]}>
+              •••• {activeCard.last4}
+            </Text>
+          </View>
+
+          <View style={styles.controlRow}>
+            <View style={styles.controlLeft}>
+              <View
+                style={[
+                  styles.controlIcon,
+                  { backgroundColor: activeCard.frozen ? "rgba(239,68,68,0.15)" : "rgba(16,185,129,0.15)" },
+                ]}
+              >
+                <Feather
+                  name={activeCard.frozen ? "lock" : "unlock"}
+                  size={18}
+                  color={activeCard.frozen ? "#ef4444" : "#10b981"}
+                />
+              </View>
+              <View>
+                <Text style={[styles.controlLabel, { color: colors.foreground }]}>
+                  {activeCard.frozen ? "Card Frozen" : "Card Active"}
+                </Text>
+                <Text style={[styles.controlDesc, { color: colors.mutedForeground }]}>
+                  {activeCard.frozen ? "Tap to unfreeze" : "Tap to freeze"}
+                </Text>
+              </View>
             </View>
+            <Switch
+              value={!activeCard.frozen}
+              onValueChange={() => toggleFreeze(activeCard.id)}
+              trackColor={{ false: "rgba(239,68,68,0.4)", true: "rgba(16,185,129,0.4)" }}
+              thumbColor={activeCard.frozen ? "#ef4444" : "#10b981"}
+            />
+          </View>
+
+          <View style={styles.quickControls}>
+            {[
+              { icon: "eye-off", label: "View PIN" },
+              { icon: "globe", label: "Online Pay" },
+              { icon: "map-pin", label: "Overseas" },
+              { icon: "settings", label: "Limits" },
+            ].map((ctrl) => (
+              <TouchableOpacity key={ctrl.label} style={styles.quickControlItem}>
+                <View style={[styles.quickControlIcon, { backgroundColor: activeTheme.accent + "22" }]}>
+                  <Feather name={ctrl.icon as any} size={18} color={activeTheme.accent} />
+                </View>
+                <Text style={[styles.quickControlLabel, { color: colors.mutedForeground }]}>{ctrl.label}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
         </View>
-      ))}
+      </View>
 
       {/* Cashback Section */}
       <View style={styles.sectionPad}>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Cashback</Text>
         <View style={[styles.cashbackCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.cashbackRow}>
-            <View>
+            <View style={{ flex: 1, paddingRight: 12 }}>
               <Text style={[styles.cashbackTitle, { color: colors.foreground }]}>Overseas Cashback</Text>
-              <Text style={[styles.cashbackDesc, { color: colors.mutedForeground }]}>Unlimited 1.2% on all overseas spend</Text>
+              <Text style={[styles.cashbackDesc, { color: colors.mutedForeground }]}>
+                Unlimited 1.2% on all overseas spend
+              </Text>
             </View>
             <View style={[styles.cashbackBadge, { backgroundColor: "rgba(99,102,241,0.15)" }]}>
               <Text style={[styles.cashbackPct, { color: "#818cf8" }]}>1.2%</Text>
@@ -214,7 +353,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingBottom: 20,
+    paddingBottom: 8,
   },
   title: { fontSize: 24, fontFamily: "Raleway_700Bold" },
   addCardBtn: {
@@ -226,43 +365,25 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   addCardText: { color: "#fff", fontSize: 13, fontFamily: "Raleway_500Medium" },
-  cardWrapper: { paddingHorizontal: 20, marginBottom: 4 },
+
+  carouselWrap: { paddingTop: 16, paddingBottom: 12 },
+  cardOuter: { paddingRight: 14 },
   card: {
     borderRadius: 22,
-    padding: 24,
-    height: 196,
+    padding: 22,
+    height: 210,
     justifyContent: "space-between",
     overflow: "hidden",
     backgroundColor: "#100620",
-    borderWidth: 1.5,
-    borderColor: "rgba(255,255,255,0.35)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
   },
-  cornerGlowTL: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: 180,
-    height: 120,
-    borderTopLeftRadius: 22,
-  },
-  cornerGlowTR: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    width: 200,
-    height: 140,
-    borderTopRightRadius: 22,
-  },
-  cornerGlowBR: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    width: 160,
-    height: 100,
-    borderBottomRightRadius: 22,
-  },
+  cornerGlowTL: { position: "absolute", top: 0, left: 0, width: 180, height: 120 },
+  cornerGlowTR: { position: "absolute", top: 0, right: 0, width: 220, height: 160 },
+  cornerGlowBR: { position: "absolute", bottom: 0, right: 0, width: 160, height: 100 },
+
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  cardName: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontFamily: "Raleway_500Medium" },
+  cardName: { color: "rgba(255,255,255,0.92)", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
   frozenBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -271,20 +392,46 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     gap: 4,
-    marginTop: 4,
+    marginTop: 6,
+    alignSelf: "flex-start",
   },
   frozenText: { color: "#fff", fontSize: 11, fontFamily: "Raleway_500Medium" },
   cardBrand: { alignItems: "flex-end" },
-  visaText: { color: "#fff", fontSize: 22, fontFamily: "Raleway_700Bold", letterSpacing: 1 },
+  visaText: { color: "#fff", fontSize: 22, fontFamily: "Raleway_700Bold", letterSpacing: 1, fontStyle: "italic" },
   mastercardCircles: { flexDirection: "row", alignItems: "center" },
-  mcCircle: { width: 28, height: 28, borderRadius: 14, opacity: 0.9 },
-  cardMiddle: { flexDirection: "row", alignItems: "center", gap: 12 },
-  cardChip: { fontSize: 20 },
-  cardNumber: { color: "rgba(255,255,255,0.8)", fontSize: 15, fontFamily: "Raleway_400Regular", letterSpacing: 2 },
-  cardBottom: { flexDirection: "row", justifyContent: "space-between" },
-  cardLabel: { color: "rgba(255,255,255,0.6)", fontSize: 11, marginBottom: 2 },
+  mcCircle: { width: 26, height: 26, borderRadius: 13, opacity: 0.92 },
+
+  cardMiddle: { flexDirection: "row", alignItems: "center", gap: 14 },
+  chip: {
+    width: 34,
+    height: 26,
+    borderRadius: 6,
+    backgroundColor: "#d4af37",
+    padding: 3,
+  },
+  chipInner: {
+    flex: 1,
+    borderRadius: 4,
+    backgroundColor: "rgba(0,0,0,0.18)",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.25)",
+  },
+  cardNumber: { color: "rgba(255,255,255,0.85)", fontSize: 15, fontFamily: "Raleway_500Medium", letterSpacing: 2.5 },
+
+  cardBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
+  cardLabel: { color: "rgba(255,255,255,0.55)", fontSize: 10, marginBottom: 3, letterSpacing: 0.5 },
   cardBalance: { color: "#fff", fontSize: 18, fontFamily: "Raleway_700Bold" },
-  cardExpiry: { color: "rgba(255,255,255,0.9)", fontSize: 14 },
+  cardExpiry: { color: "rgba(255,255,255,0.9)", fontSize: 13, fontFamily: "Raleway_500Medium" },
+
+  dotsRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 14,
+  },
+  dot: { height: 6, borderRadius: 3 },
+
   controlsCard: {
     borderRadius: 18,
     padding: 18,
@@ -292,7 +439,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderWidth: 1,
   },
-  controlsTitle: { fontSize: 15, fontFamily: "Raleway_600SemiBold", marginBottom: 14 },
+  controlsHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
+  controlsTitle: { fontSize: 15, fontFamily: "Raleway_600SemiBold" },
+  controlsLast4: { fontSize: 12, fontFamily: "Raleway_500Medium", letterSpacing: 1 },
   controlRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
   controlLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
   controlIcon: { width: 42, height: 42, borderRadius: 11, justifyContent: "center", alignItems: "center" },
@@ -302,16 +451,13 @@ const styles = StyleSheet.create({
   quickControlItem: { alignItems: "center", gap: 7 },
   quickControlIcon: { width: 46, height: 46, borderRadius: 13, justifyContent: "center", alignItems: "center" },
   quickControlLabel: { fontSize: 11 },
+
   sectionPad: { paddingHorizontal: 20, marginTop: 20 },
   sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: 14 },
-  cashbackCard: {
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-  },
+  cashbackCard: { borderRadius: 16, padding: 16, borderWidth: 1 },
   cashbackRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   cashbackTitle: { fontSize: 15, fontFamily: "Raleway_600SemiBold" },
-  cashbackDesc: { fontSize: 12, marginTop: 4, maxWidth: 220 },
+  cashbackDesc: { fontSize: 12, marginTop: 4 },
   cashbackBadge: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
   cashbackPct: { fontSize: 20, fontFamily: "Raleway_700Bold" },
 });

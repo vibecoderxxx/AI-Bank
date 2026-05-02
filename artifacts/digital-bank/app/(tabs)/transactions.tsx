@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   iconCircle: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.32)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.06)",
     justifyContent: "center", alignItems: "center",
   },
 
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   creditCard: {
     backgroundColor: "rgba(255,255,255,0.04)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.32)",
+    borderColor: "rgba(255,255,255,0.07)",
     borderRadius: 22,
     paddingHorizontal: 22,
     paddingVertical: 22,
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: "rgba(255,255,255,0.06)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.32)",
+    borderColor: "rgba(255,255,255,0.08)",
     paddingVertical: 12,
     borderRadius: 24,
   },
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     backgroundColor: "rgba(255,255,255,0.03)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.32)",
+    borderColor: "rgba(255,255,255,0.06)",
     borderRadius: 22,
     padding: 18,
   },

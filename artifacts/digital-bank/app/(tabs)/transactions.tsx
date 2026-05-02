@@ -64,7 +64,7 @@ export default function InsightsScreen() {
       <LinearGradient
         colors={["#3b1361", "#1a0a2e", "#0a0612"]}
         locations={[0, 0.45, 1]}
-        style={styles.gradient}
+        style={[styles.gradient, { pointerEvents: "none" }]}
       />
 
       <ScrollView

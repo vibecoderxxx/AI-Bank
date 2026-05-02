@@ -2,8 +2,11 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
+  Dimensions,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   RefreshControl,
   ScrollView,
@@ -15,6 +18,90 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBankData } from "@/context/BankContext";
+
+const BANNERS = [
+  {
+    id: "invite",
+    title: "Invite friends, get paid",
+    subtitle: "Earn up to €200 for each referral, until 12 May. T&Cs apply",
+    accent: "#a855f7",
+    emoji: "💳",
+  },
+  {
+    id: "cashback",
+    title: "1.2% cashback abroad",
+    subtitle: "Unlimited cashback on overseas spend with your Cashback Card",
+    accent: "#22d3ee",
+    emoji: "✈️",
+  },
+];
+
+function PromoBanners() {
+  const [active, setActive] = useState(0);
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const visible = BANNERS.filter((b) => !dismissed.includes(b.id));
+  const screenW = Dimensions.get("window").width;
+  const cardW = screenW - 32;
+
+  if (visible.length === 0) return null;
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const idx = Math.round(e.nativeEvent.contentOffset.x / cardW);
+    if (idx !== active) setActive(idx);
+  };
+
+  return (
+    <View style={styles.bannerSection}>
+      <ScrollView
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={cardW + 8}
+        decelerationRate="fast"
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+        onMomentumScrollEnd={onScroll}
+      >
+        {visible.map((b) => (
+          <View key={b.id} style={[styles.bannerCard, { width: cardW, marginRight: 8 }]}>
+            <LinearGradient
+              colors={["#1a1028", "#0d0718"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <LinearGradient
+              colors={[b.accent + "33", "rgba(255,255,255,0)"]}
+              start={{ x: 1, y: 0 }}
+              end={{ x: 0, y: 1 }}
+              style={styles.bannerGlow}
+            />
+            <View style={styles.bannerTextWrap}>
+              <Text style={styles.bannerTitle}>{b.title}</Text>
+              <Text style={styles.bannerSubtitle}>{b.subtitle}</Text>
+            </View>
+            <View style={styles.bannerEmojiWrap}>
+              <Text style={styles.bannerEmoji}>{b.emoji}</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.bannerClose}
+              onPress={() => setDismissed((d) => [...d, b.id])}
+              hitSlop={8}
+            >
+              <Feather name="x" size={14} color="rgba(255,255,255,0.6)" />
+            </TouchableOpacity>
+          </View>
+        ))}
+      </ScrollView>
+      {visible.length > 1 && (
+        <View style={styles.bannerDots}>
+          {visible.map((_, i) => (
+            <View key={i} style={[styles.bannerDot, i === active && styles.bannerDotActive]} />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
 
 const SEND_AGAIN = [
   { id: "1", name: "Emma",   color: "#f5d4c1" },
@@ -136,6 +223,9 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Promo banner carousel */}
+        <PromoBanners />
 
         {/* Send again */}
         <View style={styles.sendAgainSection}>
@@ -293,6 +383,63 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+
+  /* Promo banner */
+  bannerSection: { marginBottom: 24 },
+  bannerCard: {
+    height: 110,
+    borderRadius: 22,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#0d0718",
+  },
+  bannerGlow: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 180,
+    height: 110,
+  },
+  bannerTextWrap: { flex: 1, paddingRight: 80 },
+  bannerTitle: { color: "#fff", fontSize: 16, fontFamily: "Raleway_700Bold", marginBottom: 4 },
+  bannerSubtitle: { color: "rgba(255,255,255,0.65)", fontSize: 12, fontFamily: "Raleway_400Regular", lineHeight: 16 },
+  bannerEmojiWrap: {
+    position: "absolute",
+    right: 18,
+    top: 0,
+    bottom: 0,
+    width: 70,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  bannerEmoji: { fontSize: 42 },
+  bannerClose: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 22,
+    height: 22,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  bannerDots: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 10,
+  },
+  bannerDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "rgba(255,255,255,0.2)",
+  },
+  bannerDotActive: { backgroundColor: "rgba(255,255,255,0.7)", width: 18 },
 
   /* Send again */
   sendAgainSection: { marginBottom: 24 },

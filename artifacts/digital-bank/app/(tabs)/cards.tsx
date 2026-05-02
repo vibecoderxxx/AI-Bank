@@ -202,10 +202,6 @@ export default function CardsScreen() {
     >
       <View style={[styles.header, { paddingTop: topPadding + 16 }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>Cards</Text>
-        <TouchableOpacity style={[styles.addCardBtn, { backgroundColor: colors.primary }]}>
-          <Feather name="plus" size={16} color="#fff" />
-          <Text style={styles.addCardText}>Add Card</Text>
-        </TouchableOpacity>
       </View>
 
       {/* Swipeable card carousel */}

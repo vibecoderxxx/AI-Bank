@@ -7,6 +7,7 @@ import {
   Animated,
   Dimensions,
   Easing,
+  Image,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
@@ -204,13 +205,13 @@ function PromoBanners() {
 }
 
 const SEND_AGAIN = [
-  { id: "1", name: "Emma",   color: "#f5d4c1" },
-  { id: "2", name: "Marco",  color: "#f59e0b" },
-  { id: "3", name: "Luca",   color: "#84cc16" },
-  { id: "4", name: "Priya",  color: "#22c55e" },
-  { id: "5", name: "James",  color: "#ef4444" },
-  { id: "6", name: "Sofia",  color: "#0ea5e9" },
-  { id: "7", name: "Amelia", color: "#ec4899" },
+  { id: "1", name: "Emma",   color: "#f5d4c1", img: "https://i.pravatar.cc/150?img=47" },
+  { id: "2", name: "Marco",  color: "#f59e0b", img: "https://i.pravatar.cc/150?img=12" },
+  { id: "3", name: "Luca",   color: "#84cc16", img: "https://i.pravatar.cc/150?img=15" },
+  { id: "4", name: "Priya",  color: "#22c55e", img: "https://i.pravatar.cc/150?img=49" },
+  { id: "5", name: "James",  color: "#ef4444", img: "https://i.pravatar.cc/150?img=33" },
+  { id: "6", name: "Sofia",  color: "#0ea5e9", img: "https://i.pravatar.cc/150?img=45" },
+  { id: "7", name: "Amelia", color: "#ec4899", img: "https://i.pravatar.cc/150?img=44" },
 ];
 
 export default function HomeScreen() {
@@ -330,8 +331,8 @@ export default function HomeScreen() {
                 activeOpacity={0.8}
                 onPress={() => router.push("/transfer")}
               >
-                <View style={[styles.contactAvatar, { backgroundColor: c.color }]}>
-                  <Text style={styles.contactInitial}>{c.name[0]}</Text>
+                <View style={[styles.contactAvatar, { borderColor: c.color }]}>
+                  <Image source={{ uri: c.img }} style={styles.contactAvatarImg} />
                 </View>
                 <Text style={styles.contactNameLabel} numberOfLines={1}>{c.name}</Text>
               </TouchableOpacity>
@@ -548,8 +549,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.1)",
+    overflow: "hidden",
+    backgroundColor: "#1a0a35",
   },
+  contactAvatarImg: { width: "100%", height: "100%", borderRadius: 26 },
   contactInitial: { color: "#fff", fontSize: 18, fontFamily: "Raleway_700Bold" },
 
   /* Activity card */

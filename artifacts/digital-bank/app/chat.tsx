@@ -791,9 +791,6 @@ export default function ChatScreen() {
                 </Pressable>
               ))}
             </View>
-            <TouchableOpacity style={styles.learnLink}>
-              <Text style={styles.learnText}>Learn how to use AI Assistant →</Text>
-            </TouchableOpacity>
           </ScrollView>
         ) : (
           <FlatList

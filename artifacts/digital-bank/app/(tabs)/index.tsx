@@ -229,6 +229,7 @@ export default function HomeScreen() {
   const handleAction = (id: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (id === "send" || id === "topup") router.push("/transfer");
+    else if (id === "receive") router.push("/request-money");
   };
 
   return (

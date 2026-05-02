@@ -27,6 +27,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBankData } from "@/context/BankContext";
 
 interface PaymentCardData {
+  kind?: "send" | "request";
   recipientName: string;
   recipientInitials: string;
   recipientColor: string;
@@ -61,6 +62,14 @@ const CONTACTS: Contact[] = [
   { id: "6", name: "Luca Ferrari",   initials: "LF", color: "#0ea5e9", phone: "+39 333 1122 33**" },
   { id: "7", name: "Amelia Chen",    initials: "AC", color: "#ec4899", phone: "+60 16 2345 67**" },
 ];
+
+function parseRequestIntent(text: string): { contact: Contact; amount: number; reference?: string } | null {
+  const requestVerbRe = /\b(?:request|ask(?:ing)?\s+for|charge|bill|collect|invoice|remind)\b/i;
+  if (!requestVerbRe.test(text)) return null;
+  const base = parsePaymentIntent(text);
+  if (!base) return null;
+  return base;
+}
 
 function parsePaymentIntent(text: string): { contact: Contact; amount: number; reference?: string } | null {
   const mentionMatch = text.match(/@([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+)?)/);
@@ -151,11 +160,11 @@ function PaymentCard({
 
   return (
     <View style={styles.payCard}>
-      {/* Header: Transfer + Fund transfer pill */}
+      {/* Header: Transfer/Request + type pill */}
       <View style={styles.payHeaderRow}>
-        <Text style={styles.payHeaderTitle}>Transfer</Text>
+        <Text style={styles.payHeaderTitle}>{data.kind === "request" ? "Money Request" : "Transfer"}</Text>
         <View style={styles.payTypePill}>
-          <Text style={styles.payTypePillText}>Fund transfer</Text>
+          <Text style={styles.payTypePillText}>{data.kind === "request" ? "Request payment" : "Fund transfer"}</Text>
         </View>
       </View>
 
@@ -195,7 +204,7 @@ function PaymentCard({
               style={styles.payApproveBorder}
             >
               <View style={styles.payApproveInner}>
-                <Text style={styles.payApproveText}>Approve</Text>
+                <Text style={styles.payApproveText}>{data.kind === "request" ? "Send request" : "Approve"}</Text>
               </View>
             </LinearGradient>
           </TouchableOpacity>
@@ -207,7 +216,9 @@ function PaymentCard({
           <View style={[styles.payStatusIcon, { backgroundColor: "rgba(16,185,129,0.2)" }]}>
             <Feather name="check" size={14} color="#10b981" />
           </View>
-          <Text style={[styles.payStatusText, { color: "#10b981" }]}>Approved · Sent successfully</Text>
+          <Text style={[styles.payStatusText, { color: "#10b981" }]}>
+            {data.kind === "request" ? "Request sent · Awaiting payment" : "Approved · Sent successfully"}
+          </Text>
         </View>
       )}
 
@@ -394,19 +405,22 @@ export default function ChatScreen() {
       imageUri: imgUri || undefined,
     };
 
-    const intent = !imgUri ? parsePaymentIntent(messageContent) : null;
-    if (intent) {
+    const requestIntent = !imgUri ? parseRequestIntent(messageContent) : null;
+    const intent = !imgUri && !requestIntent ? parsePaymentIntent(messageContent) : null;
+    const matched = requestIntent || intent;
+    if (matched) {
       const cardMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
         content: "",
         paymentCard: {
-          recipientName: intent.contact.name,
-          recipientInitials: intent.contact.initials,
-          recipientColor: intent.contact.color,
-          amount: intent.amount,
-          phone: intent.contact.phone,
-          reference: intent.reference,
+          kind: requestIntent ? "request" : "send",
+          recipientName: matched.contact.name,
+          recipientInitials: matched.contact.initials,
+          recipientColor: matched.contact.color,
+          amount: matched.amount,
+          phone: matched.contact.phone,
+          reference: matched.reference,
           status: "pending",
         },
       };
@@ -628,17 +642,20 @@ export default function ChatScreen() {
     processedPaymentsRef.current.add(messageId);
 
     const card = target.paymentCard;
+    const isRequest = card.kind === "request";
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-    // Side effect runs exactly once, BEFORE the state updater (no side effects in reducers).
-    addTransaction({
-      type: "debit",
-      title: card.recipientName,
-      description: "AI Assistant transfer",
-      amount: -card.amount,
-      category: "Transfer",
-      icon: "send",
-    });
+    // Side effect: actual transfer only for "send" cards. Requests don't move money yet.
+    if (!isRequest) {
+      addTransaction({
+        type: "debit",
+        title: card.recipientName,
+        description: "AI Assistant transfer",
+        amount: -card.amount,
+        category: "Transfer",
+        icon: "send",
+      });
+    }
 
     setMessages((prev) => {
       const updated = prev.map((m) =>
@@ -649,7 +666,9 @@ export default function ChatScreen() {
       const followUp: Message = {
         id: Date.now().toString() + "-ok",
         role: "assistant",
-        content: `All done! €${card.amount.toFixed(2)} sent to ${card.recipientName}. Anything else I can help with?`,
+        content: isRequest
+          ? `Request for €${card.amount.toFixed(2)} sent to ${card.recipientName}. I'll let you know when they pay.`
+          : `All done! €${card.amount.toFixed(2)} sent to ${card.recipientName}. Anything else I can help with?`,
       };
       return [followUp, ...updated];
     });

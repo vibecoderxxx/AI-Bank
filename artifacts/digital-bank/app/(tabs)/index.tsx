@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import React from "react";
 import {
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -65,8 +66,24 @@ export default function HomeScreen() {
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: bottomPadding + 110 }}
         showsVerticalScrollIndicator={false}
-        bounces={false}
-        overScrollMode="never"
+        bounces
+        overScrollMode="always"
+        refreshControl={
+          <RefreshControl
+            refreshing={false}
+            onRefresh={() => {
+              if (Platform.OS !== "web") {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              }
+              router.push("/chat");
+            }}
+            tintColor="#a855f7"
+            colors={["#a855f7"]}
+            progressBackgroundColor="#1a0a35"
+            title="Pull down to ask AI"
+            titleColor="rgba(255,255,255,0.6)"
+          />
+        }
       >
         {/* Header */}
         <View style={[styles.header, { paddingTop: topPadding + 12 }]}>

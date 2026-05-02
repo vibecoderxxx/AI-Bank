@@ -122,17 +122,15 @@ function parsePaymentIntent(text: string): { contact: Contact; amount: number; r
 }
 
 const SUGGESTIONS: Array<{
-  icon: React.ComponentProps<typeof Feather>["name"];
   label: string;
-  color: string;
-  bg: string;
+  dot: string;
+  width: `${number}%`;
 }> = [
-  { icon: "zap",         label: "What can AI Assistant do?", color: "#a855f7", bg: "rgba(168,85,247,0.15)" },
-  { icon: "smartphone",  label: "Pay via screenshot",         color: "#22d3ee", bg: "rgba(34,211,238,0.15)" },
-  { icon: "send",        label: "Pay @someone",               color: "#ec4899", bg: "rgba(236,72,153,0.15)" },
-  { icon: "file-text",   label: "Upload file and pay",        color: "#f59e0b", bg: "rgba(245,158,11,0.15)" },
-  { icon: "camera",      label: "Snap and pay",               color: "#10b981", bg: "rgba(16,185,129,0.15)" },
-  { icon: "trending-up", label: "Show latest transfers",      color: "#6366f1", bg: "rgba(99,102,241,0.15)" },
+  { label: "Pay €25 to @Marco for dinner", dot: "#ec4899", width: "82%" },
+  { label: "Show my latest transfers",     dot: "#22d3ee", width: "62%" },
+  { label: "Request €40 from @Emma",       dot: "#a855f7", width: "70%" },
+  { label: "Snap a receipt and pay",       dot: "#10b981", width: "58%" },
+  { label: "What can you do?",             dot: "#f59e0b", width: "48%" },
 ];
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
@@ -775,17 +773,27 @@ export default function ChatScreen() {
         {isEmpty ? (
           <ScrollView contentContainerStyle={styles.welcomeContainer} showsVerticalScrollIndicator={false}>
             <Text style={styles.welcomeHeading}>How can I help you?</Text>
-            <View style={styles.suggestionsGrid}>
-              {SUGGESTIONS.map((s) => (
+            <Text style={styles.welcomeSub}>Tap a draft to send — or write your own below.</Text>
+            <View style={styles.draftStack}>
+              {SUGGESTIONS.map((s, i) => (
                 <Pressable
                   key={s.label}
-                  style={({ pressed }) => [styles.suggestionChip, pressed && styles.suggestionChipPressed]}
                   onPress={() => sendMessage(s.label)}
+                  style={({ pressed }) => [styles.draftRow, pressed && { opacity: 0.7 }]}
                 >
-                  <View style={[styles.suggestionIconWrap, { backgroundColor: s.bg }]}>
-                    <Feather name={s.icon} size={15} color={s.color} />
+                  <View style={[styles.draftBubble, { width: s.width }]}>
+                    <View style={[styles.draftDot, { backgroundColor: s.dot }]} />
+                    <Text style={styles.draftText} numberOfLines={2}>{s.label}</Text>
+                    <View style={styles.draftTail} />
                   </View>
-                  <Text style={styles.suggestionLabel}>{s.label}</Text>
+                  <View style={styles.draftSendBtn}>
+                    <Feather name="arrow-up-right" size={13} color="rgba(255,255,255,0.65)" />
+                  </View>
+                  {i === 0 && (
+                    <View style={styles.draftHintRow}>
+                      <Text style={styles.draftHint}>↑ start with this one</Text>
+                    </View>
+                  )}
                 </Pressable>
               ))}
             </View>
@@ -1014,6 +1022,80 @@ const styles = StyleSheet.create({
   },
   suggestionIcon: { fontSize: 18 },
   suggestionLabel: { color: "rgba(255,255,255,0.9)", fontSize: 13, fontFamily: "Raleway_500Medium", flex: 1 },
+  welcomeSub: {
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 13,
+    fontFamily: "Raleway_400Regular",
+    marginTop: -8,
+    marginBottom: 22,
+  },
+  draftStack: { width: "100%", gap: 14, marginBottom: 6 },
+  draftRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    position: "relative",
+  },
+  draftBubble: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderBottomRightRadius: 18,
+    borderBottomLeftRadius: 4,
+    minHeight: 42,
+  },
+  draftDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  draftText: {
+    flex: 1,
+    color: "rgba(255,255,255,0.9)",
+    fontSize: 13.5,
+    fontFamily: "Raleway_500Medium",
+  },
+  draftTail: {
+    position: "absolute",
+    left: -1,
+    bottom: -1,
+    width: 10,
+    height: 10,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderLeftWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+    borderBottomLeftRadius: 4,
+  },
+  draftSendBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 4,
+  },
+  draftHintRow: {
+    position: "absolute",
+    right: 0,
+    top: -16,
+  },
+  draftHint: {
+    color: "rgba(168,85,247,0.85)",
+    fontSize: 10.5,
+    fontFamily: "Raleway_600SemiBold",
+    letterSpacing: 0.3,
+  },
   learnLink: { marginTop: 28 },
   learnText: { color: "rgba(255,255,255,0.45)", fontSize: 13, fontFamily: "Raleway_400Regular" },
 

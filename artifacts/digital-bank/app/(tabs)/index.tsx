@@ -155,6 +155,7 @@ export default function HomeScreen() {
                 <View style={[styles.contactAvatar, { backgroundColor: c.color }]}>
                   <Text style={styles.contactInitial}>{c.name[0]}</Text>
                 </View>
+                <Text style={styles.contactNameLabel} numberOfLines={1}>{c.name}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -297,7 +298,8 @@ const styles = StyleSheet.create({
   sendAgainSection: { marginBottom: 24 },
   sectionLabel: { color: "rgba(255,255,255,0.7)", fontSize: 13, fontFamily: "Raleway_500Medium", paddingHorizontal: 22, marginBottom: 12 },
   contactsRow: { paddingHorizontal: 16, gap: 8, paddingVertical: 6 },
-  contactBubble: { padding: 4 },
+  contactBubble: { padding: 4, alignItems: "center", gap: 6, width: 64 },
+  contactNameLabel: { color: "rgba(255,255,255,0.75)", fontSize: 11, fontFamily: "Raleway_500Medium", textAlign: "center" },
   contactAvatar: {
     width: 52,
     height: 52,

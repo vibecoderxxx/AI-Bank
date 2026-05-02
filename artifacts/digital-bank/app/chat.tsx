@@ -121,13 +121,18 @@ function parsePaymentIntent(text: string): { contact: Contact; amount: number; r
   return { contact, amount, reference };
 }
 
-const SUGGESTIONS = [
-  { icon: "✨", label: "What can AI Assistant do?" },
-  { icon: "📱", label: "Pay via screenshot" },
-  { icon: "↗️", label: "Pay @someone" },
-  { icon: "📄", label: "Upload file and pay" },
-  { icon: "📸", label: "Snap and pay" },
-  { icon: "💸", label: "Show latest transfers" },
+const SUGGESTIONS: Array<{
+  icon: React.ComponentProps<typeof Feather>["name"];
+  label: string;
+  color: string;
+  bg: string;
+}> = [
+  { icon: "zap",         label: "What can AI Assistant do?", color: "#a855f7", bg: "rgba(168,85,247,0.15)" },
+  { icon: "smartphone",  label: "Pay via screenshot",         color: "#22d3ee", bg: "rgba(34,211,238,0.15)" },
+  { icon: "send",        label: "Pay @someone",               color: "#ec4899", bg: "rgba(236,72,153,0.15)" },
+  { icon: "file-text",   label: "Upload file and pay",        color: "#f59e0b", bg: "rgba(245,158,11,0.15)" },
+  { icon: "camera",      label: "Snap and pay",               color: "#10b981", bg: "rgba(16,185,129,0.15)" },
+  { icon: "trending-up", label: "Show latest transfers",      color: "#6366f1", bg: "rgba(99,102,241,0.15)" },
 ];
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
@@ -777,7 +782,9 @@ export default function ChatScreen() {
                   style={({ pressed }) => [styles.suggestionChip, pressed && styles.suggestionChipPressed]}
                   onPress={() => sendMessage(s.label)}
                 >
-                  <Text style={styles.suggestionIcon}>{s.icon}</Text>
+                  <View style={[styles.suggestionIconWrap, { backgroundColor: s.bg }]}>
+                    <Feather name={s.icon} size={15} color={s.color} />
+                  </View>
                   <Text style={styles.suggestionLabel}>{s.label}</Text>
                 </Pressable>
               ))}
@@ -998,6 +1005,13 @@ const styles = StyleSheet.create({
     width: "48%",
   },
   suggestionChipPressed: { backgroundColor: "rgba(255,255,255,0.12)" },
+  suggestionIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   suggestionIcon: { fontSize: 18 },
   suggestionLabel: { color: "rgba(255,255,255,0.9)", fontSize: 13, fontFamily: "Raleway_500Medium", flex: 1 },
   learnLink: { marginTop: 28 },

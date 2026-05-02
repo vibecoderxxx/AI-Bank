@@ -30,3 +30,9 @@ id = "wDowT0aF9sz-pNz4mFISP"
 uri = "file://artifacts/digital-bank/assets/beneficiaries/james.png"
 type = "image"
 title = "james portrait"
+
+[[generated]]
+id = "moq2q0Ubas5kvTZfywZ-5"
+uri = "file://artifacts/digital-bank/assets/avatars/diana.png"
+type = "image"
+title = "diana avatar"

@@ -15,6 +15,8 @@ export interface Transaction {
 export interface Card {
   id: string;
   name: string;
+  cardholder: string;
+  number: string;
   last4: string;
   expiry: string;
   balance: number;
@@ -41,8 +43,8 @@ interface BankContextType {
 }
 
 const defaultData: BankData = {
-  accountName: "Main Account",
-  balance: 5340.60,
+  accountName: "Diana Thompson",
+  balance: 6820.00,
   interestEarned: 25.80,
   savingsGoal: 10000,
   savingsProgress: 6200,
@@ -122,19 +124,23 @@ const defaultData: BankData = {
     {
       id: "c1",
       name: "Digital Bank Card",
-      last4: "4242",
+      cardholder: "Aaliyah Khan",
+      number: "4141 8282 2929 1001",
+      last4: "1001",
       expiry: "12/28",
-      balance: 5340.60,
-      type: "visa",
+      balance: 6820.00,
+      type: "mastercard",
       frozen: false,
     },
     {
       id: "c2",
       name: "Cashback Card",
+      cardholder: "Aaliyah Khan",
+      number: "5292 1144 7733 8891",
       last4: "8891",
       expiry: "06/27",
       balance: 1200.00,
-      type: "mastercard",
+      type: "visa",
       frozen: false,
     },
   ],
@@ -160,7 +166,16 @@ export function BankProvider({ children }: { children: React.ReactNode }) {
     try {
       const stored = await AsyncStorage.getItem("bankData");
       if (stored) {
-        const parsed = JSON.parse(stored);
+        const parsed = JSON.parse(stored) as BankData;
+        // Migrate: if stored cards lack new fields (cardholder/number), reset to defaults
+        const hasNewSchema = Array.isArray(parsed.cards) && parsed.cards.every(
+          (c) => typeof (c as Card).cardholder === "string" && typeof (c as Card).number === "string"
+        );
+        if (!hasNewSchema || parsed.accountName === "Main Account") {
+          await AsyncStorage.setItem("bankData", JSON.stringify(defaultData));
+          setData(defaultData);
+          return;
+        }
         setData(parsed);
       }
     } catch {}

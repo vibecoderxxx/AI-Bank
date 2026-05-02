@@ -383,6 +383,8 @@ export default function ChatScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setInput("");
     setAttachedImage(null);
+    setShowContacts(false);
+    setContactQuery("");
 
     const messageContent = content || (imgUri ? "Here is an image I'd like to share." : "");
     const userMsg: Message = {

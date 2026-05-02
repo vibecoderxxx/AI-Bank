@@ -788,11 +788,6 @@ export default function ChatScreen() {
                   <View style={styles.draftSendBtn}>
                     <Feather name="arrow-up-right" size={13} color="rgba(255,255,255,0.65)" />
                   </View>
-                  {i === 0 && (
-                    <View style={styles.draftHintRow}>
-                      <Text style={styles.draftHint}>↑ start with this one</Text>
-                    </View>
-                  )}
                 </Pressable>
               ))}
             </View>

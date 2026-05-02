@@ -922,17 +922,17 @@ const styles = StyleSheet.create({
   welcomeContainer: {
     flexGrow: 1,
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     paddingHorizontal: 24,
-    paddingTop: 32,
+    paddingTop: 24,
     paddingBottom: 24,
   },
   welcomeHeading: {
     color: "#fff",
-    fontSize: 28,
+    fontSize: 26,
     fontFamily: "Raleway_700Bold",
     textAlign: "center",
-    marginBottom: 32,
+    marginBottom: 20,
     letterSpacing: -0.5,
   },
   suggestionsGrid: {

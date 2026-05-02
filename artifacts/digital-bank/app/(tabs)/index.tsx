@@ -137,20 +137,6 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Send money globally banner */}
-        <TouchableOpacity style={styles.globalCard} activeOpacity={0.85} onPress={() => router.push("/transfer")}>
-          <View style={styles.globeBadge}>
-            <Text style={{ fontSize: 26 }}>🌍</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.globalTitle}>Send money Globally</Text>
-            <Text style={styles.globalSubtitle}>to friends and family</Text>
-          </View>
-          <View style={styles.globalArrow}>
-            <Feather name="arrow-up-right" size={18} color="#0a0612" />
-          </View>
-        </TouchableOpacity>
-
         {/* Send again */}
         <View style={styles.sendAgainSection}>
           <Text style={styles.sectionLabel}>Send again</Text>
@@ -303,41 +289,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.08)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  /* Global card */
-  globalCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    marginHorizontal: 16,
-    backgroundColor: "rgba(255,255,255,0.05)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
-    borderRadius: 22,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    marginBottom: 24,
-  },
-  globeBadge: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: "rgba(168,85,247,0.18)",
-    borderWidth: 1,
-    borderColor: "rgba(168,85,247,0.3)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  globalTitle: { color: "#fff", fontSize: 15, fontFamily: "Raleway_600SemiBold" },
-  globalSubtitle: { color: "rgba(255,255,255,0.55)", fontSize: 12, fontFamily: "Raleway_400Regular", marginTop: 2 },
-  globalArrow: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#fff",
     justifyContent: "center",
     alignItems: "center",
   },

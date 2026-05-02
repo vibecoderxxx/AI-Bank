@@ -32,6 +32,7 @@ interface PaymentCardData {
   recipientColor: string;
   amount: number;
   phone: string;
+  reference?: string;
   status: "pending" | "confirmed" | "cancelled";
 }
 
@@ -61,7 +62,7 @@ const CONTACTS: Contact[] = [
   { id: "7", name: "Amelia Chen",    initials: "AC", color: "#ec4899", phone: "+60 16 2345 67**" },
 ];
 
-function parsePaymentIntent(text: string): { contact: Contact; amount: number } | null {
+function parsePaymentIntent(text: string): { contact: Contact; amount: number; reference?: string } | null {
   const mentionMatch = text.match(/@([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+)?)/);
   if (!mentionMatch) return null;
 
@@ -84,23 +85,39 @@ function parsePaymentIntent(text: string): { contact: Contact; amount: number } 
     /\b(?:pay|send|transfer|give|wire)\s+(?:€|\$|£|rm|usd|gbp)?\s*(\d+(?:[.,]\d{1,2})?)/i,
   ];
 
+  let amount: number | null = null;
   for (const re of amountPatterns) {
     const m = text.match(re);
     if (m) {
       const v = parseFloat(m[1].replace(",", "."));
-      if (!isNaN(v) && v > 0 && v < 1_000_000) return { contact, amount: v };
+      if (!isNaN(v) && v > 0 && v < 1_000_000) { amount = v; break; }
     }
   }
-  return null;
+  if (amount === null) return null;
+
+  // Optional reference / memo: "for lunch", "reference: rent", "ref groceries"
+  let reference: string | undefined;
+  const refPatterns: RegExp[] = [
+    /\b(?:reference|ref|memo|note|for)[:\s]+([A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 '\-]{1,40})/i,
+  ];
+  for (const re of refPatterns) {
+    const m = text.match(re);
+    if (m) {
+      const r = m[1].trim().replace(/\s+(to|the|please|pls|thanks|thx)$/i, "").trim();
+      if (r && r.length >= 2 && r.length <= 40) { reference = r.charAt(0).toUpperCase() + r.slice(1); break; }
+    }
+  }
+
+  return { contact, amount, reference };
 }
 
 const SUGGESTIONS = [
-  { icon: "✦", label: "What can AI do?" },
-  { icon: "💳", label: "Check my balance" },
-  { icon: "💸", label: "Transfer money" },
-  { icon: "📊", label: "Latest transactions" },
-  { icon: "📷", label: "Snap & pay" },
-  { icon: "📈", label: "Spending habits" },
+  { icon: "✨", label: "What can AI Assistant do?" },
+  { icon: "📱", label: "Pay via screenshot" },
+  { icon: "↗️", label: "Pay @someone" },
+  { icon: "📄", label: "Upload file and pay" },
+  { icon: "📸", label: "Snap and pay" },
+  { icon: "💸", label: "Show latest transfers" },
 ];
 
 const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
@@ -134,56 +151,55 @@ function PaymentCard({
 
   return (
     <View style={styles.payCard}>
-      <Text style={styles.payIntro}>
-        {confirmed
-          ? "Your transfer is on its way."
-          : cancelled
-          ? "No problem — I've cancelled this transfer."
-          : "Of course! Here's a quick review before we proceed:"}
-      </Text>
+      {/* Header: Transfer + Fund transfer pill */}
+      <View style={styles.payHeaderRow}>
+        <Text style={styles.payHeaderTitle}>Transfer</Text>
+        <View style={styles.payTypePill}>
+          <Text style={styles.payTypePillText}>Fund transfer</Text>
+        </View>
+      </View>
 
-      <View style={styles.payRecipientRow}>
-        <View style={[styles.payAvatar, { backgroundColor: data.recipientColor + "33", borderColor: data.recipientColor + "55" }]}>
-          <Text style={[styles.payAvatarText, { color: data.recipientColor }]}>{data.recipientInitials}</Text>
+      {/* Big amount */}
+      <Text style={styles.payAmountBig}>
+        €{data.amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+      </Text>
+      {!!data.reference && (
+        <Text style={styles.payReference}>Reference: {data.reference}</Text>
+      )}
+
+      {/* Recipient row inside bordered inset */}
+      <View style={styles.payRecipientCard}>
+        <View style={[styles.payAvatarRound, { backgroundColor: data.recipientColor }]}>
+          <Text style={styles.payAvatarRoundText}>{data.recipientInitials}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.payRecipientLabel}>To</Text>
           <Text style={styles.payRecipientName}>{data.recipientName}</Text>
+          <Text style={styles.payRecipientMeta}>{data.phone}</Text>
         </View>
-      </View>
-
-      <View style={styles.payDivider} />
-
-      <View style={styles.payDetailRow}>
-        <Text style={styles.payDetailLabel}>Amount</Text>
-        <Text style={styles.payDetailAmount}>
-          €{data.amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-        </Text>
-      </View>
-      <View style={styles.payDetailRow}>
-        <Text style={styles.payDetailLabel}>Transfer to</Text>
-        <Text style={styles.payDetailValue}>{data.phone}</Text>
-      </View>
-      <View style={styles.payDetailRow}>
-        <Text style={styles.payDetailLabel}>Fee</Text>
-        <Text style={[styles.payDetailValue, { color: "#10b981" }]}>Free</Text>
       </View>
 
       {pending && (
-        <>
-          <Text style={styles.payHelper}>
-            Ready to go? Just tap <Text style={{ fontFamily: "Raleway_600SemiBold", color: "#fff" }}>Confirm</Text> to complete your transfer.
-          </Text>
-          <View style={styles.payActions}>
-            <TouchableOpacity style={styles.payCancelBtn} onPress={onCancel} activeOpacity={0.8}>
-              <Text style={styles.payCancelText}>Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.payConfirmBtn} onPress={onConfirm} activeOpacity={0.85}>
-              <Feather name="check" size={16} color="#fff" />
-              <Text style={styles.payConfirmText}>Confirm</Text>
-            </TouchableOpacity>
-          </View>
-        </>
+        <View style={styles.payActions}>
+          <TouchableOpacity onPress={onCancel} activeOpacity={0.7} hitSlop={8}>
+            <Text style={styles.payTextLink}>Decline</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={onCancel} activeOpacity={0.7} hitSlop={8}>
+            <Text style={styles.payTextLink}>Edit</Text>
+          </TouchableOpacity>
+          <View style={{ flex: 1 }} />
+          <TouchableOpacity onPress={onConfirm} activeOpacity={0.85}>
+            <LinearGradient
+              colors={["#22d3ee", "#a855f7", "#ec4899"]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={styles.payApproveBorder}
+            >
+              <View style={styles.payApproveInner}>
+                <Text style={styles.payApproveText}>Approve</Text>
+              </View>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
       )}
 
       {confirmed && (
@@ -191,7 +207,7 @@ function PaymentCard({
           <View style={[styles.payStatusIcon, { backgroundColor: "rgba(16,185,129,0.2)" }]}>
             <Feather name="check" size={14} color="#10b981" />
           </View>
-          <Text style={[styles.payStatusText, { color: "#10b981" }]}>Sent successfully</Text>
+          <Text style={[styles.payStatusText, { color: "#10b981" }]}>Approved · Sent successfully</Text>
         </View>
       )}
 
@@ -200,7 +216,7 @@ function PaymentCard({
           <View style={[styles.payStatusIcon, { backgroundColor: "rgba(255,255,255,0.08)" }]}>
             <Feather name="x" size={14} color="rgba(255,255,255,0.5)" />
           </View>
-          <Text style={[styles.payStatusText, { color: "rgba(255,255,255,0.5)" }]}>Cancelled</Text>
+          <Text style={[styles.payStatusText, { color: "rgba(255,255,255,0.5)" }]}>Declined</Text>
         </View>
       )}
     </View>
@@ -316,6 +332,7 @@ export default function ChatScreen() {
           recipientColor: intent.contact.color,
           amount: intent.amount,
           phone: intent.contact.phone,
+          reference: intent.reference,
           status: "pending",
         },
       };
@@ -1042,114 +1059,106 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   payCard: {
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: "#1a1530",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-    borderRadius: 18,
-    padding: 16,
-    minWidth: 280,
+    borderColor: "rgba(255,255,255,0.06)",
+    borderRadius: 22,
+    padding: 18,
+    minWidth: 300,
   },
-  payIntro: {
-    color: "rgba(255,255,255,0.85)",
-    fontSize: 14,
-    lineHeight: 20,
-    fontFamily: "Raleway_400Regular",
+  payHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     marginBottom: 14,
   },
-  payRecipientRow: {
+  payHeaderTitle: {
+    color: "#fff",
+    fontSize: 16,
+    fontFamily: "Raleway_700Bold",
+  },
+  payTypePill: {
+    backgroundColor: "rgba(99,102,241,0.18)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  payTypePillText: {
+    color: "#a5b4fc",
+    fontSize: 12,
+    fontFamily: "Raleway_600SemiBold",
+  },
+  payAmountBig: {
+    color: "#fff",
+    fontSize: 30,
+    fontFamily: "Raleway_700Bold",
+    letterSpacing: -0.5,
+  },
+  payReference: {
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 13,
+    fontFamily: "Raleway_400Regular",
+    marginTop: 6,
+  },
+  payRecipientCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: 16,
   },
-  payAvatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+  payAvatarRound: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1,
   },
-  payAvatarText: { fontSize: 14, fontFamily: "Raleway_700Bold" },
-  payRecipientLabel: {
-    color: "rgba(255,255,255,0.45)",
-    fontSize: 11,
-    fontFamily: "Raleway_500Medium",
-    letterSpacing: 0.4,
-    textTransform: "uppercase",
+  payAvatarRoundText: {
+    color: "#fff",
+    fontSize: 14,
+    fontFamily: "Raleway_700Bold",
   },
   payRecipientName: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Raleway_600SemiBold",
-    marginTop: 2,
   },
-  payDivider: {
-    height: 1,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    marginBottom: 10,
-  },
-  payDetailRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 6,
-  },
-  payDetailLabel: {
+  payRecipientMeta: {
     color: "rgba(255,255,255,0.5)",
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Raleway_400Regular",
-  },
-  payDetailValue: {
-    color: "#fff",
-    fontSize: 14,
-    fontFamily: "Raleway_500Medium",
-  },
-  payDetailAmount: {
-    color: "#fff",
-    fontSize: 18,
-    fontFamily: "Raleway_700Bold",
-  },
-  payHelper: {
-    color: "rgba(255,255,255,0.6)",
-    fontSize: 13,
-    lineHeight: 19,
-    fontFamily: "Raleway_400Regular",
-    marginTop: 14,
+    marginTop: 2,
   },
   payActions: {
     flexDirection: "row",
-    gap: 10,
-    marginTop: 14,
-  },
-  payCancelBtn: {
-    flex: 1,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 12,
-    paddingVertical: 12,
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    gap: 18,
+    marginTop: 18,
   },
-  payCancelText: {
-    color: "rgba(255,255,255,0.85)",
-    fontSize: 14,
+  payTextLink: {
+    color: "#7c8cff",
+    fontSize: 15,
     fontFamily: "Raleway_600SemiBold",
   },
-  payConfirmBtn: {
-    flex: 1.4,
-    backgroundColor: "#a855f7",
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    gap: 6,
+  payApproveBorder: {
+    borderRadius: 999,
+    padding: 1.5,
   },
-  payConfirmText: {
+  payApproveInner: {
+    backgroundColor: "#1a1530",
+    borderRadius: 999,
+    paddingHorizontal: 22,
+    paddingVertical: 9,
+  },
+  payApproveText: {
     color: "#fff",
     fontSize: 14,
-    fontFamily: "Raleway_600SemiBold",
+    fontFamily: "Raleway_700Bold",
   },
   payStatusBadge: {
     flexDirection: "row",

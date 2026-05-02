@@ -30,8 +30,8 @@ const colors = {
     destructive: "#ef4444",
     destructiveForeground: "#ffffff",
 
-    border: "rgba(255,255,255,0.08)",
-    input: "rgba(255,255,255,0.08)",
+    border: "rgba(255,255,255,0.32)",
+    input: "rgba(255,255,255,0.18)",
 
     gradientStart: "#3d1466",
     gradientEnd: "#0a0612",

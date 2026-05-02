@@ -27,7 +27,7 @@ function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="transfer" options={{ headerShown: true, title: "Transfer Money", presentation: "modal" }} />
+      <Stack.Screen name="transfer" options={{ headerShown: false }} />
       <Stack.Screen name="notifications" />
       <Stack.Screen name="chat" />
     </Stack>

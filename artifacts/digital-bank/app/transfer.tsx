@@ -5,47 +5,94 @@ import React, { useState } from "react";
 import {
   Alert,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBankData } from "@/context/BankContext";
-import { useColors } from "@/hooks/useColors";
 
-const RECENT_CONTACTS = [
-  { id: "1", name: "Sarah Lim",   initials: "SL", bank: "Maybank" },
-  { id: "2", name: "Rajan Kumar", initials: "RK", bank: "CIMB" },
-  { id: "3", name: "Wei Chen",    initials: "WC", bank: "Public Bank" },
-  { id: "4", name: "Aisha B.",    initials: "AB", bank: "RHB" },
+interface Beneficiary {
+  id: string;
+  name: string;
+  initials: string;
+  color: string;
+}
+
+const RECENT_BENEFICIARIES: Beneficiary[] = [
+  { id: "1", name: "Marco Ricci",   initials: "MR", color: "#84cc16" },
+  { id: "2", name: "Emma Larsson",  initials: "EL", color: "#f5d4c1" },
+  { id: "3", name: "Sofia Andersen",initials: "SA", color: "#22c55e" },
+  { id: "4", name: "James Müller",  initials: "JM", color: "#ef4444" },
 ];
 
-const QUICK_AMOUNTS = [50, 100, 200, 500];
+const KEYPAD: Array<{ label: string; value: string; type: "digit" | "del" | "blank" }> = [
+  { label: "1", value: "1", type: "digit" },
+  { label: "2", value: "2", type: "digit" },
+  { label: "3", value: "3", type: "digit" },
+  { label: "4", value: "4", type: "digit" },
+  { label: "5", value: "5", type: "digit" },
+  { label: "6", value: "6", type: "digit" },
+  { label: "7", value: "7", type: "digit" },
+  { label: "8", value: "8", type: "digit" },
+  { label: "9", value: "9", type: "digit" },
+  { label: ".", value: ".", type: "digit" },
+  { label: "0", value: "0", type: "digit" },
+  { label: "⌫", value: "del", type: "del" },
+];
 
 export default function TransferScreen() {
-  const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data, addTransaction } = useBankData();
-  const [amount, setAmount] = useState("");
-  const [recipient, setRecipient] = useState("");
-  const [note, setNote] = useState("");
-  const [selectedContact, setSelectedContact] = useState<string | null>(null);
+  const [amount, setAmount] = useState("0");
+  const [selectedId, setSelectedId] = useState<string | null>("1");
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
+  const topPadding = Platform.OS === "web" ? 20 : insets.top + 8;
+  const bottomPadding = Platform.OS === "web" ? 24 : insets.bottom + 8;
 
-  const handleTransfer = () => {
-    const numAmount = parseFloat(amount);
-    if (!amount || isNaN(numAmount) || numAmount <= 0) {
-      Alert.alert("Invalid Amount", "Please enter a valid transfer amount.");
+  const handleKey = (key: { value: string; type: string }) => {
+    Haptics.selectionAsync();
+    if (key.type === "del") {
+      setAmount((prev) => {
+        if (prev.length <= 1) return "0";
+        return prev.slice(0, -1);
+      });
       return;
     }
-    if (!recipient && !selectedContact) {
-      Alert.alert("No Recipient", "Please select or enter a recipient.");
+    setAmount((prev) => {
+      // Don't allow more than one decimal point
+      if (key.value === "." && prev.includes(".")) return prev;
+      // Limit decimals to 2 places
+      const decIdx = prev.indexOf(".");
+      if (decIdx >= 0 && prev.length - decIdx > 2 && key.value !== ".") return prev;
+      // Replace leading zero if user types a digit
+      if (prev === "0" && key.value !== ".") return key.value;
+      // Cap length
+      if (prev.length >= 9) return prev;
+      return prev + key.value;
+    });
+  };
+
+  const formatDisplay = (raw: string) => {
+    if (!raw) return "0";
+    const [intPart, decPart] = raw.split(".");
+    const grouped = parseInt(intPart || "0", 10).toLocaleString("en-EU");
+    if (decPart === undefined) return grouped;
+    return `${grouped}.${decPart}`;
+  };
+
+  const handleSend = () => {
+    const numAmount = parseFloat(amount);
+    if (!numAmount || isNaN(numAmount) || numAmount <= 0) {
+      Alert.alert("Invalid Amount", "Please enter a valid amount.");
+      return;
+    }
+    const beneficiary = RECENT_BENEFICIARIES.find((b) => b.id === selectedId);
+    if (!beneficiary) {
+      Alert.alert("No Recipient", "Please choose a beneficiary first.");
       return;
     }
     if (numAmount > data.balance) {
@@ -57,183 +104,220 @@ export default function TransferScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     setTimeout(() => {
-      const contact = RECENT_CONTACTS.find((c) => c.id === selectedContact);
       addTransaction({
         type: "debit",
-        title: contact ? contact.name : recipient,
-        description: note || "Transfer",
+        title: beneficiary.name,
+        description: "Sent via Send Money",
         amount: -numAmount,
         category: "Transfer",
         icon: "send",
       });
       setIsProcessing(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("Transfer Successful", `€${numAmount.toFixed(2)} sent successfully!`, [
+      Alert.alert("Sent successfully", `€${numAmount.toFixed(2)} sent to ${beneficiary.name}.`, [
         { text: "Done", onPress: () => router.back() },
       ]);
-    }, 1500);
+    }, 900);
   };
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: bottomPadding + 20 }}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
-      {/* Amount */}
-      <View style={[styles.amountSection, { backgroundColor: "#1a0a3d" }]}>
-        <Text style={styles.amountLabel}>Amount to Transfer</Text>
-        <View style={styles.amountRow}>
-          <Text style={styles.currency}>€</Text>
-          <TextInput
-            value={amount}
-            onChangeText={setAmount}
-            placeholder="0.00"
-            placeholderTextColor="rgba(255,255,255,0.35)"
-            keyboardType="decimal-pad"
-            style={styles.amountInput}
-          />
-        </View>
-        <Text style={styles.balanceHint}>
-          Available: €{data.balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-        </Text>
-        <View style={styles.quickAmounts}>
-          {QUICK_AMOUNTS.map((a) => (
-            <TouchableOpacity
-              key={a}
-              onPress={() => setAmount(a.toString())}
-              style={[styles.quickAmount, { backgroundColor: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.15)", borderWidth: 1 }]}
-            >
-              <Text style={styles.quickAmountText}>+{a}</Text>
-            </TouchableOpacity>
-          ))}
+    <View style={[styles.root, { paddingTop: topPadding }]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Feather name="arrow-left" size={20} color="#fff" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Send Money</Text>
+        <View style={styles.headerRight}>
+          <TouchableOpacity style={styles.iconCircle} onPress={() => router.push("/chat")}>
+            <Feather name="maximize" size={15} color="rgba(255,255,255,0.85)" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.iconCircle} onPress={() => router.push("/notifications")}>
+            <Feather name="bell" size={15} color="rgba(255,255,255,0.85)" />
+          </TouchableOpacity>
         </View>
       </View>
 
-      {/* Recent Contacts */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Recent</Text>
-        <View style={styles.contactsRow}>
-          {RECENT_CONTACTS.map((contact) => (
-            <TouchableOpacity
-              key={contact.id}
-              onPress={() => {
-                setSelectedContact(contact.id);
-                setRecipient(contact.name);
-                Haptics.selectionAsync();
-              }}
-              style={styles.contactItem}
-            >
-              <View
-                style={[
-                  styles.contactAvatar,
-                  {
-                    backgroundColor:
-                      selectedContact === contact.id ? colors.primary : colors.secondary,
-                    borderWidth: selectedContact === contact.id ? 2 : 0,
-                    borderColor: colors.primary,
-                  },
-                ]}
+      {/* Recent beneficiaries */}
+      <View style={styles.beneficiariesSection}>
+        <Text style={styles.sectionLabel}>Recent Beneficiaries</Text>
+        <View style={styles.beneficiariesRow}>
+          {RECENT_BENEFICIARIES.map((b) => {
+            const isSelected = selectedId === b.id;
+            return (
+              <TouchableOpacity
+                key={b.id}
+                onPress={() => { setSelectedId(b.id); Haptics.selectionAsync(); }}
+                style={styles.beneficiaryCol}
+                activeOpacity={0.8}
               >
-                <Text
-                  style={[
-                    styles.contactInitials,
-                    { color: selectedContact === contact.id ? "#fff" : colors.mutedForeground },
-                  ]}
-                >
-                  {contact.initials}
-                </Text>
-              </View>
-              <Text style={[styles.contactName, { color: colors.foreground }]}>{contact.name.split(" ")[0]}</Text>
-              <Text style={[styles.contactBank, { color: colors.mutedForeground }]}>{contact.bank}</Text>
-            </TouchableOpacity>
-          ))}
+                <View style={[
+                  styles.beneficiaryAvatar,
+                  { backgroundColor: b.color },
+                  isSelected && styles.beneficiaryAvatarSelected,
+                ]}>
+                  <Text style={styles.beneficiaryInitial}>{b.initials[0]}</Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+          <TouchableOpacity style={styles.beneficiaryCol} activeOpacity={0.8} onPress={() => Haptics.selectionAsync()}>
+            <View style={styles.beneficiaryPlus}>
+              <Feather name="plus" size={20} color="rgba(255,255,255,0.8)" />
+            </View>
+          </TouchableOpacity>
         </View>
       </View>
 
-      {/* Recipient */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Recipient Details</Text>
-        <View style={[styles.inputGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Feather name="user" size={18} color={colors.mutedForeground} />
-          <TextInput
-            value={recipient}
-            onChangeText={(t) => { setRecipient(t); setSelectedContact(null); }}
-            placeholder="Account number or name"
-            placeholderTextColor={colors.mutedForeground}
-            style={[styles.textInput, { color: colors.foreground }]}
-          />
-        </View>
-        <View style={[styles.inputGroup, { backgroundColor: colors.card, borderColor: colors.border, marginTop: 10 }]}>
-          <Feather name="file-text" size={18} color={colors.mutedForeground} />
-          <TextInput
-            value={note}
-            onChangeText={setNote}
-            placeholder="Note (optional)"
-            placeholderTextColor={colors.mutedForeground}
-            style={[styles.textInput, { color: colors.foreground }]}
-          />
+      {/* Amount card */}
+      <View style={styles.amountCard}>
+        <Text style={styles.amountLabel}>Enter the amount</Text>
+        <View style={styles.amountRow}>
+          <Text style={styles.amountText}>€{formatDisplay(amount)}</Text>
+          <View style={styles.cursor} />
         </View>
       </View>
 
-      {/* Transfer Button */}
-      <View style={styles.section}>
+      {/* Keypad */}
+      <View style={styles.keypad}>
+        {KEYPAD.map((key, idx) => (
+          <TouchableOpacity
+            key={`${key.label}-${idx}`}
+            style={styles.keyBtn}
+            onPress={() => handleKey(key)}
+            activeOpacity={0.6}
+          >
+            {key.type === "del" ? (
+              <Feather name="delete" size={22} color="rgba(255,255,255,0.8)" />
+            ) : (
+              <Text style={styles.keyText}>{key.label}</Text>
+            )}
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Send button */}
+      <View style={[styles.footer, { paddingBottom: bottomPadding }]}>
         <TouchableOpacity
-          onPress={handleTransfer}
+          onPress={handleSend}
           disabled={isProcessing}
-          style={[styles.transferBtn, { backgroundColor: isProcessing ? colors.secondary : colors.primary }]}
+          style={[styles.sendBtn, isProcessing && { opacity: 0.6 }]}
+          activeOpacity={0.85}
         >
-          {isProcessing ? (
-            <Text style={[styles.transferBtnText, { color: colors.mutedForeground }]}>Processing...</Text>
-          ) : (
-            <>
-              <Feather name="send" size={20} color="#fff" />
-              <Text style={styles.transferBtnText}>Transfer Now</Text>
-            </>
-          )}
+          <Text style={styles.sendBtnText}>{isProcessing ? "Sending..." : "Send Money"}</Text>
         </TouchableOpacity>
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  amountSection: { padding: 24, alignItems: "center" },
-  amountLabel: { color: "rgba(255,255,255,0.6)", fontSize: 14, marginBottom: 12, fontFamily: "Raleway_400Regular" },
-  amountRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  currency: { color: "#fff", fontSize: 28, fontFamily: "Raleway_600SemiBold" },
-  amountInput: { color: "#fff", fontSize: 48, fontFamily: "Raleway_700Bold", minWidth: 120 },
-  balanceHint: { color: "rgba(255,255,255,0.45)", fontSize: 13, marginTop: 8, fontFamily: "Raleway_400Regular" },
-  quickAmounts: { flexDirection: "row", gap: 10, marginTop: 16 },
-  quickAmount: { paddingHorizontal: 18, paddingVertical: 8, borderRadius: 20 },
-  quickAmountText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_500Medium" },
-  section: { paddingHorizontal: 20, marginTop: 24 },
-  sectionTitle: { fontSize: 16, fontFamily: "Raleway_600SemiBold", marginBottom: 12 },
-  contactsRow: { flexDirection: "row", justifyContent: "space-around" },
-  contactItem: { alignItems: "center", gap: 6 },
-  contactAvatar: { width: 54, height: 54, borderRadius: 27, justifyContent: "center", alignItems: "center" },
-  contactInitials: { fontSize: 16, fontFamily: "Raleway_700Bold" },
-  contactName: { fontSize: 12, fontFamily: "Raleway_500Medium" },
-  contactBank: { fontSize: 11 },
-  inputGroup: {
+  root: { flex: 1, backgroundColor: "#0a0612" },
+
+  /* Header */
+  header: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 10,
-    borderWidth: 1,
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    gap: 12,
   },
-  textInput: { flex: 1, fontSize: 15, fontFamily: "Raleway_400Regular" },
-  transferBtn: {
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerTitle: { color: "#fff", fontSize: 19, fontFamily: "Raleway_700Bold", flex: 1 },
+  headerRight: { flexDirection: "row", gap: 8 },
+  iconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  /* Beneficiaries */
+  beneficiariesSection: { paddingHorizontal: 20, marginTop: 12, marginBottom: 24 },
+  sectionLabel: { color: "#fff", fontSize: 15, fontFamily: "Raleway_600SemiBold", marginBottom: 14 },
+  beneficiariesRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  beneficiaryCol: { padding: 2 },
+  beneficiaryAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: "transparent",
+  },
+  beneficiaryAvatarSelected: {
+    borderColor: "#a855f7",
+  },
+  beneficiaryInitial: { color: "#fff", fontSize: 22, fontFamily: "Raleway_700Bold" },
+  beneficiaryPlus: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderStyle: "dashed",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  /* Amount card */
+  amountCard: {
+    marginHorizontal: 16,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.07)",
+    borderRadius: 22,
+    paddingHorizontal: 22,
+    paddingVertical: 26,
+    marginBottom: 20,
+  },
+  amountLabel: { color: "rgba(255,255,255,0.55)", fontSize: 13, fontFamily: "Raleway_500Medium", marginBottom: 12 },
+  amountRow: { flexDirection: "row", alignItems: "center" },
+  amountText: { color: "#fff", fontSize: 44, fontFamily: "Raleway_700Bold", letterSpacing: -1 },
+  cursor: {
+    width: 2,
+    height: 38,
+    backgroundColor: "#fff",
+    marginLeft: 4,
+    opacity: 0.6,
+  },
+
+  /* Keypad */
+  keypad: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: 12,
+    flex: 1,
+  },
+  keyBtn: {
+    width: "33.33%",
+    aspectRatio: 1.7,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  keyText: { color: "#fff", fontSize: 28, fontFamily: "Raleway_500Medium" },
+
+  /* Footer */
+  footer: { paddingHorizontal: 16, paddingTop: 6 },
+  sendBtn: {
+    backgroundColor: "#fff",
+    borderRadius: 32,
+    paddingVertical: 18,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 16,
-    padding: 18,
-    gap: 10,
   },
-  transferBtnText: { color: "#fff", fontSize: 17, fontFamily: "Raleway_600SemiBold" },
+  sendBtnText: { color: "#0a0612", fontSize: 15, fontFamily: "Raleway_600SemiBold" },
 });

@@ -1,4 +1,4 @@
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -70,25 +70,28 @@ export default function HomeScreen() {
       >
         {/* Header */}
         <View style={[styles.header, { paddingTop: topPadding + 12 }]}>
-          <TouchableOpacity style={styles.greetingRow} onPress={() => router.push("/profile")} activeOpacity={0.7}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{firstName.slice(0, 2).toUpperCase()}</Text>
-            </View>
-            <View>
-              <Text style={styles.welcome}>Welcome Back,</Text>
-              <Text style={styles.userName}>{firstName}</Text>
-            </View>
+          <TouchableOpacity style={styles.avatar} onPress={() => router.push("/profile")} activeOpacity={0.7}>
+            <Text style={styles.avatarText}>{firstName.slice(0, 2).toUpperCase()}</Text>
           </TouchableOpacity>
 
-          <View style={styles.headerIcons}>
-            <TouchableOpacity style={styles.iconCircle} onPress={() => router.push("/chat")}>
-              <Feather name="maximize" size={16} color="rgba(255,255,255,0.85)" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.iconCircle} onPress={() => router.push("/notifications")}>
-              <Feather name="bell" size={16} color="rgba(255,255,255,0.85)" />
-              <View style={styles.notifDot} />
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/chat")} style={styles.askAiWrap}>
+            <LinearGradient
+              colors={["#67e8f9", "#a855f7", "#ec4899"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.askAiBorder}
+            >
+              <View style={styles.askAiInner}>
+                <Ionicons name="sparkles" size={14} color="#fff" />
+                <Text style={styles.askAiText}>Ask AI Assistant</Text>
+              </View>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.iconCircle} onPress={() => router.push("/notifications")}>
+            <Feather name="bell" size={16} color="rgba(255,255,255,0.85)" />
+            <View style={styles.notifDot} />
+          </TouchableOpacity>
         </View>
 
         {/* Available balance */}
@@ -213,21 +216,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 22,
   },
-  greetingRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#a855f7",
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1.5,
-    borderColor: "rgba(255,255,255,0.15)",
   },
-  avatarText: { color: "#fff", fontSize: 13, fontFamily: "Raleway_700Bold" },
-  welcome: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: "Raleway_400Regular" },
-  userName: { color: "#fff", fontSize: 16, fontFamily: "Raleway_700Bold", marginTop: 1 },
-  headerIcons: { flexDirection: "row", gap: 10 },
+  avatarText: { color: "#fff", fontSize: 12, fontFamily: "Raleway_700Bold" },
+  askAiWrap: { borderRadius: 22 },
+  askAiBorder: {
+    borderRadius: 22,
+    padding: 1.5,
+  },
+  askAiInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    backgroundColor: "#1a0a35",
+    borderRadius: 21,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  askAiText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
   iconCircle: {
     width: 38,
     height: 38,

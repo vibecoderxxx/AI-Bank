@@ -3,8 +3,8 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
-  Image,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,8 +13,64 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from "react-native-svg";
 
 import { useBankData } from "@/context/BankContext";
+
+const RANGES = ["1W", "1M", "3M", "6M", "1Y"] as const;
+type Range = (typeof RANGES)[number];
+
+const SPEND_DATA: Record<Range, { label: string; value: number }[]> = {
+  "1W": [
+    { label: "M", value: 42 },
+    { label: "T", value: 86 },
+    { label: "W", value: 28 },
+    { label: "T", value: 124 },
+    { label: "F", value: 64 },
+    { label: "S", value: 168 },
+    { label: "S", value: 92 },
+  ],
+  "1M": [
+    { label: "W1", value: 320 },
+    { label: "W2", value: 480 },
+    { label: "W3", value: 265 },
+    { label: "W4", value: 540 },
+  ],
+  "3M": [
+    { label: "Feb", value: 1240 },
+    { label: "Mar", value: 1680 },
+    { label: "Apr", value: 1420 },
+  ],
+  "6M": [
+    { label: "Nov", value: 1180 },
+    { label: "Dec", value: 1640 },
+    { label: "Jan", value: 1320 },
+    { label: "Feb", value: 1240 },
+    { label: "Mar", value: 1680 },
+    { label: "Apr", value: 1420 },
+  ],
+  "1Y": [
+    { label: "May", value: 1100 },
+    { label: "Jun", value: 1420 },
+    { label: "Jul", value: 1380 },
+    { label: "Aug", value: 1260 },
+    { label: "Sep", value: 1490 },
+    { label: "Oct", value: 1370 },
+    { label: "Nov", value: 1180 },
+    { label: "Dec", value: 1640 },
+    { label: "Jan", value: 1320 },
+    { label: "Feb", value: 1240 },
+    { label: "Mar", value: 1680 },
+    { label: "Apr", value: 1420 },
+  ],
+};
+
+const CATEGORIES = [
+  { name: "Food & Drink", value: 482, color: "#a855f7", icon: "coffee" as const },
+  { name: "Shopping",     value: 364, color: "#ec4899", icon: "shopping-bag" as const },
+  { name: "Transport",    value: 218, color: "#22d3ee", icon: "navigation" as const },
+  { name: "Bills",        value: 356, color: "#fbbf24", icon: "file-text" as const },
+];
 
 interface CardTx {
   id: string;
@@ -47,16 +103,88 @@ function formatMoney(value: number) {
   return abs.toLocaleString("en-EU", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
+function SpendingChart({ range, width: chartW }: { range: Range; width: number }) {
+  const series = SPEND_DATA[range];
+  const max = Math.max(...series.map((d) => d.value));
+  const chartH = 160;
+  const padX = 4;
+  const innerW = chartW - padX * 2;
+  const gap = series.length > 8 ? 4 : 8;
+  const barW = (innerW - gap * (series.length - 1)) / series.length;
+  const peakIdx = series.reduce((acc, d, i) => (d.value > series[acc].value ? i : acc), 0);
+
+  return (
+    <View>
+      <Svg width={chartW} height={chartH}>
+        <Defs>
+          <SvgGradient id="barFill" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#c084fc" />
+            <Stop offset="1" stopColor="#7c3aed" />
+          </SvgGradient>
+          <SvgGradient id="barPeak" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#f0abfc" />
+            <Stop offset="1" stopColor="#ec4899" />
+          </SvgGradient>
+          <SvgGradient id="barDim" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="rgba(168,85,247,0.18)" />
+            <Stop offset="1" stopColor="rgba(168,85,247,0.05)" />
+          </SvgGradient>
+        </Defs>
+
+        {series.map((d, i) => {
+          const h = Math.max(6, (d.value / max) * (chartH - 8));
+          const x = padX + i * (barW + gap);
+          const y = chartH - h;
+          const isPeak = i === peakIdx;
+          return (
+            <React.Fragment key={`${d.label}-${i}`}>
+              <Rect
+                x={x}
+                y={4}
+                width={barW}
+                height={chartH - 8}
+                rx={barW / 2}
+                fill="url(#barDim)"
+                opacity={0.35}
+              />
+              <Rect
+                x={x}
+                y={y}
+                width={barW}
+                height={h}
+                rx={Math.min(barW / 2, 10)}
+                fill={isPeak ? "url(#barPeak)" : "url(#barFill)"}
+              />
+            </React.Fragment>
+          );
+        })}
+      </Svg>
+      <View style={[styles.chartLabels, { paddingHorizontal: padX }]}>
+        {series.map((d, i) => (
+          <Text
+            key={`l-${d.label}-${i}`}
+            style={[styles.chartLabel, i === peakIdx && styles.chartLabelActive]}
+          >
+            {d.label}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export default function InsightsScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { data, balanceVisible, toggleBalanceVisibility } = useBankData();
-  const [activeCardIdx, setActiveCardIdx] = useState(0);
+  const [range, setRange] = useState<Range>("6M");
 
   const topPadding = Platform.OS === "web" ? 20 : insets.top + 4;
   const bottomPadding = Platform.OS === "web" ? 84 + 24 : insets.bottom + 84;
 
-  const cardWidth = Math.min(width, 440) - 56;
+  const totalSpent = CATEGORIES.reduce((s, c) => s + c.value, 0);
+  const chartCardW = Math.min(width, 440) - 32;
+  const chartInnerW = chartCardW - 36;
 
   return (
     <View style={styles.root}>
@@ -72,71 +200,68 @@ export default function InsightsScreen() {
         contentContainerStyle={{ paddingBottom: bottomPadding, paddingTop: topPadding }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Card carousel */}
-        <ScrollView
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          snapToInterval={cardWidth + 14}
-          decelerationRate="fast"
-          contentContainerStyle={{ paddingHorizontal: 20 }}
-          onMomentumScrollEnd={(e) => {
-            const idx = Math.round(e.nativeEvent.contentOffset.x / (cardWidth + 14));
-            setActiveCardIdx(idx);
-          }}
-          style={{ marginTop: 22 }}
-        >
-          {data.cards.map((card, idx) => (
-            <View key={card.id} style={[styles.creditCard, { width: cardWidth, marginRight: idx === data.cards.length - 1 ? 0 : 14 }]}>
-              <View style={styles.creditCardRow}>
-                <View style={{ flex: 1 }}>
-                  <View style={styles.cardBalRow}>
-                    <Text style={styles.cardBalLabel}>Available Balance</Text>
-                    <TouchableOpacity onPress={toggleBalanceVisibility} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-                      <Feather name={balanceVisible ? "eye" : "eye-off"} size={13} color="rgba(255,255,255,0.6)" />
-                    </TouchableOpacity>
-                  </View>
-                  <Text style={styles.cardBalAmount}>
-                    {balanceVisible ? `€${card.balance.toLocaleString("en-EU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "€••••••"}
-                  </Text>
-                </View>
-                <View style={styles.brandLogo}>
-                  {card.type === "mastercard" ? (
-                    <View style={styles.mcWrap}>
-                      <View style={[styles.mcCircle, { backgroundColor: "#eb001b" }]} />
-                      <View style={[styles.mcCircle, { backgroundColor: "#f79e1b", marginLeft: -10, opacity: 0.92 }]} />
-                    </View>
-                  ) : (
-                    <Text style={styles.visaText}>VISA</Text>
-                  )}
-                </View>
-              </View>
-
-              <View style={styles.creditCardBottom}>
-                <View>
-                  <Text style={styles.cardholder}>{card.cardholder}</Text>
-                  <Text style={styles.cardNumber}>{card.number}</Text>
-                </View>
-                <Ionicons name="hardware-chip-outline" size={22} color="rgba(255,255,255,0.4)" />
+        {/* Spending chart card */}
+        <View style={styles.chartCard}>
+          <View style={styles.chartHeader}>
+            <View>
+              <Text style={styles.chartLabelTop}>Spending this month</Text>
+              <View style={styles.chartTotalRow}>
+                <Text style={styles.chartTotal}>
+                  {balanceVisible ? `€${totalSpent.toLocaleString("en-EU", { minimumFractionDigits: 0 })}` : "€••••"}
+                </Text>
+                <TouchableOpacity onPress={toggleBalanceVisibility} hitSlop={6}>
+                  <Feather name={balanceVisible ? "eye" : "eye-off"} size={13} color="rgba(255,255,255,0.5)" />
+                </TouchableOpacity>
               </View>
             </View>
-          ))}
-        </ScrollView>
+            <View style={styles.deltaPill}>
+              <Feather name="trending-down" size={12} color="#4ade80" />
+              <Text style={styles.deltaText}>12% vs Mar</Text>
+            </View>
+          </View>
 
-        {/* Action pills */}
-        <View style={styles.actionsRow}>
-          <TouchableOpacity style={styles.actionPill} activeOpacity={0.85} onPress={() => Haptics.selectionAsync()}>
-            <Feather name="plus" size={14} color="#fff" />
-            <Text style={styles.actionPillText}>Add Funds</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionPill} activeOpacity={0.85} onPress={() => Haptics.selectionAsync()}>
-            <Ionicons name="snow-outline" size={14} color="#fff" />
-            <Text style={styles.actionPillText}>Freeze Card</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionPill} activeOpacity={0.85} onPress={() => Haptics.selectionAsync()}>
-            <Feather name="file-text" size={14} color="#fff" />
-            <Text style={styles.actionPillText}>Card Details</Text>
-          </TouchableOpacity>
+          <View style={styles.rangeRow}>
+            {RANGES.map((r) => (
+              <Pressable
+                key={r}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setRange(r);
+                }}
+                style={[styles.rangeBtn, range === r && styles.rangeBtnActive]}
+              >
+                <Text style={[styles.rangeBtnText, range === r && styles.rangeBtnTextActive]}>{r}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={{ marginTop: 8 }}>
+            <SpendingChart range={range} width={chartInnerW} />
+          </View>
+        </View>
+
+        {/* Category breakdown */}
+        <View style={styles.categoryCard}>
+          <Text style={styles.categoryTitle}>By category</Text>
+          {CATEGORIES.map((c) => {
+            const pct = (c.value / totalSpent) * 100;
+            return (
+              <View key={c.name} style={styles.catRow}>
+                <View style={[styles.catIcon, { backgroundColor: c.color + "22" }]}>
+                  <Feather name={c.icon} size={15} color={c.color} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.catTopRow}>
+                    <Text style={styles.catName}>{c.name}</Text>
+                    <Text style={styles.catAmt}>€{c.value}</Text>
+                  </View>
+                  <View style={styles.catBarTrack}>
+                    <View style={[styles.catBarFill, { width: `${pct}%`, backgroundColor: c.color }]} />
+                  </View>
+                </View>
+              </View>
+            );
+          })}
         </View>
 
         {/* Recent card transactions */}
@@ -193,6 +318,76 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(255,255,255,0.06)",
     justifyContent: "center", alignItems: "center",
   },
+
+  /* Spending chart */
+  chartCard: {
+    marginTop: 22,
+    marginHorizontal: 16,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.07)",
+    borderRadius: 22,
+    padding: 18,
+  },
+  chartHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  chartLabelTop: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: "Raleway_500Medium", letterSpacing: 0.5 },
+  chartTotalRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
+  chartTotal: { color: "#fff", fontSize: 28, fontFamily: "Raleway_700Bold", letterSpacing: -0.5 },
+  deltaPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(74,222,128,0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(74,222,128,0.22)",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  deltaText: { color: "#4ade80", fontSize: 11, fontFamily: "Raleway_600SemiBold" },
+  rangeRow: {
+    flexDirection: "row",
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderRadius: 12,
+    padding: 4,
+    marginTop: 16,
+    marginBottom: 6,
+    gap: 2,
+  },
+  rangeBtn: { flex: 1, paddingVertical: 7, alignItems: "center", borderRadius: 9 },
+  rangeBtnActive: { backgroundColor: "rgba(168,85,247,0.25)" },
+  rangeBtnText: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: "Raleway_600SemiBold" },
+  rangeBtnTextActive: { color: "#fff" },
+  chartLabels: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
+  chartLabel: { flex: 1, textAlign: "center", color: "rgba(255,255,255,0.4)", fontSize: 10, fontFamily: "Raleway_500Medium" },
+  chartLabelActive: { color: "#f0abfc", fontFamily: "Raleway_700Bold" },
+
+  /* Category breakdown */
+  categoryCard: {
+    marginTop: 16,
+    marginHorizontal: 16,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.07)",
+    borderRadius: 22,
+    padding: 18,
+  },
+  categoryTitle: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold", marginBottom: 14 },
+  catRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
+  catIcon: {
+    width: 36, height: 36, borderRadius: 18,
+    alignItems: "center", justifyContent: "center",
+  },
+  catTopRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
+  catName: { color: "#fff", fontSize: 13, fontFamily: "Raleway_500Medium" },
+  catAmt: { color: "#fff", fontSize: 13, fontFamily: "Raleway_600SemiBold" },
+  catBarTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    overflow: "hidden",
+  },
+  catBarFill: { height: "100%", borderRadius: 3 },
 
   /* Credit card */
   creditCard: {

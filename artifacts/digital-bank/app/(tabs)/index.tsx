@@ -41,12 +41,11 @@ function PromoBanners() {
   const [dismissed, setDismissed] = useState<string[]>([]);
   const visible = BANNERS.filter((b) => !dismissed.includes(b.id));
   const screenW = Dimensions.get("window").width;
-  const cardW = screenW - 32;
 
   if (visible.length === 0) return null;
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const idx = Math.round(e.nativeEvent.contentOffset.x / cardW);
+    const idx = Math.round(e.nativeEvent.contentOffset.x / screenW);
     if (idx !== active) setActive(idx);
   };
 
@@ -56,13 +55,12 @@ function PromoBanners() {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        snapToInterval={cardW + 8}
         decelerationRate="fast"
-        contentContainerStyle={{ paddingHorizontal: 16 }}
         onMomentumScrollEnd={onScroll}
       >
         {visible.map((b) => (
-          <View key={b.id} style={[styles.bannerCard, { width: cardW, marginRight: 8 }]}>
+          <View key={b.id} style={[styles.bannerSlide, { width: screenW }]}>
+          <View style={styles.bannerCard}>
             <LinearGradient
               colors={["#1a1028", "#0d0718"]}
               start={{ x: 0, y: 0 }}
@@ -89,6 +87,7 @@ function PromoBanners() {
             >
               <Feather name="x" size={14} color="rgba(255,255,255,0.6)" />
             </TouchableOpacity>
+          </View>
           </View>
         ))}
       </ScrollView>
@@ -386,7 +385,9 @@ const styles = StyleSheet.create({
 
   /* Promo banner */
   bannerSection: { marginBottom: 24 },
+  bannerSlide: { paddingHorizontal: 16 },
   bannerCard: {
+    width: "100%",
     height: 110,
     borderRadius: 22,
     overflow: "hidden",

@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import FaceIdModal from "@/components/FaceIdModal";
 import { useBankData } from "@/context/BankContext";
 
 interface Beneficiary {
@@ -50,6 +51,7 @@ export default function TransferScreen() {
   const [amount, setAmount] = useState("0");
   const [selectedId, setSelectedId] = useState<string | null>("1");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [faceVisible, setFaceVisible] = useState(false);
 
   const topPadding = Platform.OS === "web" ? 20 : insets.top + 8;
   const bottomPadding = Platform.OS === "web" ? 24 : insets.bottom + 8;
@@ -95,9 +97,17 @@ export default function TransferScreen() {
       return;
     }
 
-    setIsProcessing(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setFaceVisible(true);
+  };
 
+  const completeTransfer = () => {
+    setFaceVisible(false);
+    const numAmount = parseFloat(amount);
+    const beneficiary = RECENT_BENEFICIARIES.find((b) => b.id === selectedId);
+    if (!beneficiary || !numAmount) return;
+
+    setIsProcessing(true);
     setTimeout(() => {
       addTransaction({
         type: "debit",
@@ -108,11 +118,10 @@ export default function TransferScreen() {
         icon: "send",
       });
       setIsProcessing(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert("Sent successfully", `€${numAmount.toFixed(2)} sent to ${beneficiary.name}.`, [
         { text: "Done", onPress: () => router.back() },
       ]);
-    }, 900);
+    }, 250);
   };
 
   return (
@@ -212,6 +221,14 @@ export default function TransferScreen() {
           <Text style={styles.sendBtnText}>{isProcessing ? "Sending..." : "Send Money"}</Text>
         </TouchableOpacity>
       </View>
+
+      <FaceIdModal
+        visible={faceVisible}
+        amount={parseFloat(amount) || 0}
+        recipientName={RECENT_BENEFICIARIES.find((b) => b.id === selectedId)?.name ?? ""}
+        onSuccess={completeTransfer}
+        onCancel={() => setFaceVisible(false)}
+      />
     </View>
   );
 }

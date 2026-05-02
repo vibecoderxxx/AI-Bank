@@ -24,6 +24,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import FaceIdModal from "@/components/FaceIdModal";
 import { useBankData } from "@/context/BankContext";
 
 interface PaymentCardData {
@@ -634,8 +635,9 @@ export default function ChatScreen() {
     messagesRef.current = messages;
   }, [messages]);
 
-  const handleConfirmPayment = useCallback((messageId: string) => {
-    // Idempotency guard: bail if this card has already been resolved.
+  const [faceIdMessageId, setFaceIdMessageId] = useState<string | null>(null);
+
+  const finalizePayment = useCallback((messageId: string) => {
     if (processedPaymentsRef.current.has(messageId)) return;
     const target = messagesRef.current.find((m) => m.id === messageId);
     if (!target?.paymentCard || target.paymentCard.status !== "pending") return;
@@ -645,7 +647,6 @@ export default function ChatScreen() {
     const isRequest = card.kind === "request";
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-    // Side effect: actual transfer only for "send" cards. Requests don't move money yet.
     if (!isRequest) {
       addTransaction({
         type: "debit",
@@ -668,11 +669,29 @@ export default function ChatScreen() {
         role: "assistant",
         content: isRequest
           ? `Request for €${card.amount.toFixed(2)} sent to ${card.recipientName}. I'll let you know when they pay.`
-          : `All done! €${card.amount.toFixed(2)} sent to ${card.recipientName}. Anything else I can help with?`,
+          : `Face ID verified. €${card.amount.toFixed(2)} sent to ${card.recipientName}. Anything else I can help with?`,
       };
       return [followUp, ...updated];
     });
   }, [addTransaction]);
+
+  const handleConfirmPayment = useCallback((messageId: string) => {
+    if (processedPaymentsRef.current.has(messageId)) return;
+    const target = messagesRef.current.find((m) => m.id === messageId);
+    if (!target?.paymentCard || target.paymentCard.status !== "pending") return;
+
+    // Send-money cards must pass Face ID first. Money requests don't.
+    if (target.paymentCard.kind === "request") {
+      finalizePayment(messageId);
+    } else {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setFaceIdMessageId(messageId);
+    }
+  }, [finalizePayment]);
+
+  const faceIdCard = faceIdMessageId
+    ? messagesRef.current.find((m) => m.id === faceIdMessageId)?.paymentCard ?? null
+    : null;
 
   const handleCancelPayment = useCallback((messageId: string) => {
     if (processedPaymentsRef.current.has(messageId)) return;
@@ -894,6 +913,18 @@ export default function ChatScreen() {
           <Text style={styles.footerText}>Powered by AI · Not financial advice</Text>
         </View>
       </KeyboardAvoidingView>
+
+      <FaceIdModal
+        visible={!!faceIdCard}
+        amount={faceIdCard?.amount ?? 0}
+        recipientName={faceIdCard?.recipientName ?? ""}
+        onSuccess={() => {
+          const id = faceIdMessageId;
+          setFaceIdMessageId(null);
+          if (id) finalizePayment(id);
+        }}
+        onCancel={() => setFaceIdMessageId(null)}
+      />
     </View>
   );
 }

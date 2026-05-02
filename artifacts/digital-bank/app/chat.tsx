@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { Audio } from "expo-av";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
@@ -24,21 +24,75 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useBankData } from "@/context/BankContext";
+
+interface PaymentCardData {
+  recipientName: string;
+  recipientInitials: string;
+  recipientColor: string;
+  amount: number;
+  phone: string;
+  status: "pending" | "confirmed" | "cancelled";
+}
+
 interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
   imageUri?: string;
+  paymentCard?: PaymentCardData;
 }
 
-const CONTACTS = [
-  { id: "1", name: "Emma Larsson",   initials: "EL", color: "#6366f1" },
-  { id: "2", name: "Marco Ricci",    initials: "MR", color: "#10b981" },
-  { id: "3", name: "Priya Nair",     initials: "PN", color: "#f59e0b" },
-  { id: "4", name: "James Müller",   initials: "JM", color: "#ef4444" },
-  { id: "5", name: "Sofia Andersen", initials: "SA", color: "#8b5cf6" },
-  { id: "6", name: "Luca Ferrari",   initials: "LF", color: "#0ea5e9" },
+interface Contact {
+  id: string;
+  name: string;
+  initials: string;
+  color: string;
+  phone: string;
+}
+
+const CONTACTS: Contact[] = [
+  { id: "1", name: "Emma Larsson",   initials: "EL", color: "#6366f1", phone: "+33 6 12 34 56**" },
+  { id: "2", name: "Marco Ricci",    initials: "MR", color: "#10b981", phone: "+39 320 5567 89**" },
+  { id: "3", name: "Priya Nair",     initials: "PN", color: "#f59e0b", phone: "+91 98 7654 32**" },
+  { id: "4", name: "James Müller",   initials: "JM", color: "#ef4444", phone: "+49 171 2345 67**" },
+  { id: "5", name: "Sofia Andersen", initials: "SA", color: "#8b5cf6", phone: "+45 22 33 44 5**" },
+  { id: "6", name: "Luca Ferrari",   initials: "LF", color: "#0ea5e9", phone: "+39 333 1122 33**" },
+  { id: "7", name: "Amelia Chen",    initials: "AC", color: "#ec4899", phone: "+60 16 2345 67**" },
 ];
+
+function parsePaymentIntent(text: string): { contact: Contact; amount: number } | null {
+  const mentionMatch = text.match(/@([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+)?)/);
+  if (!mentionMatch) return null;
+
+  const mentionedName = mentionMatch[1].trim().toLowerCase();
+  const contact = CONTACTS.find((c) => {
+    const full = c.name.toLowerCase();
+    const first = full.split(" ")[0];
+    return full === mentionedName || full.startsWith(mentionedName) || first === mentionedName;
+  });
+  if (!contact) return null;
+
+  // Require either a CURRENCY-marked amount, or a payment verb followed
+  // directly by a number. Bare numbers alone never trigger a payment card —
+  // that prevents false positives like "@Amelia see you at 7".
+  const amountPatterns: RegExp[] = [
+    /(?:€|eur|euros?)\s*(\d+(?:[.,]\d{1,2})?)/i,
+    /(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur|euros?)\b/i,
+    /(?:\$|£|rm|usd|gbp)\s*(\d+(?:[.,]\d{1,2})?)/i,
+    /(\d+(?:[.,]\d{1,2})?)\s*(?:dollars?|pounds?|usd|gbp|rm)\b/i,
+    /\b(?:pay|send|transfer|give|wire)\s+(?:€|\$|£|rm|usd|gbp)?\s*(\d+(?:[.,]\d{1,2})?)/i,
+  ];
+
+  for (const re of amountPatterns) {
+    const m = text.match(re);
+    if (m) {
+      const v = parseFloat(m[1].replace(",", "."));
+      if (!isNaN(v) && v > 0 && v < 1_000_000) return { contact, amount: v };
+    }
+  }
+  return null;
+}
 
 const SUGGESTIONS = [
   { icon: "✦", label: "What can AI do?" },
@@ -65,8 +119,106 @@ async function getOrCreateConversation(): Promise<number> {
   return data.id;
 }
 
-function ChatBubble({ message }: { message: Message }) {
+function PaymentCard({
+  data,
+  onConfirm,
+  onCancel,
+}: {
+  data: PaymentCardData;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const confirmed = data.status === "confirmed";
+  const cancelled = data.status === "cancelled";
+  const pending = data.status === "pending";
+
+  return (
+    <View style={styles.payCard}>
+      <Text style={styles.payIntro}>
+        {confirmed
+          ? "Your transfer is on its way."
+          : cancelled
+          ? "No problem — I've cancelled this transfer."
+          : "Of course! Here's a quick review before we proceed:"}
+      </Text>
+
+      <View style={styles.payRecipientRow}>
+        <View style={[styles.payAvatar, { backgroundColor: data.recipientColor + "33", borderColor: data.recipientColor + "55" }]}>
+          <Text style={[styles.payAvatarText, { color: data.recipientColor }]}>{data.recipientInitials}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.payRecipientLabel}>To</Text>
+          <Text style={styles.payRecipientName}>{data.recipientName}</Text>
+        </View>
+      </View>
+
+      <View style={styles.payDivider} />
+
+      <View style={styles.payDetailRow}>
+        <Text style={styles.payDetailLabel}>Amount</Text>
+        <Text style={styles.payDetailAmount}>
+          €{data.amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+        </Text>
+      </View>
+      <View style={styles.payDetailRow}>
+        <Text style={styles.payDetailLabel}>Transfer to</Text>
+        <Text style={styles.payDetailValue}>{data.phone}</Text>
+      </View>
+      <View style={styles.payDetailRow}>
+        <Text style={styles.payDetailLabel}>Fee</Text>
+        <Text style={[styles.payDetailValue, { color: "#10b981" }]}>Free</Text>
+      </View>
+
+      {pending && (
+        <>
+          <Text style={styles.payHelper}>
+            Ready to go? Just tap <Text style={{ fontFamily: "Onest_600SemiBold", color: "#fff" }}>Confirm</Text> to complete your transfer.
+          </Text>
+          <View style={styles.payActions}>
+            <TouchableOpacity style={styles.payCancelBtn} onPress={onCancel} activeOpacity={0.8}>
+              <Text style={styles.payCancelText}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.payConfirmBtn} onPress={onConfirm} activeOpacity={0.85}>
+              <Feather name="check" size={16} color="#fff" />
+              <Text style={styles.payConfirmText}>Confirm</Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      )}
+
+      {confirmed && (
+        <View style={styles.payStatusBadge}>
+          <View style={[styles.payStatusIcon, { backgroundColor: "rgba(16,185,129,0.2)" }]}>
+            <Feather name="check" size={14} color="#10b981" />
+          </View>
+          <Text style={[styles.payStatusText, { color: "#10b981" }]}>Sent successfully</Text>
+        </View>
+      )}
+
+      {cancelled && (
+        <View style={styles.payStatusBadge}>
+          <View style={[styles.payStatusIcon, { backgroundColor: "rgba(255,255,255,0.08)" }]}>
+            <Feather name="x" size={14} color="rgba(255,255,255,0.5)" />
+          </View>
+          <Text style={[styles.payStatusText, { color: "rgba(255,255,255,0.5)" }]}>Cancelled</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function ChatBubble({
+  message,
+  onConfirmPayment,
+  onCancelPayment,
+}: {
+  message: Message;
+  onConfirmPayment: (id: string) => void;
+  onCancelPayment: (id: string) => void;
+}) {
   const isUser = message.role === "user";
+  const hasPayCard = !!message.paymentCard;
+
   return (
     <View style={[styles.bubbleWrapper, isUser ? styles.bubbleRight : styles.bubbleLeft]}>
       {!isUser && (
@@ -74,18 +226,27 @@ function ChatBubble({ message }: { message: Message }) {
           <Text style={styles.botAvatarText}>✦</Text>
         </View>
       )}
-      <View style={[styles.bubble, isUser ? styles.userBubble : styles.botBubble]}>
+      <View
+        style={[
+          styles.bubble,
+          isUser ? styles.userBubble : styles.botBubble,
+          hasPayCard && styles.bubblePayWrap,
+        ]}
+      >
         {message.imageUri && (
-          <Image
-            source={{ uri: message.imageUri }}
-            style={styles.bubbleImage}
-            resizeMode="cover"
-          />
+          <Image source={{ uri: message.imageUri }} style={styles.bubbleImage} resizeMode="cover" />
         )}
-        {!!message.content && (
+        {!!message.content && !hasPayCard && (
           <Text style={[styles.bubbleText, isUser ? styles.userBubbleText : styles.botBubbleText]}>
             {message.content}
           </Text>
+        )}
+        {hasPayCard && (
+          <PaymentCard
+            data={message.paymentCard!}
+            onConfirm={() => onConfirmPayment(message.id)}
+            onCancel={() => onCancelPayment(message.id)}
+          />
         )}
       </View>
     </View>
@@ -142,6 +303,27 @@ export default function ChatScreen() {
       content: messageContent,
       imageUri: imgUri || undefined,
     };
+
+    const intent = !imgUri ? parsePaymentIntent(messageContent) : null;
+    if (intent) {
+      const cardMsg: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: "",
+        paymentCard: {
+          recipientName: intent.contact.name,
+          recipientInitials: intent.contact.initials,
+          recipientColor: intent.contact.color,
+          amount: intent.amount,
+          phone: intent.contact.phone,
+          status: "pending",
+        },
+      };
+      setMessages((prev) => [cardMsg, userMsg, ...prev]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      return;
+    }
+
     setMessages((prev) => [userMsg, ...prev]);
     setIsLoading(true);
     setStreamingContent("");
@@ -339,7 +521,81 @@ export default function ChatScreen() {
     c.name.toLowerCase().includes(contactQuery.toLowerCase())
   );
 
-  const renderItem = useCallback(({ item }: { item: Message }) => <ChatBubble message={item} />, []);
+  const { addTransaction } = useBankData();
+  const messagesRef = useRef<Message[]>([]);
+  const processedPaymentsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  const handleConfirmPayment = useCallback((messageId: string) => {
+    // Idempotency guard: bail if this card has already been resolved.
+    if (processedPaymentsRef.current.has(messageId)) return;
+    const target = messagesRef.current.find((m) => m.id === messageId);
+    if (!target?.paymentCard || target.paymentCard.status !== "pending") return;
+    processedPaymentsRef.current.add(messageId);
+
+    const card = target.paymentCard;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    // Side effect runs exactly once, BEFORE the state updater (no side effects in reducers).
+    addTransaction({
+      type: "debit",
+      title: card.recipientName,
+      description: "AI Assistant transfer",
+      amount: -card.amount,
+      category: "Transfer",
+      icon: "send",
+    });
+
+    setMessages((prev) => {
+      const updated = prev.map((m) =>
+        m.id === messageId && m.paymentCard
+          ? { ...m, paymentCard: { ...m.paymentCard, status: "confirmed" as const } }
+          : m
+      );
+      const followUp: Message = {
+        id: Date.now().toString() + "-ok",
+        role: "assistant",
+        content: `All done! €${card.amount.toFixed(2)} sent to ${card.recipientName}. Anything else I can help with?`,
+      };
+      return [followUp, ...updated];
+    });
+  }, [addTransaction]);
+
+  const handleCancelPayment = useCallback((messageId: string) => {
+    if (processedPaymentsRef.current.has(messageId)) return;
+    const target = messagesRef.current.find((m) => m.id === messageId);
+    if (!target?.paymentCard || target.paymentCard.status !== "pending") return;
+    processedPaymentsRef.current.add(messageId);
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setMessages((prev) => {
+      const updated = prev.map((m) =>
+        m.id === messageId && m.paymentCard
+          ? { ...m, paymentCard: { ...m.paymentCard, status: "cancelled" as const } }
+          : m
+      );
+      const followUp: Message = {
+        id: Date.now().toString() + "-cx",
+        role: "assistant",
+        content: "No problem. Let me know if you'd like to try a different amount or recipient.",
+      };
+      return [followUp, ...updated];
+    });
+  }, []);
+
+  const renderItem = useCallback(
+    ({ item }: { item: Message }) => (
+      <ChatBubble
+        message={item}
+        onConfirmPayment={handleConfirmPayment}
+        onCancelPayment={handleCancelPayment}
+      />
+    ),
+    [handleConfirmPayment, handleCancelPayment]
+  );
   const keyExtractor = useCallback((item: Message) => item.id, []);
   const isEmpty = messages.length === 0 && !isLoading;
 
@@ -357,7 +613,7 @@ export default function ChatScreen() {
           <Text style={styles.headerTitle}>AI Assistant</Text>
           <View style={styles.betaBadge}><Text style={styles.betaText}>beta</Text></View>
         </View>
-        <TouchableOpacity style={styles.iconBtn} onPress={() => { setMessages([]); setAttachedImage(null); activeConversationId = null; }}>
+        <TouchableOpacity style={styles.iconBtn} onPress={() => { setMessages([]); setAttachedImage(null); activeConversationId = null; processedPaymentsRef.current.clear(); }}>
           <Feather name="refresh-ccw" size={18} color="rgba(255,255,255,0.6)" />
         </TouchableOpacity>
       </View>
@@ -464,14 +720,14 @@ export default function ChatScreen() {
 
           {/* Single inline input pill */}
           <View style={styles.inputPill}>
-            <TouchableOpacity style={styles.iconBtn} onPress={pickFromGallery} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
+            <TouchableOpacity style={styles.pillBtn} onPress={pickFromGallery} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
               <Feather name="image" size={19} color="rgba(255,255,255,0.55)" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.iconBtn} onPress={takePhoto} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
+            <TouchableOpacity style={styles.pillBtn} onPress={takePhoto} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
               <Feather name="camera" size={19} color="rgba(255,255,255,0.55)" />
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.iconBtn}
+              style={styles.pillBtn}
               hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
               onPress={() => {
                 const newText = input.endsWith(" ") || input === "" ? input + "@" : input + " @";
@@ -705,7 +961,7 @@ const styles = StyleSheet.create({
     gap: 2,
     minHeight: 46,
   },
-  iconBtn: {
+  pillBtn: {
     width: 30,
     height: 30,
     justifyContent: "center",
@@ -758,5 +1014,143 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: "Onest_400Regular",
     paddingBottom: 2,
+  },
+
+  /* Payment confirmation card */
+  bubblePayWrap: {
+    maxWidth: "85%",
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+  },
+  payCard: {
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: 18,
+    padding: 16,
+    minWidth: 280,
+  },
+  payIntro: {
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: "Onest_400Regular",
+    marginBottom: 14,
+  },
+  payRecipientRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 12,
+  },
+  payAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+  },
+  payAvatarText: { fontSize: 14, fontFamily: "Onest_700Bold" },
+  payRecipientLabel: {
+    color: "rgba(255,255,255,0.45)",
+    fontSize: 11,
+    fontFamily: "Onest_500Medium",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  payRecipientName: {
+    color: "#fff",
+    fontSize: 16,
+    fontFamily: "Onest_600SemiBold",
+    marginTop: 2,
+  },
+  payDivider: {
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    marginBottom: 10,
+  },
+  payDetailRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 6,
+  },
+  payDetailLabel: {
+    color: "rgba(255,255,255,0.5)",
+    fontSize: 13,
+    fontFamily: "Onest_400Regular",
+  },
+  payDetailValue: {
+    color: "#fff",
+    fontSize: 14,
+    fontFamily: "Onest_500Medium",
+  },
+  payDetailAmount: {
+    color: "#fff",
+    fontSize: 18,
+    fontFamily: "Onest_700Bold",
+  },
+  payHelper: {
+    color: "rgba(255,255,255,0.6)",
+    fontSize: 13,
+    lineHeight: 19,
+    fontFamily: "Onest_400Regular",
+    marginTop: 14,
+  },
+  payActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 14,
+  },
+  payCancelBtn: {
+    flex: 1,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+  },
+  payCancelText: {
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 14,
+    fontFamily: "Onest_600SemiBold",
+  },
+  payConfirmBtn: {
+    flex: 1.4,
+    backgroundColor: "#4f46e5",
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 6,
+  },
+  payConfirmText: {
+    color: "#fff",
+    fontSize: 14,
+    fontFamily: "Onest_600SemiBold",
+  },
+  payStatusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.08)",
+  },
+  payStatusIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  payStatusText: {
+    fontSize: 13,
+    fontFamily: "Onest_600SemiBold",
   },
 });

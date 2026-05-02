@@ -1,0 +1,392 @@
+Build a modern AI-powered mobile banking application designed specifically for visually impaired and accessibility-first users. The app should focus on conversational banking, voice-first interactions, AI-assisted payments, and ultra-secure transactions.
+
+# App Name Ideas
+
+* SnapPay AI
+* VoiceBank
+* PayLens
+* ConversaPay
+* EchoBank
+
+# Core Vision
+
+A banking experience where users can:
+
+* Pay with a screenshot
+* Pay with text
+* Pay with conversation
+* Navigate the app entirely through voice, haptics, and accessibility support
+
+The application must feel minimal, secure, intelligent, and inclusive.
+
+---
+
+# Target Platform
+
+* Mobile-first application
+* React Native or Expo preferred
+* Backend with Node.js + Express
+* Database: PostgreSQL or Firebase
+* AI integrations via OpenAI APIs
+* OCR and image recognition support
+* Speech-to-text and text-to-speech support
+* Accessibility-first UI/UX
+
+---
+
+# Main Features
+
+## 1. Conversational AI Banking Assistant
+
+Create an AI assistant integrated throughout the app.
+
+Capabilities:
+
+* Users can speak naturally:
+
+  * “Send 20 euros to Ahmed”
+  * “Pay my electricity bill”
+  * “Transfer rent to my landlord”
+* AI confirms recipient and amount before processing
+* AI asks follow-up questions if information is incomplete
+* AI can explain balances, transactions, and spending
+* AI supports both text chat and voice interaction
+* AI responses should be simple and accessible
+
+Include:
+
+* Voice input
+* Voice output
+* Natural language understanding
+* Large microphone interaction button
+* Accessibility-friendly conversation UI
+
+---
+
+# Payment Methods
+
+## 2. Pay with a Snap
+
+Users can upload or capture screenshots/images.
+
+AI should:
+
+* Scan screenshots using OCR
+* Detect:
+
+  * IBAN/account number
+  * QR codes
+  * Payment links
+  * Names
+  * Amounts
+* Extract payment details automatically
+* Ask for confirmation before payment
+
+Example:
+User uploads screenshot of bank details from WhatsApp.
+AI says:
+“I found a payment request for €45 to Ahmed Ali. Would you like to continue?”
+
+Include:
+
+* OCR engine
+* QR scanner
+* Smart validation
+* Fraud detection warnings
+
+---
+
+## 3. Pay with Text
+
+Users type naturally:
+
+* “Send 15 euros to Sarah”
+* “Transfer 200 for rent”
+
+AI should:
+
+* Parse intent
+* Identify recipient
+* Detect amount and currency
+* Ask for confirmation
+* Execute payment flow
+
+---
+
+## 4. Pay with Conversation
+
+Voice-first banking flow.
+
+User says:
+“Send 50 euros to Omar.”
+
+AI responds:
+“I found Omar Khan in your contacts. Should I proceed?”
+
+User:
+“Yes.”
+
+AI:
+“Please confirm with Face ID.”
+
+Then complete payment.
+
+Include:
+
+* Voice biometrics support
+* Conversational confirmations
+* Error handling
+* Human-like AI assistant
+
+---
+
+# Accessibility Features (VERY IMPORTANT)
+
+This app is designed primarily for visually impaired users.
+
+Implement:
+
+* Full screen-reader compatibility
+* Voice navigation
+* Large typography mode
+* High contrast mode
+* Haptic feedback
+* Audio confirmations
+* Minimal cluttered UI
+* Gesture navigation
+* AI voice guidance throughout the app
+
+Support:
+
+* iOS VoiceOver
+* Android TalkBack
+
+---
+
+# Security Features
+
+## 01. One Account, One Device
+
+Implement secure device binding.
+
+Requirements:
+
+* One banking account linked to one verified mobile device
+* New device login requires verification
+* Device fingerprinting
+* Prevent simultaneous multi-device sessions
+* Secure encrypted device token storage
+
+UI section:
+“Trusted Device Management”
+
+---
+
+## 02. Multi-Factor Authentication
+
+Implement advanced MFA system.
+
+Include:
+
+* Facial verification
+* Passcode authentication
+* Biometric login
+* OTP verification
+* Session timeout protection
+
+Flow:
+
+1. User initiates transaction
+2. AI confirms request
+3. Face verification triggered
+4. Passcode required
+5. Payment processed
+
+Add fraud prevention logic.
+
+---
+
+## 03. Real-Time Monitoring
+
+Build intelligent transaction monitoring system.
+
+Requirements:
+
+* Detect abnormal transactions
+* Trigger alerts on:
+
+  * Large payments
+  * New recipients
+  * Suspicious behavior
+  * Rapid transaction attempts
+* AI-powered fraud detection engine
+* Live activity monitoring dashboard
+
+Add:
+
+* Push notifications
+* Email alerts
+* Security logs
+* Transaction risk scoring
+
+---
+
+# Dashboard Features
+
+## Home Screen
+
+* Current balance
+* Voice assistant shortcut
+* Recent transactions
+* Quick pay options
+* Accessibility quick settings
+
+## AI Assistant Screen
+
+* Chat interface
+* Voice interaction
+* Suggested actions
+
+## Payments Screen
+
+* Snap payment
+* Text payment
+* Voice payment
+
+## Security Center
+
+* Device management
+* Login history
+* MFA settings
+* Fraud alerts
+
+---
+
+# Design Requirements
+
+Style:
+
+* Modern fintech design
+* Minimalist UI
+* Accessibility-first
+* Smooth animations
+* Soft gradients
+* Large touch targets
+* Clean typography
+
+Use:
+
+* Dark mode and light mode
+* Glassmorphism elements carefully
+* Rounded cards
+* Floating AI action button
+
+---
+
+# AI Features
+
+Integrate:
+
+* OpenAI conversational AI
+* OCR extraction
+* Intent recognition
+* Smart payment prediction
+* Fraud risk analysis
+
+AI should:
+
+* Understand natural language
+* Support multiple languages
+* Learn frequently used contacts
+* Detect suspicious conversations
+
+---
+
+# Technical Requirements
+
+Frontend:
+
+* React Native / Expo
+* TypeScript
+* Accessibility APIs
+
+Backend:
+
+* Node.js + Express
+* JWT authentication
+* Secure API architecture
+
+Database:
+
+* PostgreSQL or Firebase
+
+Security:
+
+* End-to-end encryption
+* AES encryption
+* Secure key storage
+* GDPR-compliant data handling
+
+AI Integrations:
+
+* OpenAI API
+* OCR APIs
+* Speech-to-text
+* Text-to-speech
+
+---
+
+# Additional Smart Features
+
+Optional:
+
+* Spending insights through AI
+* Voice transaction history
+* AI budgeting assistant
+* Emergency account freeze via voice
+* Smart reminders
+* QR payment support
+
+---
+
+# Generate These Screens
+
+* Onboarding
+* Voice assistant onboarding
+* Login + MFA
+* Home dashboard
+* AI conversation screen
+* Snap payment flow
+* Security center
+* Transaction confirmation
+* Accessibility settings
+
+---
+
+# Important Development Notes
+
+* Prioritize accessibility over visual complexity
+* Ensure all actions can be completed through voice
+* Build modular AI architecture
+* Use secure coding practices
+* Optimize for low-vision users
+* Keep latency extremely low for AI interactions
+* Add mock banking APIs for demo purposes
+
+---
+
+# Deliverables
+
+Generate:
+
+* Full frontend mobile application
+* Backend APIs
+* AI conversation engine
+* OCR integration
+* Authentication system
+* Secure transaction simulation
+* Clean modern UI
+* Production-ready folder structure
+* README with setup instructions
+* Environment configuration example
+* Demo banking data

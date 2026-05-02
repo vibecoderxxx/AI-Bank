@@ -152,6 +152,7 @@ export default function TransferScreen() {
                 ]}>
                   <Image source={b.photo} style={styles.beneficiaryPhoto} />
                 </View>
+                <Text style={styles.beneficiaryName} numberOfLines={1}>{b.name.split(" ")[0]}</Text>
               </TouchableOpacity>
             );
           })}
@@ -159,6 +160,7 @@ export default function TransferScreen() {
             <View style={styles.beneficiaryPlus}>
               <Feather name="plus" size={20} color="rgba(255,255,255,0.8)" />
             </View>
+            <Text style={styles.beneficiaryName} numberOfLines={1}>Add</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -246,7 +248,8 @@ const styles = StyleSheet.create({
   beneficiariesSection: { paddingHorizontal: 20, marginTop: 12, marginBottom: 24 },
   sectionLabel: { color: "#fff", fontSize: 15, fontFamily: "Raleway_600SemiBold", marginBottom: 14 },
   beneficiariesRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  beneficiaryCol: { padding: 2 },
+  beneficiaryCol: { padding: 2, alignItems: "center", gap: 6, width: 72 },
+  beneficiaryName: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontFamily: "Raleway_500Medium", textAlign: "center" },
   beneficiaryAvatar: {
     width: 60,
     height: 60,

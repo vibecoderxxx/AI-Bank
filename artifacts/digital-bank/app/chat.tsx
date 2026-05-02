@@ -602,7 +602,7 @@ export default function ChatScreen() {
   const canSend = (input.trim().length > 0 || !!attachedImage) && !isLoading;
 
   return (
-    <LinearGradient colors={["#050d2e", "#0d0628", "#1a0535"]} locations={[0, 0.5, 1]} style={styles.container}>
+    <LinearGradient colors={["#3b1361", "#1a0a2e", "#0a0612"]} locations={[0, 0.45, 1]} style={styles.container}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: topPadding + 8 }]}>
         <TouchableOpacity style={styles.iconBtn} onPress={() => router.back()}>
@@ -864,7 +864,7 @@ const styles = StyleSheet.create({
   },
   botAvatarText: { fontSize: 12, color: "#a78bfa" },
   bubble: { maxWidth: "75%", borderRadius: 18, overflow: "hidden" },
-  userBubble: { backgroundColor: "#4f46e5", borderBottomRightRadius: 4 },
+  userBubble: { backgroundColor: "#a855f7", borderBottomRightRadius: 4 },
   botBubble: {
     backgroundColor: "rgba(255,255,255,0.08)",
     borderWidth: 1,
@@ -993,7 +993,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#4f46e5",
+    backgroundColor: "#a855f7",
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 4,
@@ -1120,7 +1120,7 @@ const styles = StyleSheet.create({
   },
   payConfirmBtn: {
     flex: 1.4,
-    backgroundColor: "#4f46e5",
+    backgroundColor: "#a855f7",
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: "center",

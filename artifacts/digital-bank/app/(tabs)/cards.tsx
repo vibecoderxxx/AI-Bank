@@ -234,8 +234,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     overflow: "hidden",
     backgroundColor: "#100620",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1.5,
+    borderColor: "rgba(255,255,255,0.35)",
   },
   cornerGlowTL: {
     position: "absolute",

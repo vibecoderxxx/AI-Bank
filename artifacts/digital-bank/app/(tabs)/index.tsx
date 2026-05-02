@@ -75,6 +75,7 @@ export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data, balanceVisible, toggleBalanceVisibility } = useBankData();
+  const isScrollingRef = useRef(false);
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
@@ -114,6 +115,11 @@ export default function HomeScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={{ paddingBottom: bottomPadding + 90 }}
       showsVerticalScrollIndicator={false}
+      bounces={false}
+      overScrollMode="never"
+      onScrollBeginDrag={() => { isScrollingRef.current = true; }}
+      onScrollEndDrag={() => { setTimeout(() => { isScrollingRef.current = false; }, 150); }}
+      onMomentumScrollEnd={() => { isScrollingRef.current = false; }}
     >
       {/* Header */}
       <LinearGradient
@@ -128,7 +134,11 @@ export default function HomeScreen() {
             <Feather name="user" size={18} color="#fff" />
           </TouchableOpacity>
           {/* Ask AI — animated gradient border */}
-          <TouchableOpacity onPress={() => router.push("/chat")} activeOpacity={0.82}>
+          <TouchableOpacity
+            onPress={() => { if (!isScrollingRef.current) router.push("/chat"); }}
+            activeOpacity={0.82}
+            delayPressIn={80}
+          >
             <View style={styles.aiGradientOuter}>
               <View style={styles.aiGradientCenter}>
                 <Animated.View style={[styles.aiGradientRotator, { transform: [{ rotate: rotateDeg }] }]}>

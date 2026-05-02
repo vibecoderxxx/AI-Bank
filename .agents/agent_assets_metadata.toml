@@ -6,3 +6,27 @@ id = "apF0nLzoclTItpYRAH2xO"
 uri = "file://artifacts/digital-bank/assets/images/icon.png"
 type = "image"
 title = "digital bank app icon"
+
+[[generated]]
+id = "w7EcFUEZBlTAavGNu3dUo"
+uri = "file://artifacts/digital-bank/assets/beneficiaries/marco.png"
+type = "image"
+title = "marco portrait"
+
+[[generated]]
+id = "BHB6ilpnLjWdRfhIEF0Ow"
+uri = "file://artifacts/digital-bank/assets/beneficiaries/emma.png"
+type = "image"
+title = "emma portrait"
+
+[[generated]]
+id = "ZcB8_6-XyUSvVj_idBR_3"
+uri = "file://artifacts/digital-bank/assets/beneficiaries/sofia.png"
+type = "image"
+title = "sofia portrait"
+
+[[generated]]
+id = "wDowT0aF9sz-pNz4mFISP"
+uri = "file://artifacts/digital-bank/assets/beneficiaries/james.png"
+type = "image"
+title = "james portrait"

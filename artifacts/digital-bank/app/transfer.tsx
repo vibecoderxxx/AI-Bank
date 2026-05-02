@@ -4,6 +4,8 @@ import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Image,
+  type ImageSourcePropType,
   Platform,
   StyleSheet,
   Text,
@@ -17,15 +19,14 @@ import { useBankData } from "@/context/BankContext";
 interface Beneficiary {
   id: string;
   name: string;
-  initials: string;
-  color: string;
+  photo: ImageSourcePropType;
 }
 
 const RECENT_BENEFICIARIES: Beneficiary[] = [
-  { id: "1", name: "Marco Ricci",   initials: "MR", color: "#84cc16" },
-  { id: "2", name: "Emma Larsson",  initials: "EL", color: "#f5d4c1" },
-  { id: "3", name: "Sofia Andersen",initials: "SA", color: "#22c55e" },
-  { id: "4", name: "James Müller",  initials: "JM", color: "#ef4444" },
+  { id: "1", name: "Marco Ricci",    photo: require("@/assets/beneficiaries/marco.png") },
+  { id: "2", name: "Emma Larsson",   photo: require("@/assets/beneficiaries/emma.png") },
+  { id: "3", name: "Sofia Andersen", photo: require("@/assets/beneficiaries/sofia.png") },
+  { id: "4", name: "James Müller",   photo: require("@/assets/beneficiaries/james.png") },
 ];
 
 const KEYPAD: Array<{ label: string; value: string; type: "digit" | "del" | "blank" }> = [
@@ -38,7 +39,7 @@ const KEYPAD: Array<{ label: string; value: string; type: "digit" | "del" | "bla
   { label: "7", value: "7", type: "digit" },
   { label: "8", value: "8", type: "digit" },
   { label: "9", value: "9", type: "digit" },
-  { label: ".", value: ".", type: "digit" },
+  { label: "",  value: "",  type: "blank" },
   { label: "0", value: "0", type: "digit" },
   { label: "⌫", value: "del", type: "del" },
 ];
@@ -54,6 +55,7 @@ export default function TransferScreen() {
   const bottomPadding = Platform.OS === "web" ? 24 : insets.bottom + 8;
 
   const handleKey = (key: { value: string; type: string }) => {
+    if (key.type === "blank") return;
     Haptics.selectionAsync();
     if (key.type === "del") {
       setAmount((prev) => {
@@ -63,14 +65,7 @@ export default function TransferScreen() {
       return;
     }
     setAmount((prev) => {
-      // Don't allow more than one decimal point
-      if (key.value === "." && prev.includes(".")) return prev;
-      // Limit decimals to 2 places
-      const decIdx = prev.indexOf(".");
-      if (decIdx >= 0 && prev.length - decIdx > 2 && key.value !== ".") return prev;
-      // Replace leading zero if user types a digit
-      if (prev === "0" && key.value !== ".") return key.value;
-      // Cap length
+      if (prev === "0") return key.value;
       if (prev.length >= 9) return prev;
       return prev + key.value;
     });
@@ -153,10 +148,9 @@ export default function TransferScreen() {
               >
                 <View style={[
                   styles.beneficiaryAvatar,
-                  { backgroundColor: b.color },
                   isSelected && styles.beneficiaryAvatarSelected,
                 ]}>
-                  <Text style={styles.beneficiaryInitial}>{b.initials[0]}</Text>
+                  <Image source={b.photo} style={styles.beneficiaryPhoto} />
                 </View>
               </TouchableOpacity>
             );
@@ -181,18 +175,23 @@ export default function TransferScreen() {
       {/* Keypad */}
       <View style={styles.keypad}>
         {KEYPAD.map((key, idx) => (
-          <TouchableOpacity
-            key={`${key.label}-${idx}`}
-            style={styles.keyBtn}
-            onPress={() => handleKey(key)}
-            activeOpacity={0.6}
-          >
-            {key.type === "del" ? (
-              <Feather name="delete" size={22} color="rgba(255,255,255,0.8)" />
+          <View key={`${key.label}-${idx}`} style={styles.keyCell}>
+            {key.type === "blank" ? (
+              <View style={styles.keyBtnBlank} />
             ) : (
-              <Text style={styles.keyText}>{key.label}</Text>
+              <TouchableOpacity
+                style={styles.keyBtn}
+                onPress={() => handleKey(key)}
+                activeOpacity={0.65}
+              >
+                {key.type === "del" ? (
+                  <Feather name="delete" size={22} color="rgba(255,255,255,0.85)" />
+                ) : (
+                  <Text style={styles.keyText}>{key.label}</Text>
+                )}
+              </TouchableOpacity>
             )}
-          </TouchableOpacity>
+          </View>
         ))}
       </View>
 
@@ -249,26 +248,27 @@ const styles = StyleSheet.create({
   beneficiariesRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   beneficiaryCol: { padding: 2 },
   beneficiaryAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
     borderColor: "transparent",
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.04)",
   },
   beneficiaryAvatarSelected: {
     borderColor: "#a855f7",
   },
-  beneficiaryInitial: { color: "#fff", fontSize: 22, fontFamily: "Raleway_700Bold" },
+  beneficiaryPhoto: { width: "100%", height: "100%" },
   beneficiaryPlus: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: "rgba(255,255,255,0.06)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderStyle: "dashed",
+    borderColor: "rgba(255,255,255,0.14)",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -299,16 +299,23 @@ const styles = StyleSheet.create({
   keypad: {
     flexDirection: "row",
     flexWrap: "wrap",
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     flex: 1,
   },
-  keyBtn: {
+  keyCell: {
     width: "33.33%",
-    aspectRatio: 1.7,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+  },
+  keyBtn: {
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "rgba(255,255,255,0.05)",
     justifyContent: "center",
     alignItems: "center",
   },
-  keyText: { color: "#fff", fontSize: 28, fontFamily: "Raleway_500Medium" },
+  keyBtnBlank: { height: 64 },
+  keyText: { color: "#fff", fontSize: 26, fontFamily: "Raleway_500Medium" },
 
   /* Footer */
   footer: { paddingHorizontal: 16, paddingTop: 6 },

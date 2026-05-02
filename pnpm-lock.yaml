@@ -224,6 +224,9 @@ importers:
       '@expo-google-fonts/onest':
         specifier: ^0.4.1
         version: 0.4.1
+      '@expo-google-fonts/raleway':
+        specifier: ^0.4.2
+        version: 0.4.2
       expo-av:
         specifier: ^16.0.8
         version: 16.0.8(expo@54.0.33)(react-native-web@0.21.2(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-native@0.81.5(@babel/core@7.29.0)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
@@ -1152,6 +1155,9 @@ packages:
 
   '@expo-google-fonts/onest@0.4.1':
     resolution: {integrity: sha512-g+onvw0be9D/W/5WPYaEP+PT/MUma+Gb6O1n/T0FvRBMRx5fMHDMwjwzd3vY95G5zEAxPv1e53XIpxHiKd5DoA==}
+
+  '@expo-google-fonts/raleway@0.4.2':
+    resolution: {integrity: sha512-EFHYXFx9/M+6kGt/T2/y2Aqo30SosZUp4d8Dd7aLumhacrwlcRL6GYMqwIYQpLbR0xh5Vn4/APH5N72tEkoKRA==}
 
   '@expo/cli@54.0.23':
     resolution: {integrity: sha512-km0h72SFfQCmVycH/JtPFTVy69w6Lx1cHNDmfLfQqgKFYeeHTjx7LVDP4POHCtNxFP2UeRazrygJhlh4zz498g==}
@@ -6340,6 +6346,8 @@ snapshots:
   '@expo-google-fonts/inter@0.4.2': {}
 
   '@expo-google-fonts/onest@0.4.1': {}
+
+  '@expo-google-fonts/raleway@0.4.2': {}
 
   '@expo/cli@54.0.23(expo-router@6.0.23)(expo@54.0.33)(react-native@0.81.5(@babel/core@7.29.0)(@types/react@19.1.17)(react@19.1.0))(typescript@5.9.3)':
     dependencies:

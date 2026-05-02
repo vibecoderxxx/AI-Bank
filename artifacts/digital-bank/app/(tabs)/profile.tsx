@@ -184,8 +184,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 14,
   },
-  avatarText: { color: "#fff", fontSize: 28, fontFamily: "Onest_700Bold" },
-  headerName: { color: "#fff", fontSize: 20, fontFamily: "Onest_700Bold" },
+  avatarText: { color: "#fff", fontSize: 28, fontFamily: "Raleway_700Bold" },
+  headerName: { color: "#fff", fontSize: 20, fontFamily: "Raleway_700Bold" },
   headerEmail: { color: "rgba(255,255,255,0.7)", fontSize: 13, marginTop: 5 },
   verifiedBadge: {
     flexDirection: "row",
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
-  verifiedText: { color: "#4ade80", fontSize: 12, fontFamily: "Onest_500Medium" },
+  verifiedText: { color: "#4ade80", fontSize: 12, fontFamily: "Raleway_500Medium" },
   statsCard: {
     marginHorizontal: 20,
     marginTop: -24,
@@ -210,11 +210,11 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   statItem: { flex: 1, alignItems: "center" },
-  statValue: { fontSize: 16, fontFamily: "Onest_700Bold" },
+  statValue: { fontSize: 16, fontFamily: "Raleway_700Bold" },
   statLabel: { fontSize: 11, marginTop: 5, textAlign: "center" },
   statDivider: { width: 1, marginHorizontal: 4 },
   sectionPad: { paddingHorizontal: 20, marginTop: 28 },
-  sectionTitle: { fontSize: 18, fontFamily: "Onest_600SemiBold", marginBottom: 14 },
+  sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: 14 },
   savingsCard: {
     borderRadius: 16,
     padding: 16,
@@ -224,9 +224,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   savingsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 },
-  savingsTitle: { fontSize: 15, fontFamily: "Onest_600SemiBold" },
+  savingsTitle: { fontSize: 15, fontFamily: "Raleway_600SemiBold" },
   savingsProgress: { fontSize: 12, marginTop: 4 },
-  savingsPct: { fontSize: 24, fontFamily: "Onest_700Bold" },
+  savingsPct: { fontSize: 24, fontFamily: "Raleway_700Bold" },
   progressTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
   progressBar: { height: 8, borderRadius: 4 },
   menuCard: {
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   menuItemBorder: { borderBottomWidth: 1 },
   menuIcon: { width: 42, height: 42, borderRadius: 11, justifyContent: "center", alignItems: "center" },
   menuInfo: { flex: 1 },
-  menuLabel: { fontSize: 15, fontFamily: "Onest_500Medium" },
+  menuLabel: { fontSize: 15, fontFamily: "Raleway_500Medium" },
   menuDesc: { fontSize: 12, marginTop: 3 },
   logoutBtn: {
     flexDirection: "row",
@@ -251,5 +251,5 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
   },
-  logoutText: { color: "#ef4444", fontSize: 16, fontFamily: "Onest_600SemiBold" },
+  logoutText: { color: "#ef4444", fontSize: 16, fontFamily: "Raleway_600SemiBold" },
 });

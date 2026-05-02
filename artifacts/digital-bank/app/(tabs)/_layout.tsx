@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
 
-const TAB_BAR_BG = "#111111";
+const TAB_BAR_BG = "#0f0a18";
 
 export default function TabLayout() {
   const colors = useColors();

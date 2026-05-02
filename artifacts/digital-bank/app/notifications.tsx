@@ -127,8 +127,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   backBtn: { padding: 4 },
-  title: { fontSize: 18, fontFamily: "Onest_600SemiBold" },
-  markAll: { fontSize: 13, fontFamily: "Onest_500Medium" },
+  title: { fontSize: 18, fontFamily: "Raleway_600SemiBold" },
+  markAll: { fontSize: 13, fontFamily: "Raleway_500Medium" },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -146,8 +146,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   info: { flex: 1 },
-  rowTitle: { fontSize: 15, fontFamily: "Onest_500Medium" },
+  rowTitle: { fontSize: 15, fontFamily: "Raleway_500Medium" },
   rowDesc: { fontSize: 13, marginTop: 3, lineHeight: 18 },
-  rowTime: { fontSize: 11, marginTop: 4, fontFamily: "Onest_400Regular" },
+  rowTime: { fontSize: 11, marginTop: 4, fontFamily: "Raleway_400Regular" },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

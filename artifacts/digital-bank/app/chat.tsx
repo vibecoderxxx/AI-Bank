@@ -172,7 +172,7 @@ function PaymentCard({
       {pending && (
         <>
           <Text style={styles.payHelper}>
-            Ready to go? Just tap <Text style={{ fontFamily: "Onest_600SemiBold", color: "#fff" }}>Confirm</Text> to complete your transfer.
+            Ready to go? Just tap <Text style={{ fontFamily: "Raleway_600SemiBold", color: "#fff" }}>Confirm</Text> to complete your transfer.
           </Text>
           <View style={styles.payActions}>
             <TouchableOpacity style={styles.payCancelBtn} onPress={onCancel} activeOpacity={0.8}>
@@ -797,7 +797,7 @@ const styles = StyleSheet.create({
   },
   headerCenter: { flexDirection: "row", alignItems: "center", gap: 4 },
   headerSparkle: { color: "#a78bfa", fontSize: 16 },
-  headerTitle: { color: "#fff", fontSize: 16, fontFamily: "Onest_600SemiBold" },
+  headerTitle: { color: "#fff", fontSize: 16, fontFamily: "Raleway_600SemiBold" },
   betaBadge: {
     backgroundColor: "rgba(167,139,250,0.2)",
     borderRadius: 6,
@@ -805,7 +805,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     marginLeft: 4,
   },
-  betaText: { color: "#a78bfa", fontSize: 10, fontFamily: "Onest_500Medium" },
+  betaText: { color: "#a78bfa", fontSize: 10, fontFamily: "Raleway_500Medium" },
 
   body: { flex: 1 },
 
@@ -820,7 +820,7 @@ const styles = StyleSheet.create({
   welcomeHeading: {
     color: "#fff",
     fontSize: 28,
-    fontFamily: "Onest_700Bold",
+    fontFamily: "Raleway_700Bold",
     textAlign: "center",
     marginBottom: 32,
     letterSpacing: -0.5,
@@ -846,9 +846,9 @@ const styles = StyleSheet.create({
   },
   suggestionChipPressed: { backgroundColor: "rgba(255,255,255,0.14)" },
   suggestionIcon: { fontSize: 16 },
-  suggestionLabel: { color: "rgba(255,255,255,0.9)", fontSize: 13, fontFamily: "Onest_500Medium", flex: 1 },
+  suggestionLabel: { color: "rgba(255,255,255,0.9)", fontSize: 13, fontFamily: "Raleway_500Medium", flex: 1 },
   learnLink: { marginTop: 28 },
-  learnText: { color: "rgba(255,255,255,0.45)", fontSize: 13, fontFamily: "Onest_400Regular" },
+  learnText: { color: "rgba(255,255,255,0.45)", fontSize: 13, fontFamily: "Raleway_400Regular" },
 
   messagesList: { paddingHorizontal: 16, paddingTop: 16, flexGrow: 1 },
   bubbleWrapper: { flexDirection: "row", marginBottom: 12, alignItems: "flex-end", gap: 8 },
@@ -871,7 +871,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.1)",
     borderBottomLeftRadius: 4,
   },
-  bubbleText: { fontSize: 15, lineHeight: 22, fontFamily: "Onest_400Regular", paddingHorizontal: 16, paddingVertical: 12 },
+  bubbleText: { fontSize: 15, lineHeight: 22, fontFamily: "Raleway_400Regular", paddingHorizontal: 16, paddingVertical: 12 },
   userBubbleText: { color: "#fff" },
   botBubbleText: { color: "rgba(255,255,255,0.9)", paddingHorizontal: 16, paddingVertical: 12 },
   bubbleImage: { width: 200, height: 150, borderRadius: 12 },
@@ -889,7 +889,7 @@ const styles = StyleSheet.create({
   contactPopoverLabel: {
     color: "rgba(255,255,255,0.45)",
     fontSize: 11,
-    fontFamily: "Onest_500Medium",
+    fontFamily: "Raleway_500Medium",
     letterSpacing: 0.4,
     paddingHorizontal: 14,
     marginBottom: 8,
@@ -910,8 +910,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  contactInitials: { fontSize: 14, fontFamily: "Onest_600SemiBold" },
-  contactName: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontFamily: "Onest_500Medium", textAlign: "center" },
+  contactInitials: { fontSize: 14, fontFamily: "Raleway_600SemiBold" },
+  contactName: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontFamily: "Raleway_500Medium", textAlign: "center" },
 
   /* Status row (image preview / recording) */
   statusRow: {
@@ -936,7 +936,7 @@ const styles = StyleSheet.create({
   },
   recordingBadge: { flexDirection: "row", alignItems: "center", gap: 6 },
   recordingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#ff4d6d" },
-  recordingText: { color: "#a78bfa", fontSize: 13, fontFamily: "Onest_500Medium" },
+  recordingText: { color: "#a78bfa", fontSize: 13, fontFamily: "Raleway_500Medium" },
 
   /* Input area wrapper */
   inputArea: {
@@ -970,7 +970,7 @@ const styles = StyleSheet.create({
   atIcon: {
     color: "rgba(255,255,255,0.55)",
     fontSize: 16,
-    fontFamily: "Onest_600SemiBold",
+    fontFamily: "Raleway_600SemiBold",
     lineHeight: 20,
   },
   divider: {
@@ -983,7 +983,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: "#fff",
     fontSize: 15,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Raleway_400Regular",
     maxHeight: 90,
     paddingVertical: 0,
     paddingHorizontal: 2,
@@ -1012,7 +1012,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: "rgba(255,255,255,0.18)",
     fontSize: 11,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Raleway_400Regular",
     paddingBottom: 2,
   },
 
@@ -1035,7 +1035,7 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.85)",
     fontSize: 14,
     lineHeight: 20,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Raleway_400Regular",
     marginBottom: 14,
   },
   payRecipientRow: {
@@ -1052,18 +1052,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
   },
-  payAvatarText: { fontSize: 14, fontFamily: "Onest_700Bold" },
+  payAvatarText: { fontSize: 14, fontFamily: "Raleway_700Bold" },
   payRecipientLabel: {
     color: "rgba(255,255,255,0.45)",
     fontSize: 11,
-    fontFamily: "Onest_500Medium",
+    fontFamily: "Raleway_500Medium",
     letterSpacing: 0.4,
     textTransform: "uppercase",
   },
   payRecipientName: {
     color: "#fff",
     fontSize: 16,
-    fontFamily: "Onest_600SemiBold",
+    fontFamily: "Raleway_600SemiBold",
     marginTop: 2,
   },
   payDivider: {
@@ -1080,23 +1080,23 @@ const styles = StyleSheet.create({
   payDetailLabel: {
     color: "rgba(255,255,255,0.5)",
     fontSize: 13,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Raleway_400Regular",
   },
   payDetailValue: {
     color: "#fff",
     fontSize: 14,
-    fontFamily: "Onest_500Medium",
+    fontFamily: "Raleway_500Medium",
   },
   payDetailAmount: {
     color: "#fff",
     fontSize: 18,
-    fontFamily: "Onest_700Bold",
+    fontFamily: "Raleway_700Bold",
   },
   payHelper: {
     color: "rgba(255,255,255,0.6)",
     fontSize: 13,
     lineHeight: 19,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Raleway_400Regular",
     marginTop: 14,
   },
   payActions: {
@@ -1116,7 +1116,7 @@ const styles = StyleSheet.create({
   payCancelText: {
     color: "rgba(255,255,255,0.85)",
     fontSize: 14,
-    fontFamily: "Onest_600SemiBold",
+    fontFamily: "Raleway_600SemiBold",
   },
   payConfirmBtn: {
     flex: 1.4,
@@ -1131,7 +1131,7 @@ const styles = StyleSheet.create({
   payConfirmText: {
     color: "#fff",
     fontSize: 14,
-    fontFamily: "Onest_600SemiBold",
+    fontFamily: "Raleway_600SemiBold",
   },
   payStatusBadge: {
     flexDirection: "row",
@@ -1151,6 +1151,6 @@ const styles = StyleSheet.create({
   },
   payStatusText: {
     fontSize: 13,
-    fontFamily: "Onest_600SemiBold",
+    fontFamily: "Raleway_600SemiBold",
   },
 });

@@ -602,19 +602,41 @@ export default function ChatScreen() {
   const canSend = (input.trim().length > 0 || !!attachedImage) && !isLoading;
 
   return (
-    <LinearGradient colors={["#3b1361", "#1a0a2e", "#0a0612"]} locations={[0, 0.45, 1]} style={styles.container}>
+    <View style={styles.container}>
+      {/* Layered gradient backdrop */}
+      <LinearGradient
+        colors={["#0a0e2e", "#050917", "#020410"]}
+        locations={[0, 0.6, 1]}
+        style={[StyleSheet.absoluteFillObject, { pointerEvents: "none" }]}
+      />
+      <LinearGradient
+        colors={["rgba(124,58,237,0.65)", "rgba(124,58,237,0)"]}
+        start={{ x: 1, y: 0 }}
+        end={{ x: 0.2, y: 0.7 }}
+        style={[StyleSheet.absoluteFillObject, { pointerEvents: "none" }]}
+      />
+      <LinearGradient
+        colors={["rgba(20,184,166,0.5)", "rgba(20,184,166,0)"]}
+        start={{ x: 0, y: 0.3 }}
+        end={{ x: 0.75, y: 0.85 }}
+        style={[StyleSheet.absoluteFillObject, { pointerEvents: "none" }]}
+      />
+
       {/* Header */}
       <View style={[styles.header, { paddingTop: topPadding + 8 }]}>
         <TouchableOpacity style={styles.iconBtn} onPress={() => router.back()}>
-          <Feather name="x" size={20} color="rgba(255,255,255,0.8)" />
+          <Feather name="chevron-left" size={22} color="rgba(255,255,255,0.85)" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerSparkle}>✦ </Text>
           <Text style={styles.headerTitle}>AI Assistant</Text>
           <View style={styles.betaBadge}><Text style={styles.betaText}>beta</Text></View>
         </View>
-        <TouchableOpacity style={styles.iconBtn} onPress={() => { setMessages([]); setAttachedImage(null); activeConversationId = null; processedPaymentsRef.current.clear(); }}>
-          <Feather name="refresh-ccw" size={18} color="rgba(255,255,255,0.6)" />
+        <TouchableOpacity
+          style={styles.iconBtn}
+          onPress={() => { setMessages([]); setAttachedImage(null); activeConversationId = null; processedPaymentsRef.current.clear(); }}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Feather name="refresh-ccw" size={16} color="rgba(255,255,255,0.4)" />
         </TouchableOpacity>
       </View>
 
@@ -773,7 +795,7 @@ export default function ChatScreen() {
           <Text style={styles.footerText}>Powered by AI · Not financial advice</Text>
         </View>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -864,7 +886,7 @@ const styles = StyleSheet.create({
   },
   botAvatarText: { fontSize: 12, color: "#a78bfa" },
   bubble: { maxWidth: "75%", borderRadius: 18, overflow: "hidden" },
-  userBubble: { backgroundColor: "#a855f7", borderBottomRightRadius: 4 },
+  userBubble: { backgroundColor: "#3b6cf6", borderBottomRightRadius: 4 },
   botBubble: {
     backgroundColor: "rgba(255,255,255,0.08)",
     borderWidth: 1,
@@ -993,7 +1015,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#a855f7",
+    backgroundColor: "#3b6cf6",
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 4,
@@ -1120,7 +1142,7 @@ const styles = StyleSheet.create({
   },
   payConfirmBtn: {
     flex: 1.4,
-    backgroundColor: "#a855f7",
+    backgroundColor: "#3b6cf6",
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: "center",

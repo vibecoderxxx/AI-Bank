@@ -24,8 +24,67 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
+
 import FaceIdModal from "@/components/FaceIdModal";
 import { useBankData } from "@/context/BankContext";
+
+function ChatIllustration() {
+  return (
+    <Svg width={180} height={140} viewBox="0 0 180 140" fill="none">
+      <Defs>
+        <SvgGradient id="bubA" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#a855f7" />
+          <Stop offset="1" stopColor="#ec4899" />
+        </SvgGradient>
+        <SvgGradient id="bubB" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#22d3ee" />
+          <Stop offset="1" stopColor="#a855f7" />
+        </SvgGradient>
+        <SvgGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#fde68a" />
+          <Stop offset="1" stopColor="#f59e0b" />
+        </SvgGradient>
+      </Defs>
+
+      {/* Soft background blob */}
+      <Circle cx={90} cy={70} r={56} fill="rgba(168,85,247,0.10)" />
+
+      {/* Back bubble (cyan→purple, outlined) */}
+      <Path
+        d="M28 40 Q28 24 44 24 H102 Q118 24 118 40 V70 Q118 86 102 86 H66 L52 100 V86 H44 Q28 86 28 70 Z"
+        fill="rgba(34,211,238,0.10)"
+        stroke="url(#bubB)"
+        strokeWidth={2}
+      />
+
+      {/* Front bubble (purple→pink, filled gradient) */}
+      <Path
+        d="M70 56 Q70 44 82 44 H146 Q158 44 158 56 V84 Q158 96 146 96 H110 L96 110 L100 96 H82 Q70 96 70 84 Z"
+        fill="url(#bubA)"
+      />
+
+      {/* Three dots inside front bubble (typing) */}
+      <Circle cx={102} cy={70} r={4} fill="#fff" opacity={0.95} />
+      <Circle cx={114} cy={70} r={4} fill="#fff" opacity={0.75} />
+      <Circle cx={126} cy={70} r={4} fill="#fff" opacity={0.55} />
+
+      {/* Sparkle top-right */}
+      <Path
+        d="M150 22 L153 30 L161 33 L153 36 L150 44 L147 36 L139 33 L147 30 Z"
+        fill="url(#spark)"
+      />
+      {/* Tiny sparkle bottom-left */}
+      <Path
+        d="M30 100 L31.5 104 L35.5 105.5 L31.5 107 L30 111 L28.5 107 L24.5 105.5 L28.5 104 Z"
+        fill="#22d3ee"
+        opacity={0.85}
+      />
+      {/* Pink dot */}
+      <Circle cx={160} cy={92} r={3} fill="#ec4899" />
+    </Svg>
+  );
+}
 
 interface PaymentCardData {
   kind?: "send" | "request";
@@ -772,6 +831,9 @@ export default function ChatScreen() {
       <View style={styles.body}>
         {isEmpty ? (
           <ScrollView contentContainerStyle={styles.welcomeContainer} showsVerticalScrollIndicator={false}>
+            <View style={styles.illoWrap}>
+              <ChatIllustration />
+            </View>
             <Text style={styles.welcomeHeading}>How can I help you?</Text>
             <View style={styles.draftStack}>
               {SUGGESTIONS.map((s, i) => (
@@ -975,12 +1037,17 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 24,
   },
+  illoWrap: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
   welcomeHeading: {
     color: "#fff",
-    fontSize: 32,
+    fontSize: 28,
     fontFamily: "Raleway_700Bold",
     textAlign: "center",
-    marginBottom: 24,
+    marginBottom: 22,
     letterSpacing: -0.5,
   },
   suggestionsGrid: {

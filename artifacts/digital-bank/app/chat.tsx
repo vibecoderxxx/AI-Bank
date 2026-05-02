@@ -603,23 +603,19 @@ export default function ChatScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Layered gradient backdrop */}
+      {/* Purple gradient backdrop — same as Home/Insights */}
       <LinearGradient
-        colors={["#0a0e2e", "#050917", "#020410"]}
-        locations={[0, 0.6, 1]}
+        colors={["#3d1466", "#1a0a35", "#0a0612"]}
+        locations={[0, 0.45, 1]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
         style={[StyleSheet.absoluteFillObject, { pointerEvents: "none" }]}
       />
       <LinearGradient
-        colors={["rgba(124,58,237,0.65)", "rgba(124,58,237,0)"]}
-        start={{ x: 1, y: 0 }}
-        end={{ x: 0.2, y: 0.7 }}
-        style={[StyleSheet.absoluteFillObject, { pointerEvents: "none" }]}
-      />
-      <LinearGradient
-        colors={["rgba(20,184,166,0.5)", "rgba(20,184,166,0)"]}
-        start={{ x: 0, y: 0.3 }}
-        end={{ x: 0.75, y: 0.85 }}
-        style={[StyleSheet.absoluteFillObject, { pointerEvents: "none" }]}
+        colors={["rgba(168,85,247,0.35)", "rgba(168,85,247,0)"]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={[StyleSheet.absoluteFillObject, { height: 320, pointerEvents: "none" }]}
       />
 
       {/* Header */}
@@ -886,7 +882,7 @@ const styles = StyleSheet.create({
   },
   botAvatarText: { fontSize: 12, color: "#a78bfa" },
   bubble: { maxWidth: "75%", borderRadius: 18, overflow: "hidden" },
-  userBubble: { backgroundColor: "#3b6cf6", borderBottomRightRadius: 4 },
+  userBubble: { backgroundColor: "#a855f7", borderBottomRightRadius: 4 },
   botBubble: {
     backgroundColor: "rgba(255,255,255,0.08)",
     borderWidth: 1,
@@ -1015,7 +1011,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#3b6cf6",
+    backgroundColor: "#a855f7",
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 4,
@@ -1142,7 +1138,7 @@ const styles = StyleSheet.create({
   },
   payConfirmBtn: {
     flex: 1.4,
-    backgroundColor: "#3b6cf6",
+    backgroundColor: "#a855f7",
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: "center",

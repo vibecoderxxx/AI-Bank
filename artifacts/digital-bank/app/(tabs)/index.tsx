@@ -2,9 +2,11 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  Animated,
   Dimensions,
+  Easing,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
@@ -35,6 +37,61 @@ const BANNERS = [
     emoji: "✈️",
   },
 ];
+
+function AskAiPill() {
+  const rotate = useRef(new Animated.Value(0)).current;
+  const [size, setSize] = useState({ w: 0, h: 0 });
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(rotate, {
+        toValue: 1,
+        duration: 3500,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [rotate]);
+
+  const spin = rotate.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  const ringSize = Math.max(size.w, size.h) * 1.6 || 260;
+
+  return (
+    <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/chat")} style={styles.askAiWrap}>
+      <View
+        style={styles.askAiBorder}
+        onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      >
+        {size.w > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: (size.w - ringSize) / 2,
+              top: (size.h - ringSize) / 2,
+              width: ringSize,
+              height: ringSize,
+              transform: [{ rotate: spin }],
+            }}
+          >
+            <LinearGradient
+              colors={["#67e8f9", "#a855f7", "#ec4899", "#67e8f9"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ flex: 1 }}
+            />
+          </Animated.View>
+        )}
+        <View style={styles.askAiInner}>
+          <Ionicons name="sparkles" size={14} color="#fff" />
+          <Text style={styles.askAiText}>Ask AI Assistant</Text>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+}
 
 function PromoBanners() {
   const [active, setActive] = useState(0);
@@ -175,19 +232,7 @@ export default function HomeScreen() {
             <Text style={styles.avatarText}>{firstName.slice(0, 2).toUpperCase()}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/chat")} style={styles.askAiWrap}>
-            <LinearGradient
-              colors={["#67e8f9", "#a855f7", "#ec4899"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.askAiBorder}
-            >
-              <View style={styles.askAiInner}>
-                <Ionicons name="sparkles" size={14} color="#fff" />
-                <Text style={styles.askAiText}>Ask AI Assistant</Text>
-              </View>
-            </LinearGradient>
-          </TouchableOpacity>
+          <AskAiPill />
 
           <TouchableOpacity style={styles.iconCircle} onPress={() => router.push("/notifications")}>
             <Feather name="bell" size={16} color="rgba(255,255,255,0.85)" />
@@ -322,6 +367,8 @@ const styles = StyleSheet.create({
   askAiBorder: {
     borderRadius: 22,
     padding: 1.5,
+    overflow: "hidden",
+    backgroundColor: "#1a0a35",
   },
   askAiInner: {
     flexDirection: "row",

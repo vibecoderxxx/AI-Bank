@@ -16,28 +16,48 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBankData } from "@/context/BankContext";
 import { useColors } from "@/hooks/useColors";
 
-const CARD_GRADIENTS = [
-  ["#4f46e5", "#7c3aed"] as [string, string],
-  ["#0ea5e9", "#2563eb"] as [string, string],
-  ["#10b981", "#0d9488"] as [string, string],
-];
+const CARD_ACCENTS = ["#a855f7", "#22d3ee", "#10b981"];
 
 function BankCard({
   card,
-  gradientColors,
+  accentColor,
   balanceVisible,
 }: {
   card: any;
-  gradientColors: [string, string];
+  accentColor: string;
   balanceVisible: boolean;
 }) {
   return (
-    <LinearGradient
-      colors={gradientColors}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.card}
-    >
+    <View style={styles.card}>
+      {/* Glass base — darker for readability */}
+      <LinearGradient
+        colors={["#1f1133", "#0a0612"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      {/* Top-left highlight (subtle) */}
+      <LinearGradient
+        colors={["rgba(255,255,255,0.12)", "rgba(255,255,255,0)"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.cornerGlowTL}
+      />
+      {/* Top-right accent glow */}
+      <LinearGradient
+        colors={[accentColor + "33", "rgba(255,255,255,0)"]}
+        start={{ x: 1, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={styles.cornerGlowTR}
+      />
+      {/* Bottom-right subtle highlight */}
+      <LinearGradient
+        colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.06)"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.cornerGlowBR}
+      />
+
       <View style={styles.cardTop}>
         <View>
           <Text style={styles.cardName}>{card.name}</Text>
@@ -75,7 +95,7 @@ function BankCard({
           <Text style={styles.cardExpiry}>{card.expiry}</Text>
         </View>
       </View>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -113,7 +133,7 @@ export default function CardsScreen() {
         <View key={card.id} style={styles.cardWrapper}>
           <BankCard
             card={card}
-            gradientColors={CARD_GRADIENTS[i % CARD_GRADIENTS.length]}
+            accentColor={CARD_ACCENTS[i % CARD_ACCENTS.length]}
             balanceVisible={balanceVisible}
           />
 
@@ -212,6 +232,34 @@ const styles = StyleSheet.create({
     padding: 24,
     height: 196,
     justifyContent: "space-between",
+    overflow: "hidden",
+    backgroundColor: "#100620",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+  },
+  cornerGlowTL: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: 180,
+    height: 120,
+    borderTopLeftRadius: 22,
+  },
+  cornerGlowTR: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 200,
+    height: 140,
+    borderTopRightRadius: 22,
+  },
+  cornerGlowBR: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 160,
+    height: 100,
+    borderBottomRightRadius: 22,
   },
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   cardName: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontFamily: "Raleway_500Medium" },

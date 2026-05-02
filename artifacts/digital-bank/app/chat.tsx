@@ -773,7 +773,6 @@ export default function ChatScreen() {
         {isEmpty ? (
           <ScrollView contentContainerStyle={styles.welcomeContainer} showsVerticalScrollIndicator={false}>
             <Text style={styles.welcomeHeading}>How can I help you?</Text>
-            <Text style={styles.welcomeSub}>Tap a draft to send — or write your own below.</Text>
             <View style={styles.draftStack}>
               {SUGGESTIONS.map((s, i) => (
                 <Pressable

@@ -72,27 +72,6 @@ export default function InsightsScreen() {
         contentContainerStyle={{ paddingBottom: bottomPadding, paddingTop: topPadding }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <View style={styles.avatar}>
-              <Image source={require("@/assets/avatars/diana.png")} style={styles.avatarImg} />
-            </View>
-            <View>
-              <Text style={styles.welcomeBack}>Welcome Back,</Text>
-              <Text style={styles.welcomeName}>{data.accountName}</Text>
-            </View>
-          </View>
-          <View style={styles.headerRight}>
-            <TouchableOpacity style={styles.iconCircle}>
-              <Feather name="maximize" size={15} color="rgba(255,255,255,0.85)" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.iconCircle}>
-              <Feather name="bell" size={15} color="rgba(255,255,255,0.85)" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
         {/* Card carousel */}
         <ScrollView
           horizontal

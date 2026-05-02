@@ -223,6 +223,67 @@ function PaymentCard({
   );
 }
 
+/**
+ * Lightweight inline markdown renderer for chat bubbles.
+ * Supports **bold**, *italic*, `code`, line breaks, and "- " / "* " bullets.
+ * No external dependency — keeps bundle size small and avoids RN-web quirks.
+ */
+function MarkdownText({
+  text,
+  baseStyle,
+}: {
+  text: string;
+  baseStyle: any;
+}) {
+  const boldStyle = { fontFamily: "Raleway_700Bold", color: "#fff" } as const;
+  const italicStyle = { fontStyle: "italic" as const };
+  const codeStyle = {
+    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+    backgroundColor: "rgba(255,255,255,0.08)",
+    paddingHorizontal: 4,
+    borderRadius: 4,
+    fontSize: 13,
+  };
+
+  const renderInline = (segment: string, keyPrefix: string) => {
+    // Tokenize **bold**, *italic*, `code` in order of precedence.
+    const regex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g;
+    const parts = segment.split(regex).filter((p) => p !== "");
+    return parts.map((part, i) => {
+      const key = `${keyPrefix}-${i}`;
+      if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
+        return <Text key={key} style={boldStyle}>{part.slice(2, -2)}</Text>;
+      }
+      if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
+        return <Text key={key} style={codeStyle}>{part.slice(1, -1)}</Text>;
+      }
+      if (part.startsWith("*") && part.endsWith("*") && part.length >= 2) {
+        return <Text key={key} style={italicStyle}>{part.slice(1, -1)}</Text>;
+      }
+      return <Text key={key}>{part}</Text>;
+    });
+  };
+
+  const lines = text.split("\n");
+  return (
+    <Text style={baseStyle}>
+      {lines.map((rawLine, lineIdx) => {
+        const bulletMatch = rawLine.match(/^(\s*)([-*•])\s+(.*)$/);
+        const isBullet = !!bulletMatch;
+        const lineContent = isBullet ? bulletMatch![3] : rawLine;
+        const prefix = isBullet ? "•  " : "";
+        return (
+          <Text key={lineIdx}>
+            {prefix}
+            {renderInline(lineContent, `l${lineIdx}`)}
+            {lineIdx < lines.length - 1 ? "\n" : ""}
+          </Text>
+        );
+      })}
+    </Text>
+  );
+}
+
 function ChatBubble({
   message,
   onConfirmPayment,
@@ -253,9 +314,16 @@ function ChatBubble({
           <Image source={{ uri: message.imageUri }} style={styles.bubbleImage} resizeMode="cover" />
         )}
         {!!message.content && !hasPayCard && (
-          <Text style={[styles.bubbleText, isUser ? styles.userBubbleText : styles.botBubbleText]}>
-            {message.content}
-          </Text>
+          isUser ? (
+            <Text style={[styles.bubbleText, styles.userBubbleText]}>
+              {message.content}
+            </Text>
+          ) : (
+            <MarkdownText
+              text={message.content}
+              baseStyle={[styles.bubbleText, styles.botBubbleText]}
+            />
+          )
         )}
         {hasPayCard && (
           <PaymentCard
@@ -689,8 +757,11 @@ export default function ChatScreen() {
                 <View style={[styles.bubbleWrapper, styles.bubbleLeft]}>
                   <View style={styles.botAvatar}><Text style={styles.botAvatarText}>✦</Text></View>
                   <View style={[styles.bubble, styles.botBubble]}>
-                    <Text style={styles.botBubbleText}>{streamingContent}</Text>
-                    <ActivityIndicator size="small" color="#a78bfa" style={{ marginTop: 4 }} />
+                    <MarkdownText
+                      text={streamingContent}
+                      baseStyle={[styles.bubbleText, styles.botBubbleText]}
+                    />
+                    <ActivityIndicator size="small" color="#a78bfa" style={{ marginTop: 4, marginLeft: 16, marginBottom: 8 }} />
                   </View>
                 </View>
               ) : isLoading ? (

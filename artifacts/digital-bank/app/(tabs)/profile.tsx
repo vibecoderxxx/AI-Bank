@@ -1,6 +1,5 @@
 import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -19,6 +18,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAuth } from "@/context/AuthContext";
 import { useBankData } from "@/context/BankContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -36,12 +36,26 @@ type MenuEntry = {
   action: MenuAction;
 };
 
+function formatIbanForDisplay(iban: string): string {
+  return iban.replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim();
+}
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 0 || !parts[0]) return "··";
+  const first = parts[0][0] ?? "";
+  const last = parts.length > 1 ? parts[parts.length - 1][0] ?? "" : "";
+  return (first + last).toUpperCase() || first.toUpperCase();
+}
+
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data, updateProfile } = useBankData();
+  const { user, signOut } = useAuth();
   const [infoModal, setInfoModal] = useState<{ title: string; body: string } | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
@@ -49,14 +63,19 @@ export default function ProfileScreen() {
   const [editAddress, setEditAddress] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
 
+  const displayName = data.accountName || user?.name || "";
+  const displayEmail = data.email || user?.email || "";
+  const ibanDisplay = formatIbanForDisplay(user?.iban ?? "");
+  const initials = initialsOf(displayName);
+
   const openEdit = useCallback(() => {
-    setEditName(data.accountName);
-    setEditEmail(data.email);
+    setEditName(displayName);
+    setEditEmail(displayEmail);
     setEditPhone(data.phone);
     setEditAddress(data.address);
     setEditError(null);
     setEditOpen(true);
-  }, [data.accountName, data.email, data.phone, data.address]);
+  }, [displayName, displayEmail, data.phone, data.address]);
 
   const saveEdit = useCallback(() => {
     const name = editName.trim();
@@ -124,14 +143,10 @@ export default function ProfileScreen() {
           action: { kind: "statement" },
         },
         {
-          icon: "file-text",
-          label: "Tax Documents",
-          desc: "Annual tax forms",
-          action: {
-            kind: "alert",
-            title: "Tax Documents",
-            body: "2025 Annual Statement — ready\n2024 Annual Statement — ready\n2023 Annual Statement — ready\n\nDownloads will be e-mailed to your account.",
-          },
+          icon: "credit-card",
+          label: "Account details",
+          desc: "Share your IBAN",
+          action: { kind: "route", path: "/account-details" },
         },
         {
           icon: "percent",
@@ -157,7 +172,7 @@ export default function ProfileScreen() {
           action: {
             kind: "alert",
             title: "About",
-            body: "Digital Bank\nVersion 1.0.0\n\nMade in Europe ♥",
+            body: "Lumen Bank\nVersion 1.0.0\n\nMade in Europe ♥",
           },
         },
       ],
@@ -217,10 +232,15 @@ export default function ProfileScreen() {
   }, [downloadStatement, openEdit]);
 
   const confirmLogout = useCallback(async () => {
-    setLogoutOpen(false);
-    await AsyncStorage.removeItem("authenticated");
-    router.replace("/login" as never);
-  }, []);
+    setSigningOut(true);
+    try {
+      await signOut();
+      setLogoutOpen(false);
+      // AuthGate will swap to the auth screen automatically once token clears.
+    } finally {
+      setSigningOut(false);
+    }
+  }, [signOut]);
 
   // 67/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
@@ -237,7 +257,6 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      // +90 reserves room for the floating tab bar above the bottom safe-area; layout offset.
       contentContainerStyle={{ paddingBottom: bottomPadding + 90 }}
       showsVerticalScrollIndicator={false}
     >
@@ -252,12 +271,10 @@ export default function ProfileScreen() {
           <Feather name="arrow-left" size={22} color="rgba(255,255,255,0.9)" />
         </TouchableOpacity>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {data.accountName.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
-          </Text>
+          <Text style={styles.avatarText}>{initials}</Text>
         </View>
-        <Text style={styles.headerName}>{data.accountName}</Text>
-        <Text style={styles.headerEmail}>{data.email}</Text>
+        <Text style={styles.headerName}>{displayName || "Your account"}</Text>
+        <Text style={styles.headerEmail}>{displayEmail}</Text>
         <TouchableOpacity
           style={styles.verifiedBadge}
           onPress={() => data.kycStatus !== "verified" && router.push("/kyc" as never)}
@@ -272,6 +289,12 @@ export default function ProfileScreen() {
             {data.kycStatus === "verified" ? "Verified Account" : "Tap to verify identity"}
           </Text>
         </TouchableOpacity>
+        {ibanDisplay ? (
+          <View style={styles.verifiedBadge}>
+            <Feather name="credit-card" size={12} color="#a78bfa" />
+            <Text style={styles.verifiedText}>{ibanDisplay}</Text>
+          </View>
+        ) : null}
       </LinearGradient>
 
       {/* Stats */}
@@ -452,7 +475,7 @@ export default function ProfileScreen() {
       </Modal>
 
       <Modal visible={logoutOpen} transparent animationType="fade" onRequestClose={() => setLogoutOpen(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setLogoutOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => !signingOut && setLogoutOpen(false)}>
           <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={(e) => e.stopPropagation()}>
             <Text style={[styles.modalTitle, { color: colors.foreground }]}>Log out</Text>
             <Text style={[styles.modalBody, { color: colors.mutedForeground }]}>Are you sure you want to log out?</Text>
@@ -461,15 +484,17 @@ export default function ProfileScreen() {
                 style={[styles.modalBtn, styles.modalBtnGhost, { borderColor: colors.border }]}
                 onPress={() => setLogoutOpen(false)}
                 activeOpacity={0.85}
+                disabled={signingOut}
               >
                 <Text style={[styles.modalBtnText, { color: colors.foreground }]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.modalBtn, { backgroundColor: "#ef4444", flex: 1 }]}
+                style={[styles.modalBtn, { backgroundColor: "#ef4444", flex: 1, opacity: signingOut ? 0.6 : 1 }]}
                 onPress={confirmLogout}
                 activeOpacity={0.85}
+                disabled={signingOut}
               >
-                <Text style={styles.modalBtnText}>Log out</Text>
+                <Text style={styles.modalBtnText}>{signingOut ? "Logging out…" : "Log out"}</Text>
               </TouchableOpacity>
             </View>
           </Pressable>
@@ -513,7 +538,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
-  verifiedText: { color: "#4ade80", fontSize: 12, fontFamily: "Raleway_500Medium" },
+  verifiedText: { color: "#e9d5ff", fontSize: 12, fontFamily: "Raleway_500Medium" },
   statsCard: {
     marginHorizontal: spacing.xl,
     marginTop: -spacing.xxl,

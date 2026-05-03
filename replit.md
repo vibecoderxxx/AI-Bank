@@ -34,7 +34,11 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 ### API Server (`artifacts/api-server`)
 - Express.js REST API
 - OpenAI conversation routes: `/api/openai/conversations/*`
-- Database: PostgreSQL via Drizzle ORM (conversations and messages tables)
+- Auth routes: `/api/auth/{signup,login,logout}`, `/api/me` (bearer token sessions stored in `sessions`).
+- Banking routes: `/api/transactions` (per-user history with self-join for counterparty), `/api/transfers` (atomic IBAN transfer in a single DB transaction; rejects self-transfer, insufficient funds, unknown IBAN).
+- Database: PostgreSQL via Drizzle ORM. Tables: `users` (with unique IBAN + balanceCents), `sessions`, `transfers`, plus pre-existing OpenAI conversations/messages.
+- Each new user gets an auto-generated mod-97-valid IBAN (`NL{cc}LUMN` + 10 digits) and is seeded with €6,820.
+- Passwords hashed with Node `scrypt` (random salt). Session tokens are random 32-byte hex strings, sent as `Authorization: Bearer …`.
 
 ## Key Commands
 

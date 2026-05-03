@@ -1,15 +1,20 @@
 import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  getGetMeQueryKey,
+  getListTransactionsQueryKey,
+  useCreateTransfer,
+} from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
-  Image,
-  type ImageSourcePropType,
   Platform,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -17,19 +22,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import FaceIdModal from "@/components/FaceIdModal";
 import { useBankData } from "@/context/BankContext";
-
-interface Beneficiary {
-  id: string;
-  name: string;
-  photo: ImageSourcePropType;
-}
-
-const RECENT_BENEFICIARIES: Beneficiary[] = [
-  { id: "1", name: "Marco Ricci",    photo: require("@/assets/beneficiaries/marco.png") },
-  { id: "2", name: "Emma Larsson",   photo: require("@/assets/beneficiaries/emma.png") },
-  { id: "3", name: "Sofia Andersen", photo: require("@/assets/beneficiaries/sofia.png") },
-  { id: "4", name: "James Müller",   photo: require("@/assets/beneficiaries/james.png") },
-];
 
 const KEYPAD: Array<{ label: string; value: string; type: "digit" | "del" | "blank" }> = [
   { label: "1", value: "1", type: "digit" },
@@ -46,24 +38,43 @@ const KEYPAD: Array<{ label: string; value: string; type: "digit" | "del" | "bla
   { label: "⌫", value: "del", type: "del" },
 ];
 
+function normalizeIban(s: string): string {
+  return s.replace(/\s+/g, "").toUpperCase();
+}
+
+function formatIban(s: string): string {
+  const clean = normalizeIban(s);
+  return clean.replace(/(.{4})/g, "$1 ").trim();
+}
+
 export default function TransferScreen() {
   const insets = useSafeAreaInsets();
-  const { data, addTransaction } = useBankData();
+  const { data, refreshData } = useBankData();
+  const queryClient = useQueryClient();
   const params = useLocalSearchParams<{ amount?: string; iban?: string; name?: string; bankName?: string }>();
+  const createTransfer = useCreateTransfer();
+
   const [amount, setAmount] = useState(() => {
     const n = params.amount ? parseFloat(String(params.amount)) : 0;
     return n > 0 ? String(Math.round(n)) : "0";
   });
-  const [selectedId, setSelectedId] = useState<string | null>("1");
+  const [recipientIban, setRecipientIban] = useState(() =>
+    params.iban ? formatIban(String(params.iban)) : "",
+  );
+  const [recipientName, setRecipientName] = useState(() =>
+    params.name ? String(params.name) : "",
+  );
+  const [description, setDescription] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [faceVisible, setFaceVisible] = useState(false);
-  const [scannedRecipient, setScannedRecipient] = useState<{ name?: string; iban?: string; bankName?: string } | null>(
-    params.iban ? { name: String(params.name || ""), iban: String(params.iban), bankName: String(params.bankName || "") } : null,
-  );
+  const wasScanned = !!params.iban;
 
   useEffect(() => {
-    if (scannedRecipient?.iban) setSelectedId(null);
-  }, [scannedRecipient?.iban]);
+    if (params.iban) {
+      setRecipientIban(formatIban(String(params.iban)));
+      if (params.name) setRecipientName(String(params.name));
+    }
+  }, [params.iban, params.name]);
 
   const topPadding = Platform.OS === "web" ? spacing.xl : insets.top + spacing.sm;
   const bottomPadding = Platform.OS === "web" ? spacing.xxl : insets.bottom + spacing.sm;
@@ -72,10 +83,7 @@ export default function TransferScreen() {
     if (key.type === "blank") return;
     Haptics.selectionAsync();
     if (key.type === "del") {
-      setAmount((prev) => {
-        if (prev.length <= 1) return "0";
-        return prev.slice(0, -1);
-      });
+      setAmount((prev) => (prev.length <= 1 ? "0" : prev.slice(0, -1)));
       return;
     }
     setAmount((prev) => {
@@ -87,10 +95,7 @@ export default function TransferScreen() {
 
   const formatDisplay = (raw: string) => {
     if (!raw) return "0";
-    const [intPart, decPart] = raw.split(".");
-    const grouped = parseInt(intPart || "0", 10).toLocaleString("en-EU");
-    if (decPart === undefined) return grouped;
-    return `${grouped}.${decPart}`;
+    return parseInt(raw, 10).toLocaleString("en-EU");
   };
 
   const handleSend = () => {
@@ -99,45 +104,51 @@ export default function TransferScreen() {
       Alert.alert("Invalid Amount", "Please enter a valid amount.");
       return;
     }
-    const beneficiary = RECENT_BENEFICIARIES.find((b) => b.id === selectedId);
-    if (!beneficiary && !scannedRecipient?.iban) {
-      Alert.alert("No Recipient", "Please choose a beneficiary first.");
+    const iban = normalizeIban(recipientIban);
+    if (!iban || iban.length < 8) {
+      Alert.alert("No Recipient", "Please enter the recipient's IBAN.");
       return;
     }
     if (numAmount > data.balance) {
       Alert.alert("Insufficient Balance", "You don't have enough balance for this transfer.");
       return;
     }
-
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setFaceVisible(true);
   };
 
-  const completeTransfer = () => {
+  const completeTransfer = async () => {
     setFaceVisible(false);
     const numAmount = parseFloat(amount);
     if (!numAmount) return;
-    const beneficiary = RECENT_BENEFICIARIES.find((b) => b.id === selectedId);
-    const recipientName = scannedRecipient?.name || beneficiary?.name;
-    if (!recipientName) return;
+    const iban = normalizeIban(recipientIban);
+    if (!iban) return;
 
     setIsProcessing(true);
-    setTimeout(() => {
-      addTransaction({
-        type: "debit",
-        title: recipientName,
-        description: scannedRecipient?.iban
-          ? `IBAN ${scannedRecipient.iban.slice(0, 4)}…${scannedRecipient.iban.slice(-4)}`
-          : "Sent via Send Money",
-        amount: -numAmount,
-        category: "Transfer",
-        icon: "send",
+    try {
+      await createTransfer.mutateAsync({
+        data: {
+          toIban: iban,
+          amount: numAmount,
+          description: description.trim(),
+        },
       });
-      setIsProcessing(false);
-      Alert.alert("Sent successfully", `€${numAmount.toFixed(2)} sent to ${recipientName}.`, [
-        { text: "Done", onPress: () => router.back() },
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getListTransactionsQueryKey() }),
       ]);
-    }, 250);
+      await refreshData();
+      Alert.alert(
+        "Sent successfully",
+        `€${numAmount.toFixed(2)} sent to ${recipientName || "recipient"}.`,
+        [{ text: "Done", onPress: () => router.back() }],
+      );
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Could not complete the transfer.";
+      Alert.alert("Transfer failed", msg.replace(/^HTTP \d+[^:]*:\s*/, ""));
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
@@ -149,69 +160,48 @@ export default function TransferScreen() {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Send Money</Text>
         <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.iconCircle} onPress={() => router.push("/chat")}>
-            <Feather name="maximize" size={15} color="rgba(255,255,255,0.85)" />
-          </TouchableOpacity>
           <TouchableOpacity style={styles.iconCircle} onPress={() => router.push("/notifications")}>
             <Feather name="bell" size={15} color="rgba(255,255,255,0.85)" />
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Scanned IBAN recipient */}
-      {scannedRecipient?.iban && (
+      {/* Recipient section */}
+      {wasScanned && recipientIban ? (
         <View style={styles.scannedCard}>
           <View style={styles.scannedIconWrap}>
             <Feather name="camera" size={14} color="#fff" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.scannedName}>{scannedRecipient.name || "Scanned recipient"}</Text>
+            <Text style={styles.scannedName}>{recipientName || "Scanned recipient"}</Text>
             <Text style={styles.scannedIban} numberOfLines={1}>
-              {scannedRecipient.iban}
-              {scannedRecipient.bankName ? ` · ${scannedRecipient.bankName}` : ""}
+              {recipientIban}
             </Text>
           </View>
-          <TouchableOpacity onPress={() => setScannedRecipient(null)} hitSlop={8}>
-            <Feather name="x" size={16} color="rgba(255,255,255,0.7)" />
-          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.recipientSection}>
+          <Text style={styles.fieldLabel}>Recipient IBAN</Text>
+          <TextInput
+            value={recipientIban}
+            onChangeText={(s) => setRecipientIban(formatIban(s))}
+            placeholder="NL00 LUMN 0000 0000 00"
+            placeholderTextColor="rgba(255,255,255,0.35)"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            style={styles.input}
+          />
+          <Text style={[styles.fieldLabel, { marginTop: spacing.sm }]}>Description (optional)</Text>
+          <TextInput
+            value={description}
+            onChangeText={setDescription}
+            placeholder="e.g. Dinner last night"
+            placeholderTextColor="rgba(255,255,255,0.35)"
+            style={styles.input}
+            maxLength={80}
+          />
         </View>
       )}
-
-      {/* Recent beneficiaries */}
-      <View style={styles.beneficiariesSection}>
-        <Text style={styles.sectionLabel}>Recent Beneficiaries</Text>
-        <View style={styles.beneficiariesRow}>
-          {RECENT_BENEFICIARIES.map((b) => {
-            const isSelected = selectedId === b.id;
-            return (
-              <TouchableOpacity
-                key={b.id}
-                onPress={() => { setSelectedId(b.id); Haptics.selectionAsync(); }}
-                style={styles.beneficiaryCol}
-                activeOpacity={0.8}
-              >
-                <View style={[
-                  styles.beneficiaryAvatar,
-                  isSelected && styles.beneficiaryAvatarSelected,
-                ]}>
-                  <Image source={b.photo} style={styles.beneficiaryPhoto} />
-                </View>
-                <Text style={styles.beneficiaryName} numberOfLines={1}>{b.name.split(" ")[0]}</Text>
-              </TouchableOpacity>
-            );
-          })}
-          <TouchableOpacity
-            style={styles.beneficiaryCol}
-            activeOpacity={0.8}
-            onPress={() => { Haptics.selectionAsync(); router.push("/add-beneficiary"); }}
-          >
-            <View style={styles.beneficiaryPlus}>
-              <Feather name="plus" size={20} color="rgba(255,255,255,0.8)" />
-            </View>
-            <Text style={styles.beneficiaryName} numberOfLines={1}>Add</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
 
       {/* Amount card */}
       <View style={styles.amountCard}>
@@ -220,6 +210,9 @@ export default function TransferScreen() {
           <Text style={styles.amountText}>€{formatDisplay(amount)}</Text>
           <View style={styles.cursor} />
         </View>
+        <Text style={styles.balanceHint}>
+          Available: €{data.balance.toLocaleString("en-EU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </Text>
       </View>
 
       {/* Keypad */}
@@ -260,7 +253,7 @@ export default function TransferScreen() {
       <FaceIdModal
         visible={faceVisible}
         amount={parseFloat(amount) || 0}
-        recipientName={RECENT_BENEFICIARIES.find((b) => b.id === selectedId)?.name ?? ""}
+        recipientName={recipientName || normalizeIban(recipientIban).slice(0, 8)}
         onSuccess={completeTransfer}
         onCancel={() => setFaceVisible(false)}
       />
@@ -271,7 +264,6 @@ export default function TransferScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#0a0612" },
 
-  /* Header */
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -280,59 +272,41 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 36, height: 36, borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.06)",
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: "center", alignItems: "center",
   },
   headerTitle: { color: "#fff", fontSize: 19, fontFamily: "Raleway_700Bold", flex: 1 },
   headerRight: { flexDirection: "row", gap: spacing.sm },
   iconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 36, height: 36, borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
-    justifyContent: "center",
-    alignItems: "center",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.06)",
+    justifyContent: "center", alignItems: "center",
   },
 
-  /* Beneficiaries */
-  beneficiariesSection: { paddingHorizontal: spacing.xl, marginTop: spacing.md, marginBottom: spacing.xxl },
-  sectionLabel: { color: "#fff", fontSize: 15, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },
-  beneficiariesRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  beneficiaryCol: { padding: 0, alignItems: "center", gap: spacing.xs, width: 72 },
-  beneficiaryName: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontFamily: "Raleway_500Medium", textAlign: "center" },
-  beneficiaryAvatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: "transparent",
-    overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.04)",
+  recipientSection: {
+    paddingHorizontal: spacing.xl,
+    marginBottom: spacing.lg,
+    gap: spacing.xs,
   },
-  beneficiaryAvatarSelected: {
-    borderColor: "#6B099C",
+  fieldLabel: {
+    color: "rgba(255,255,255,0.72)",
+    fontSize: 12,
+    fontFamily: "Raleway_500Medium",
   },
-  beneficiaryPhoto: { width: "100%", height: "100%" },
-  beneficiaryPlus: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "rgba(255,255,255,0.06)",
+  input: {
+    backgroundColor: "rgba(255,255,255,0.05)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.14)",
-    justifyContent: "center",
-    alignItems: "center",
+    borderColor: "rgba(255,255,255,0.10)",
+    borderRadius: 14,
+    paddingHorizontal: spacing.md,
+    paddingVertical: Platform.OS === "ios" ? spacing.md : spacing.sm,
+    color: "#fff",
+    fontSize: 14,
+    fontFamily: "Raleway_500Medium",
   },
 
-  /* Amount card */
   amountCard: {
     marginHorizontal: spacing.lg,
     backgroundColor: "rgba(255,255,255,0.04)",
@@ -340,43 +314,30 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.07)",
     borderRadius: 22,
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.xxl,
-    marginBottom: spacing.xl,
+    paddingVertical: spacing.xl,
+    marginBottom: spacing.lg,
   },
-  amountLabel: { color: "rgba(255,255,255,0.72)", fontSize: 13, fontFamily: "Raleway_500Medium", marginBottom: spacing.md },
+  amountLabel: { color: "rgba(255,255,255,0.72)", fontSize: 13, fontFamily: "Raleway_500Medium", marginBottom: spacing.sm },
   amountRow: { flexDirection: "row", alignItems: "center" },
-  amountText: { color: "#fff", fontSize: 44, fontFamily: "Raleway_700Bold", letterSpacing: -1 },
-  cursor: {
-    width: 2,
-    height: 38,
-    backgroundColor: "#fff",
-    marginLeft: spacing.xs,
-    opacity: 0.6,
-  },
+  amountText: { color: "#fff", fontSize: 40, fontFamily: "Raleway_700Bold", letterSpacing: -1 },
+  cursor: { width: 2, height: 34, backgroundColor: "#fff", marginLeft: spacing.xs, opacity: 0.6 },
+  balanceHint: { color: "rgba(255,255,255,0.55)", fontSize: 12, fontFamily: "Raleway_500Medium", marginTop: spacing.sm },
 
-  /* Keypad */
   keypad: {
     flexDirection: "row",
     flexWrap: "wrap",
     paddingHorizontal: spacing.md,
     flex: 1,
   },
-  keyCell: {
-    width: "33.33%",
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.xs,
-  },
+  keyCell: { width: "33.33%", paddingHorizontal: spacing.xs, paddingVertical: spacing.xs },
   keyBtn: {
-    height: 64,
-    borderRadius: 32,
+    height: 60, borderRadius: 30,
     backgroundColor: "rgba(255,255,255,0.05)",
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: "center", alignItems: "center",
   },
-  keyBtnBlank: { height: 64 },
-  keyText: { color: "#fff", fontSize: 26, fontFamily: "Raleway_500Medium" },
+  keyBtnBlank: { height: 60 },
+  keyText: { color: "#fff", fontSize: 24, fontFamily: "Raleway_500Medium" },
 
-  /* Footer */
   footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   sendBtn: {
     backgroundColor: "#fff",

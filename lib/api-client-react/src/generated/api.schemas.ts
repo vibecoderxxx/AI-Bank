@@ -9,6 +9,68 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface ApiError {
+  error: string;
+}
+
+export interface SignupBody {
+  email: string;
+  /** @minLength 6 */
+  password: string;
+  /** @minLength 1 */
+  name: string;
+}
+
+export interface LoginBody {
+  email: string;
+  password: string;
+}
+
+export interface Account {
+  id: number;
+  email: string;
+  name: string;
+  iban: string;
+  /** Balance in EUR (decimal) */
+  balance: number;
+}
+
+export interface AuthResult {
+  token: string;
+  user: Account;
+}
+
+export type TransactionType =
+  (typeof TransactionType)[keyof typeof TransactionType];
+
+export const TransactionType = {
+  credit: "credit",
+  debit: "debit",
+} as const;
+
+export interface Transaction {
+  id: number;
+  type: TransactionType;
+  /** Positive for credit, negative for debit (EUR) */
+  amount: number;
+  description: string;
+  counterpartyName: string;
+  counterpartyIban: string;
+  createdAt: string;
+}
+
+export interface CreateTransferBody {
+  toIban: string;
+  /** Amount in EUR (positive) */
+  amount: number;
+  description?: string;
+}
+
+export interface TransferResult {
+  transaction: Transaction;
+  balance: number;
+}
+
 export interface OpenaiConversation {
   id: number;
   title: string;

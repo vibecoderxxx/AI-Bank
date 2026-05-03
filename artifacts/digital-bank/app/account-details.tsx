@@ -15,15 +15,19 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAuth } from "@/context/AuthContext";
 import { useBankData } from "@/context/BankContext";
 
 const ACCOUNT = {
   bankName: "Lumen Bank UAB",
   bankAddress: "Karl-Liebknecht-Str. 32, 10178 Berlin, Germany",
-  iban: "DE89 3704 0044 0532 0130 00",
-  bic: "LUMNDEFFXXX",
+  bic: "LUMNNL2AXXX",
   correspondentBic: "CHASDEFX",
 };
+
+function formatIbanForDisplay(iban: string): string {
+  return iban.replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim();
+}
 
 function CopyRow({
   label,
@@ -66,6 +70,7 @@ function CopyRow({
 export default function AccountDetails() {
   const insets = useSafeAreaInsets();
   const { data } = useBankData();
+  const { user } = useAuth();
   const [copied, setCopied] = useState<string | null>(null);
 
   const topPad = Platform.OS === "web" ? spacing.xxl : insets.top + spacing.sm;
@@ -77,10 +82,13 @@ export default function AccountDetails() {
     setTimeout(() => setCopied(null), 1600);
   };
 
+  const ibanRaw = user?.iban ?? "";
+  const ibanDisplay = formatIbanForDisplay(ibanRaw);
+
   const handleShare = async () => {
     const text = [
       `Beneficiary: ${data.accountName}`,
-      `IBAN: ${ACCOUNT.iban}`,
+      `IBAN: ${ibanDisplay || ibanRaw}`,
       `BIC / SWIFT: ${ACCOUNT.bic}`,
       `Bank: ${ACCOUNT.bankName}`,
       `${ACCOUNT.bankAddress}`,
@@ -123,8 +131,8 @@ export default function AccountDetails() {
           />
           <CopyRow
             label="IBAN"
-            value={ACCOUNT.iban}
-            copyValue={ACCOUNT.iban.replace(/\s/g, "")}
+            value={ibanDisplay || ibanRaw || "—"}
+            copyValue={ibanRaw}
             copied={copied === "iban"}
             onCopy={(v) => handleCopy("iban", v)}
           />

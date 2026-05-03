@@ -11,7 +11,11 @@ tags:
   - name: health
     description: Health operations
   - name: openai
-    description: OpenAI AI chat, image, and audio operations
+    description: OpenAPI AI chat, image, and audio operations
+  - name: auth
+    description: Authentication
+  - name: bank
+    description: Bank account, transactions, transfers
 paths:
   /healthz:
     get:
@@ -26,6 +30,142 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Create a new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupBody"
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+        "400":
+          description: Invalid input or email already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Log out (invalidate current token)
+      responses:
+        "204":
+          description: Logged out
+  /me:
+    get:
+      operationId: getMe
+      tags: [bank]
+      summary: Get current user's account
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [bank]
+      summary: List transactions for the current user
+      responses:
+        "200":
+          description: Transactions, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /transfers:
+    post:
+      operationId: createTransfer
+      tags: [bank]
+      summary: Send money to another user by IBAN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransferBody"
+      responses:
+        "201":
+          description: Transfer completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Recipient IBAN not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "422":
+          description: Insufficient funds or self-transfer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /openai/conversations:
     get:
       operationId: listOpenaiConversations
@@ -150,6 +290,98 @@ components:
           type: string
       required:
         - status
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    SignupBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        name:
+          type: string
+          minLength: 1
+      required: [email, password, name]
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required: [email, password]
+    Account:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        iban:
+          type: string
+        balance:
+          type: number
+          description: Balance in EUR (decimal)
+      required: [id, email, name, iban, balance]
+    AuthResult:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/Account"
+      required: [token, user]
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [credit, debit]
+        amount:
+          type: number
+          description: Positive for credit, negative for debit (EUR)
+        description:
+          type: string
+        counterpartyName:
+          type: string
+        counterpartyIban:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, type, amount, description, counterpartyName, counterpartyIban, createdAt]
+    CreateTransferBody:
+      type: object
+      properties:
+        toIban:
+          type: string
+        amount:
+          type: number
+          description: Amount in EUR (positive)
+        description:
+          type: string
+      required: [toIban, amount]
+    TransferResult:
+      type: object
+      properties:
+        transaction:
+          $ref: "#/components/schemas/Transaction"
+        balance:
+          type: number
+      required: [transaction, balance]
     OpenaiConversation:
       type: object
       properties:

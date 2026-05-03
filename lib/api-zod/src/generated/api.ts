@@ -16,6 +16,72 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Create a new user account
+ */
+export const signupBodyPasswordMin = 6;
+
+export const SignupBody = zod.object({
+  email: zod.string().email(),
+  password: zod.string().min(signupBodyPasswordMin),
+  name: zod.string().min(1),
+});
+
+/**
+ * @summary Log in
+ */
+export const LoginBody = zod.object({
+  email: zod.string().email(),
+  password: zod.string(),
+});
+
+export const LoginResponse = zod.object({
+  token: zod.string(),
+  user: zod.object({
+    id: zod.number(),
+    email: zod.string(),
+    name: zod.string(),
+    iban: zod.string(),
+    balance: zod.number().describe("Balance in EUR (decimal)"),
+  }),
+});
+
+/**
+ * @summary Get current user's account
+ */
+export const GetMeResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  name: zod.string(),
+  iban: zod.string(),
+  balance: zod.number().describe("Balance in EUR (decimal)"),
+});
+
+/**
+ * @summary List transactions for the current user
+ */
+export const ListTransactionsResponseItem = zod.object({
+  id: zod.number(),
+  type: zod.enum(["credit", "debit"]),
+  amount: zod
+    .number()
+    .describe("Positive for credit, negative for debit (EUR)"),
+  description: zod.string(),
+  counterpartyName: zod.string(),
+  counterpartyIban: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListTransactionsResponse = zod.array(ListTransactionsResponseItem);
+
+/**
+ * @summary Send money to another user by IBAN
+ */
+export const CreateTransferBody = zod.object({
+  toIban: zod.string(),
+  amount: zod.number().describe("Amount in EUR (positive)"),
+  description: zod.string().optional(),
+});
+
+/**
  * @summary List all conversations
  */
 export const ListOpenaiConversationsResponseItem = zod.object({

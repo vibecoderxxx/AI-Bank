@@ -1,0 +1,114 @@
+import { Router, type IRouter } from "express";
+import { eq } from "drizzle-orm";
+import { db, sessions, users } from "@workspace/db";
+import { SignupBody, LoginBody } from "@workspace/api-zod";
+import { generateIban, generateSessionToken, hashPassword, verifyPassword } from "../lib/auth";
+import { requireAuth } from "../middlewares/requireAuth";
+import { toAccount, SEED_BALANCE_CENTS } from "./bank-helpers";
+
+const router: IRouter = Router();
+
+router.post("/signup", async (req, res) => {
+  const parsed = SignupBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid input" });
+    return;
+  }
+  const { email, password, name } = parsed.data;
+  const normalizedEmail = email.trim().toLowerCase();
+
+  try {
+    const existing = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, normalizedEmail))
+      .limit(1);
+    if (existing.length > 0) {
+      res.status(400).json({ error: "Email already in use" });
+      return;
+    }
+
+    const passwordHash = await hashPassword(password);
+
+    // Try a few times in case of unique IBAN collision.
+    let inserted: typeof users.$inferSelect | undefined;
+    for (let attempt = 0; attempt < 5 && !inserted; attempt++) {
+      const iban = generateIban();
+      try {
+        const rows = await db
+          .insert(users)
+          .values({
+            email: normalizedEmail,
+            passwordHash,
+            name: name.trim(),
+            iban,
+            balanceCents: SEED_BALANCE_CENTS,
+          })
+          .returning();
+        inserted = rows[0];
+      } catch (err) {
+        req.log.warn({ err, attempt }, "insert user failed, retrying");
+      }
+    }
+    if (!inserted) {
+      res.status(500).json({ error: "Could not create account, please try again" });
+      return;
+    }
+
+    const token = generateSessionToken();
+    await db.insert(sessions).values({ token, userId: inserted.id });
+
+    res.status(201).json({ token, user: toAccount(inserted) });
+  } catch (err) {
+    req.log.error({ err }, "signup failed");
+    res.status(500).json({ error: "Could not create account" });
+  }
+});
+
+router.post("/login", async (req, res) => {
+  const parsed = LoginBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid input" });
+    return;
+  }
+  const { email, password } = parsed.data;
+  const normalizedEmail = email.trim().toLowerCase();
+
+  try {
+    const rows = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, normalizedEmail))
+      .limit(1);
+    const user = rows[0];
+    if (!user) {
+      res.status(401).json({ error: "Invalid email or password" });
+      return;
+    }
+    const ok = await verifyPassword(password, user.passwordHash);
+    if (!ok) {
+      res.status(401).json({ error: "Invalid email or password" });
+      return;
+    }
+    const token = generateSessionToken();
+    await db.insert(sessions).values({ token, userId: user.id });
+    res.json({ token, user: toAccount(user) });
+  } catch (err) {
+    req.log.error({ err }, "login failed");
+    res.status(500).json({ error: "Could not log in" });
+  }
+});
+
+router.post("/logout", requireAuth, async (req, res) => {
+  try {
+    if (req.sessionToken) {
+      await db.delete(sessions).where(eq(sessions.token, req.sessionToken));
+    }
+    res.status(204).end();
+  } catch (err) {
+    req.log.error({ err }, "logout failed");
+    res.status(500).json({ error: "Could not log out" });
+  }
+});
+
+export default router;

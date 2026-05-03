@@ -2,8 +2,9 @@ import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React from "react";
+import React, { useCallback } from "react";
 import {
+  Alert,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,27 +17,128 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBankData } from "@/context/BankContext";
 import { useColors } from "@/hooks/useColors";
 
-const MENU_ITEMS = [
-  { section: "Account", items: [
-    { icon: "user", label: "Personal Information", desc: "Name, phone, email" },
-    { icon: "shield", label: "Security", desc: "PIN, biometrics, 2FA" },
-    { icon: "bell", label: "Notifications", desc: "Alerts and reminders" },
-  ]},
-  { section: "Finance", items: [
-    { icon: "bar-chart-2", label: "Statements", desc: "Monthly reports" },
-    { icon: "file-text", label: "Tax Documents", desc: "Annual tax forms" },
-    { icon: "percent", label: "Rewards & Cashback", desc: "View your earnings" },
-  ]},
-  { section: "Support", items: [
-    { icon: "headphones", label: "Help & Support", desc: "Chat, call, FAQ" },
-    { icon: "info", label: "About", desc: "App version 1.0.0" },
-  ]},
-];
+type MenuAction =
+  | { kind: "route"; path: string }
+  | { kind: "alert"; title: string; body: string }
+  | { kind: "logout" };
+
+type MenuEntry = {
+  icon: string;
+  label: string;
+  desc: string;
+  action: MenuAction;
+};
 
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data } = useBankData();
+
+  const menuGroups: { section: string; items: MenuEntry[] }[] = [
+    {
+      section: "Account",
+      items: [
+        {
+          icon: "user",
+          label: "Personal Information",
+          desc: "Name, phone, email",
+          action: {
+            kind: "alert",
+            title: "Personal Information",
+            body: "Name: Ahmad Hafizuddin\nEmail: ahmad.h@example.com\nPhone: +31 6 1234 5678\nAddress: Amsterdam, Netherlands",
+          },
+        },
+        {
+          icon: "shield",
+          label: "Security",
+          desc: "PIN, biometrics, 2FA",
+          action: {
+            kind: "alert",
+            title: "Security",
+            body: "PIN: ••••\nFace ID: Enabled\n2FA via SMS: Enabled\nLast login: just now from this device",
+          },
+        },
+        {
+          icon: "bell",
+          label: "Notifications",
+          desc: "Alerts and reminders",
+          action: {
+            kind: "alert",
+            title: "Notifications",
+            body: "Transactions: On\nMonthly statement: On\nMarketing: Off\nSecurity alerts: On",
+          },
+        },
+      ],
+    },
+    {
+      section: "Finance",
+      items: [
+        {
+          icon: "bar-chart-2",
+          label: "Statements",
+          desc: "Monthly reports",
+          action: { kind: "route", path: "/(tabs)/transactions" },
+        },
+        {
+          icon: "file-text",
+          label: "Tax Documents",
+          desc: "Annual tax forms",
+          action: {
+            kind: "alert",
+            title: "Tax Documents",
+            body: "2025 Annual Statement — ready\n2024 Annual Statement — ready\n2023 Annual Statement — ready\n\nDownloads will be e-mailed to your account.",
+          },
+        },
+        {
+          icon: "percent",
+          label: "Rewards & Cashback",
+          desc: "View your earnings",
+          action: { kind: "route", path: "/(tabs)/rewards" },
+        },
+      ],
+    },
+    {
+      section: "Support",
+      items: [
+        {
+          icon: "headphones",
+          label: "Help & Support",
+          desc: "Chat with our AI assistant",
+          action: { kind: "route", path: "/chat" },
+        },
+        {
+          icon: "info",
+          label: "About",
+          desc: "App version 1.0.0",
+          action: {
+            kind: "alert",
+            title: "About",
+            body: "Digital Bank\nVersion 1.0.0\n\nMade in Europe ♥",
+          },
+        },
+      ],
+    },
+  ];
+
+  const handleAction = useCallback((action: MenuAction) => {
+    if (action.kind === "route") {
+      router.push(action.path as never);
+    } else if (action.kind === "alert") {
+      Alert.alert(action.title, action.body);
+    } else if (action.kind === "logout") {
+      Alert.alert("Log out", "Are you sure you want to log out?", [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Log out",
+          style: "destructive",
+          onPress: () => {
+            Alert.alert("Logged out", "You have been signed out of this demo.");
+            router.replace("/(tabs)" as never);
+          },
+        },
+      ]);
+    }
+  }, []);
 
   // 67/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
@@ -128,7 +230,7 @@ export default function ProfileScreen() {
       </View>
 
       {/* Menu */}
-      {MENU_ITEMS.map((group) => (
+      {menuGroups.map((group) => (
         <View key={group.section} style={styles.sectionPad}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{group.section}</Text>
           <View style={[styles.menuCard, { backgroundColor: colors.card, shadowColor: colors.border }]}>
@@ -140,6 +242,7 @@ export default function ProfileScreen() {
                   idx < group.items.length - 1 ? [styles.menuItemBorder, { borderBottomColor: colors.border }] : null,
                 ]}
                 activeOpacity={0.7}
+                onPress={() => handleAction(item.action)}
               >
                 <View style={[styles.menuIcon, { backgroundColor: colors.secondary }]}>
                   <Feather name={item.icon as any} size={18} color={colors.foreground} />
@@ -157,7 +260,11 @@ export default function ProfileScreen() {
 
       {/* Log Out */}
       <View style={[styles.sectionPad, { paddingBottom: spacing.sm }]}>
-        <TouchableOpacity style={[styles.logoutBtn, { backgroundColor: "#fee2e2" }]}>
+        <TouchableOpacity
+          style={[styles.logoutBtn, { backgroundColor: "#fee2e2" }]}
+          activeOpacity={0.8}
+          onPress={() => handleAction({ kind: "logout" })}
+        >
           <Feather name="log-out" size={18} color="#ef4444" />
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>

@@ -711,31 +711,50 @@ export default function ChatScreen() {
         body: JSON.stringify({ content: aiContent }),
       });
 
-      if (!res.ok || !res.body) throw new Error("Failed");
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
+      if (!res.ok) throw new Error("Failed");
       let full = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        for (const line of chunk.split("\n")) {
-          if (line.startsWith("data: ")) {
-            try {
-              const data = JSON.parse(line.slice(6));
-              if (data.content) { full += data.content; setStreamingContent(full); }
-              if (data.done) {
-                setMessages((prev) => [
-                  { id: (Date.now() + 1).toString(), role: "assistant", content: full },
-                  ...prev,
-                ]);
-                setStreamingContent("");
-              }
-            } catch {}
+      const handleLine = (line: string) => {
+        if (!line.startsWith("data: ")) return;
+        try {
+          const data = JSON.parse(line.slice(6));
+          if (data.content) { full += data.content; setStreamingContent(full); }
+          if (data.done) {
+            setMessages((prev) => [
+              { id: (Date.now() + 1).toString(), role: "assistant", content: full },
+              ...prev,
+            ]);
+            setStreamingContent("");
           }
+        } catch {}
+      };
+
+      if (res.body && typeof (res.body as ReadableStream).getReader === "function") {
+        const reader = (res.body as ReadableStream<Uint8Array>).getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split("\n");
+          buffer = parts.pop() ?? "";
+          for (const line of parts) handleLine(line);
         }
+        if (buffer) handleLine(buffer);
+      } else {
+        const text = await res.text();
+        for (const line of text.split("\n")) handleLine(line);
       }
+      setStreamingContent((cur) => {
+        if (cur && full) {
+          setMessages((prev) => [
+            { id: (Date.now() + 3).toString(), role: "assistant", content: full },
+            ...prev,
+          ]);
+          return "";
+        }
+        return cur;
+      });
     } catch {
       setMessages((prev) => [
         { id: (Date.now() + 2).toString(), role: "assistant", content: "Sorry, I'm having trouble connecting right now. Please try again." },

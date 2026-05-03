@@ -7,9 +7,11 @@ import {
   Alert,
   Animated,
   Dimensions,
+  Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Switch,
@@ -181,6 +183,7 @@ export default function CardsScreen() {
     })),
   );
   const [activeIdx, setActiveIdx] = useState(0);
+  const [limitsCardId, setLimitsCardId] = useState<string | null>(null);
 
   const screenW = Dimensions.get("window").width;
   const cardWidth = Math.min(screenW, 440) - 56;
@@ -226,16 +229,14 @@ export default function CardsScreen() {
 
   const handleLimits = (card: CardModel) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert(
-      "Daily Spending Limit",
-      `Current limit: €${card.dailyLimit.toLocaleString("en-EU")}\n\nChoose a new daily limit:`,
-      [
-        { text: "€1,000", onPress: () => updateCard(card.id, { dailyLimit: 1000 }) },
-        { text: "€2,500", onPress: () => updateCard(card.id, { dailyLimit: 2500 }) },
-        { text: "€5,000", onPress: () => updateCard(card.id, { dailyLimit: 5000 }) },
-        { text: "Cancel", style: "cancel" },
-      ],
-    );
+    setLimitsCardId(card.id);
+  };
+
+  const limitsCard = cards.find((c) => c.id === limitsCardId) ?? null;
+  const closeLimits = () => setLimitsCardId(null);
+  const pickLimit = (value: number) => {
+    if (limitsCardId) updateCard(limitsCardId, { dailyLimit: value });
+    closeLimits();
   };
 
   const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -250,6 +251,7 @@ export default function CardsScreen() {
   const activeTheme = CARD_THEMES[activeIdx % CARD_THEMES.length];
 
   return (
+    <>
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       // +90 reserves room for the floating tab bar above the bottom safe-area; layout offset.
@@ -395,6 +397,44 @@ export default function CardsScreen() {
         </View>
       </View>
     </ScrollView>
+
+    <Modal
+      visible={limitsCard !== null}
+      transparent
+      animationType="fade"
+      onRequestClose={closeLimits}
+    >
+      <Pressable style={styles.modalBackdrop} onPress={closeLimits}>
+        <Pressable style={[styles.modalSheet, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={(e) => e.stopPropagation()}>
+          <Text style={[styles.modalTitle, { color: colors.foreground }]}>Daily Spending Limit</Text>
+          {limitsCard && (
+            <Text style={[styles.modalSubtitle, { color: colors.mutedForeground }]}>
+              Current limit: €{limitsCard.dailyLimit.toLocaleString("en-EU")}
+            </Text>
+          )}
+          {[1000, 2500, 5000, 10000].map((amt) => {
+            const selected = limitsCard?.dailyLimit === amt;
+            return (
+              <TouchableOpacity
+                key={amt}
+                style={[styles.modalOption, selected && styles.modalOptionSelected]}
+                onPress={() => pickLimit(amt)}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.modalOptionText, { color: colors.foreground }]}>
+                  €{amt.toLocaleString("en-EU")}
+                </Text>
+                {selected && <Feather name="check" size={18} color="#ffffff" />}
+              </TouchableOpacity>
+            );
+          })}
+          <TouchableOpacity style={styles.modalCancel} onPress={closeLimits} activeOpacity={0.7}>
+            <Text style={[styles.modalCancelText, { color: colors.mutedForeground }]}>Cancel</Text>
+          </TouchableOpacity>
+        </Pressable>
+      </Pressable>
+    </Modal>
+    </>
   );
 }
 
@@ -512,4 +552,40 @@ const styles = StyleSheet.create({
   cashbackDesc: { fontSize: 12, marginTop: spacing.xs },
   cashbackBadge: { borderRadius: 12, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   cashbackPct: { fontSize: 20, fontFamily: "Raleway_700Bold" },
+
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: spacing.xl,
+  },
+  modalSheet: {
+    width: "100%",
+    maxWidth: 360,
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: spacing.xl,
+  },
+  modalTitle: { fontSize: 18, fontFamily: "Raleway_700Bold", marginBottom: spacing.xs },
+  modalSubtitle: { fontSize: 13, fontFamily: "Raleway_400Regular", marginBottom: spacing.lg },
+  modalOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: 12,
+    marginBottom: spacing.xs,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+  },
+  modalOptionSelected: {
+    backgroundColor: "rgba(189,31,184,0.18)",
+    borderColor: "rgba(189,31,184,0.45)",
+  },
+  modalOptionText: { fontSize: 15, fontFamily: "Raleway_600SemiBold" },
+  modalCancel: { alignItems: "center", paddingVertical: spacing.md, marginTop: spacing.xs },
+  modalCancelText: { fontSize: 14, fontFamily: "Raleway_500Medium" },
 });

@@ -314,8 +314,8 @@ export default function CardsScreen() {
               { icon: "settings", label: "Limits" },
             ].map((ctrl) => (
               <TouchableOpacity key={ctrl.label} style={styles.quickControlItem}>
-                <View style={[styles.quickControlIcon, { backgroundColor: activeTheme.accent + "22" }]}>
-                  <Feather name={ctrl.icon as any} size={18} color={activeTheme.accent} />
+                <View style={[styles.quickControlIcon, { backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.06)" }]}>
+                  <Feather name={ctrl.icon as any} size={18} color="#ffffff" />
                 </View>
                 <Text style={[styles.quickControlLabel, { color: colors.mutedForeground }]}>{ctrl.label}</Text>
               </TouchableOpacity>

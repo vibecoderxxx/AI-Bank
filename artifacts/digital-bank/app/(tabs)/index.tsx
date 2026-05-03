@@ -194,13 +194,6 @@ function PromoBanners() {
           </View>
         ))}
       </ScrollView>
-      {visible.length > 1 && (
-        <View style={styles.bannerDots}>
-          {visible.map((_, i) => (
-            <View key={i} style={[styles.bannerDot, i === active && styles.bannerDotActive]} />
-          ))}
-        </View>
-      )}
     </View>
   );
 }

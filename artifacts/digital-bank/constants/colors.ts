@@ -179,7 +179,7 @@ const colors = {
  *      Popular #60a5fa → 5.6:1 (AA);  New #10b981 → 6.4:1 (AA);
  *      Hot was #ef4444 → 4.0:1 FAIL → bumped to #f87171 → 5.5:1 (AA)
  *    redeemBtnText was #fff on `primary` #a855f7 → ~3.96:1 (FAIL AA for
- *      12px semibold). Switched text to #0a0612 (base) on #a855f7 → 6.6:1 (AA).
+ *      12px semibold). Switched text to #0a0612 (base) on #a855f7 → ~5.07:1 (AA).
  *  Partner cashback row:
  *    partnerName `foreground` on card → 17.4:1 (AAA)
  *    partnerLabel `mutedForeground` on card → 12.6:1 (AAA)
@@ -204,7 +204,12 @@ const colors = {
  *      (Platinum 4.28:1 FAIL → 17.4:1 AAA on every tier; dot/connector
  *      keep identity)
  *   5. rewards.tsx redeemBtnText: #fff → #0a0612 on primary #a855f7
- *      (3.96:1 FAIL → 6.6:1 AA)
+ *      (3.96:1 FAIL → ~5.07:1 AA)
+ *
+ * Note on `colors.primary` (#a855f7): `colors.primaryForeground` is #fff,
+ * which only reaches ~3.96:1 on the primary background. Avoid using
+ * `primaryForeground` for small/normal text on `primary` surfaces; use a
+ * dark foreground (e.g. #0a0612) or large/bold text instead.
  */
 
 export default colors;

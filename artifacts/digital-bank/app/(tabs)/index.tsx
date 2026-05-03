@@ -107,7 +107,7 @@ function AskAiPill() {
             }}
           >
             <LinearGradient
-              colors={["#6B099C", "#BD1FB8", "#d048cb", "#BD1FB8", "#6B099C"]}
+              colors={["#6B099C", "#BD1FB8", "#ec4899", "#f472b6", "#ec4899", "#BD1FB8", "#6B099C"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={{ flex: 1 }}

@@ -18,6 +18,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/context/AuthContext";
+import {
+  Country,
+  DEFAULT_COUNTRY,
+  formatLocal,
+  PhoneInputField,
+} from "@/components/PhoneInputField";
 
 type Mode = "login" | "signup";
 type Step = "phone" | "otp" | "docs" | "selfie" | "success";
@@ -31,6 +37,11 @@ function deriveCredentials(phone: string) {
     email: `${digits}@phone.lumen.local`,
     password: `Lumen_${digits}_v1!`,
   };
+}
+
+function composePhone(country: Country, local: string): string {
+  const d = local.replace(/\D/g, "");
+  return d ? `${country.dial} ${formatLocal(d)}` : "";
 }
 
 function getApiBase(): string {
@@ -84,7 +95,9 @@ function AuthScreen() {
   // signup fields
   const [step, setStep] = useState<Step>("phone");
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState<Country>(DEFAULT_COUNTRY);
+  const [localPhone, setLocalPhone] = useState("");
+  const phone = composePhone(country, localPhone);
   const [otp, setOtp] = useState("");
   const [docUploading, setDocUploading] = useState(false);
   const [docOk, setDocOk] = useState(false);
@@ -106,8 +119,9 @@ function AuthScreen() {
 
   const sendLoginCode = async () => {
     setError(null);
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 8) return setError("Please enter a valid mobile number.");
+    if (localPhone.replace(/\D/g, "").length < 6) {
+      return setError("Please enter a valid mobile number.");
+    }
     setBusy(true);
     try {
       const { email: derivedEmail } = deriveCredentials(phone);
@@ -144,8 +158,9 @@ function AuthScreen() {
     setError(null);
     if (step === "phone") {
       if (!name.trim()) return setError("Please enter your full name.");
-      const digits = phone.replace(/\D/g, "");
-      if (digits.length < 8) return setError("Please enter a valid mobile number.");
+      if (localPhone.replace(/\D/g, "").length < 6) {
+        return setError("Please enter a valid mobile number.");
+      }
 
       // Check if this number already has an account; if so, send the user
       // straight to the login OTP step instead of failing later in signup.
@@ -247,9 +262,12 @@ function AuthScreen() {
           {mode === "login" ? (
             <LoginView
               step={loginStep}
+              country={country}
+              localPhone={localPhone}
               phone={phone}
               otp={loginOtp}
-              onPhone={setPhone}
+              onCountry={setCountry}
+              onLocalPhone={setLocalPhone}
               onOtp={setLoginOtp}
               onSendCode={sendLoginCode}
               onSubmit={submitLogin}
@@ -281,9 +299,11 @@ function AuthScreen() {
               {step === "phone" && (
                 <StepPhone
                   name={name}
-                  phone={phone}
+                  country={country}
+                  localPhone={localPhone}
                   onName={setName}
-                  onPhone={setPhone}
+                  onCountry={setCountry}
+                  onLocalPhone={setLocalPhone}
                   onNext={goNext}
                   onBackToLogin={() => switchMode("login")}
                   error={error}
@@ -344,12 +364,19 @@ function AuthScreen() {
 /* ----- Login view (returning users): phone + OTP ----- */
 
 function LoginView({
-  step, phone, otp, onPhone, onOtp, onSendCode, onSubmit, onBack, onResend,
+  step, country, localPhone, phone, otp,
+  onCountry, onLocalPhone, onOtp,
+  onSendCode, onSubmit, onBack, onResend,
   busy, error, onSwitch,
 }: {
   step: "phone" | "otp";
-  phone: string; otp: string;
-  onPhone: (v: string) => void; onOtp: (v: string) => void;
+  country: Country;
+  localPhone: string;
+  phone: string;
+  otp: string;
+  onCountry: (c: Country) => void;
+  onLocalPhone: (v: string) => void;
+  onOtp: (v: string) => void;
   onSendCode: () => void; onSubmit: () => void;
   onBack: () => void; onResend: () => void;
   busy: boolean; error: string | null; onSwitch: () => void;
@@ -358,20 +385,24 @@ function LoginView({
     <View>
       {step === "phone" ? (
         <>
+          <Text style={styles.eyebrow}>Sign in</Text>
           <Text style={styles.title}>Welcome back</Text>
           <Text style={styles.subtitle}>
-            Enter your mobile number and we'll text you a code to sign in.
+            Enter your mobile number and we'll text you a 6-digit code to sign in.
           </Text>
 
           <View style={styles.card}>
-            <Field
-              label="Mobile number"
-              value={phone}
-              onChangeText={onPhone}
-              placeholder="+31 6 1234 5678"
-              keyboardType="phone-pad"
-              autoCorrect={false}
+            <PhoneInputField
+              country={country}
+              onCountryChange={onCountry}
+              value={localPhone}
+              onChangeText={onLocalPhone}
+              autoFocus
+              onSubmitEditing={onSendCode}
             />
+            <Text style={styles.helperText}>
+              We'll never share your number. Standard SMS rates may apply.
+            </Text>
             {error && <Text style={styles.error}>{error}</Text>}
             <PrimaryButton label="Send code" onPress={onSendCode} busy={busy} />
           </View>
@@ -402,16 +433,25 @@ function LoginView({
 /* ----- Signup steps ----- */
 
 function StepPhone({
-  name, phone, onName, onPhone, onNext, onBackToLogin, error, busy,
+  name, country, localPhone,
+  onName, onCountry, onLocalPhone,
+  onNext, onBackToLogin, error, busy,
 }: {
-  name: string; phone: string;
-  onName: (v: string) => void; onPhone: (v: string) => void;
+  name: string;
+  country: Country;
+  localPhone: string;
+  onName: (v: string) => void;
+  onCountry: (c: Country) => void;
+  onLocalPhone: (v: string) => void;
   onNext: () => void; onBackToLogin: () => void; error: string | null; busy: boolean;
 }) {
   return (
     <View>
+      <Text style={styles.eyebrow}>Get started</Text>
       <Text style={styles.title}>Create your account</Text>
-      <Text style={styles.subtitle}>We'll send a one-time code to verify your number.</Text>
+      <Text style={styles.subtitle}>
+        Just your name and mobile number — we'll send a one-time code to verify it's you.
+      </Text>
 
       <View style={styles.card}>
         <Field
@@ -420,15 +460,18 @@ function StepPhone({
           onChangeText={onName}
           placeholder="Diana Thompson"
           autoCapitalize="words"
+          returnKeyType="next"
         />
-        <Field
-          label="Mobile number"
-          value={phone}
-          onChangeText={onPhone}
-          placeholder="+31 6 1234 5678"
-          keyboardType="phone-pad"
-          autoCorrect={false}
+        <PhoneInputField
+          country={country}
+          onCountryChange={onCountry}
+          value={localPhone}
+          onChangeText={onLocalPhone}
+          onSubmitEditing={onNext}
         />
+        <Text style={styles.helperText}>
+          By continuing you agree to Lumen Bank's Terms and Privacy Policy.
+        </Text>
         {error && <Text style={styles.error}>{error}</Text>}
         <PrimaryButton label="Send code" onPress={onNext} busy={busy} />
       </View>
@@ -741,20 +784,37 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   brandText: { color: "#fff", fontSize: 16, fontFamily: "Raleway_700Bold", letterSpacing: 0.3 },
+  eyebrow: {
+    color: "rgba(189,31,184,0.95)",
+    fontSize: 12,
+    fontFamily: "Raleway_700Bold",
+    letterSpacing: 1.6,
+    textTransform: "uppercase",
+    marginBottom: spacing.sm,
+  },
   title: {
-    color: "#fff", fontSize: 28, fontFamily: "Raleway_700Bold",
-    letterSpacing: -0.6, marginBottom: spacing.sm,
+    color: "#fff", fontSize: 32, fontFamily: "Raleway_700Bold",
+    letterSpacing: -0.8, marginBottom: spacing.sm, lineHeight: 38,
   },
   subtitle: {
-    color: "rgba(255,255,255,0.72)", fontSize: 14,
-    fontFamily: "Raleway_400Regular", marginBottom: spacing.xl, lineHeight: 20,
+    color: "rgba(255,255,255,0.72)", fontSize: 15,
+    fontFamily: "Raleway_400Regular", marginBottom: spacing.xxl, lineHeight: 22,
   },
   subtitleStrong: { color: "#fff", fontFamily: "Raleway_600SemiBold" },
+  helperText: {
+    color: "rgba(255,255,255,0.5)",
+    fontSize: 12,
+    fontFamily: "Raleway_400Regular",
+    lineHeight: 17,
+    marginTop: -spacing.xs,
+  },
   card: {
     backgroundColor: "rgba(255,255,255,0.04)",
-    borderRadius: 22,
+    borderRadius: 24,
     borderWidth: 1, borderColor: "rgba(255,255,255,0.08)",
-    padding: spacing.xl, gap: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xxl,
+    gap: spacing.lg,
   },
   field: { gap: spacing.xs },
   fieldLabel: { color: "rgba(255,255,255,0.72)", fontSize: 12, fontFamily: "Raleway_500Medium" },

@@ -18,9 +18,9 @@ import { useBankData } from "@/context/BankContext";
 
 const CATEGORIES = [
   { name: "Food & Drink", value: 482, color: "#BD1FB8", icon: "coffee" as const },
-  { name: "Shopping",     value: 364, color: "#ec4899", icon: "shopping-bag" as const },
-  { name: "Transport",    value: 218, color: "#22d3ee", icon: "navigation" as const },
-  { name: "Bills",        value: 356, color: "#fbbf24", icon: "file-text" as const },
+  { name: "Shopping",     value: 364, color: "#d048cb", icon: "shopping-bag" as const },
+  { name: "Transport",    value: 218, color: "#6B099C", icon: "navigation" as const },
+  { name: "Bills",        value: 356, color: "#8b1bbe", icon: "file-text" as const },
 ];
 
 interface CardTx {

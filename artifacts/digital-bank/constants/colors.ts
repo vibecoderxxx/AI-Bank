@@ -181,7 +181,7 @@ const colors = {
  *    5.5:1 (AA)
  *
  * ─── Rewards (`app/(tabs)/rewards.tsx`) ────────────────────────────────
- *  Header (linear gradient `#1a0a3d→#0d1a3a`):
+ *  Header (linear gradient `#3a0a55→#1a0828`; effective mid ≈ #2a0942):
  *    headerLabel 0.75 white → 8.4:1; pointsValue #fff (52pt) → 19:1;
  *    pointsUnit 0.75 white (20pt) → 8.4:1 (AAA)
  *    tierProgressText 0.72 white → ~10:1 (AAA);  tierBar fill = tier color

@@ -99,7 +99,7 @@ export default function NotificationsScreen() {
               styles.row,
               {
                 backgroundColor: colors.card,
-                borderColor: n.unread ? colors.primary + "44" : colors.border,
+                borderColor: n.unread ? colors.accentSoft + "44" : colors.border,
               },
             ]}
           >
@@ -111,7 +111,7 @@ export default function NotificationsScreen() {
               <Text style={[styles.rowDesc, { color: colors.mutedForeground }]}>{n.desc}</Text>
               <Text style={[styles.rowTime, { color: colors.mutedForeground }]}>{n.time}</Text>
             </View>
-            {n.unread && <View style={[styles.dot, { backgroundColor: colors.primary }]} />}
+            {n.unread && <View style={[styles.dot, { backgroundColor: colors.accentSoft }]} />}
           </TouchableOpacity>
         ))}
       </ScrollView>

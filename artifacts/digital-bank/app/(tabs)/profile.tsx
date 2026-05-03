@@ -118,7 +118,7 @@ export default function ProfileScreen() {
               style={[
                 styles.progressBar,
                 {
-                  backgroundColor: colors.primary,
+                  backgroundColor: colors.accentSoft,
                   width: `${Math.min(100, (data.savingsProgress / data.savingsGoal) * 100)}%` as any,
                 },
               ]}

@@ -80,6 +80,94 @@ function formatFullTimestamp(iso: string): string {
   });
 }
 
+function shortDate(d: Date): string {
+  return d.toLocaleDateString("en-EU", { day: "numeric", month: "short" });
+}
+
+function ActivityChart({ items, range }: { items: Transaction[]; range: Range }) {
+  const days = range === "7d" ? 7 : range === "90d" ? 90 : 30;
+
+  const { buckets, totalReceived, totalSent } = useMemo(() => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - (days - 1));
+    const arr: { date: Date; received: number; sent: number }[] = [];
+    for (let i = 0; i < days; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      arr.push({ date: d, received: 0, sent: 0 });
+    }
+    let r = 0;
+    let s = 0;
+    for (const tx of items) {
+      const t = new Date(tx.date).getTime();
+      const idx = Math.floor((t - start.getTime()) / 86_400_000);
+      if (idx < 0 || idx >= days) continue;
+      if (tx.type === "credit") {
+        arr[idx].received += tx.amount;
+        r += tx.amount;
+      } else {
+        const v = Math.abs(tx.amount);
+        arr[idx].sent += v;
+        s += v;
+      }
+    }
+    return { buckets: arr, totalReceived: r, totalSent: s };
+  }, [items, days]);
+
+  const max = Math.max(1, ...buckets.map((b) => Math.max(b.received, b.sent)));
+  const halfH = 56;
+
+  return (
+    <View style={chartStyles.card}>
+      <View style={chartStyles.headerRow}>
+        <View>
+          <Text style={chartStyles.title}>Income vs Spending</Text>
+          <Text style={chartStyles.sub}>Last {days} days</Text>
+        </View>
+        <View style={{ alignItems: "flex-end" }}>
+          <View style={chartStyles.legendItem}>
+            <View style={[chartStyles.legendDot, { backgroundColor: "#22c55e" }]} />
+            <Text style={chartStyles.legendIncome}>+€{formatAmount(totalReceived)}</Text>
+          </View>
+          <View style={chartStyles.legendItem}>
+            <View style={[chartStyles.legendDot, { backgroundColor: "#ef4444" }]} />
+            <Text style={chartStyles.legendSpend}>−€{formatAmount(totalSent)}</Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={chartStyles.plot}>
+        {buckets.map((b, i) => {
+          const upH = (b.received / max) * halfH;
+          const dnH = (b.sent / max) * halfH;
+          return (
+            <View key={i} style={chartStyles.col}>
+              <View style={[chartStyles.halfTop, { height: halfH }]}>
+                {upH > 0 && <View style={[chartStyles.barUp, { height: Math.max(2, upH) }]} />}
+              </View>
+              <View style={chartStyles.axisLine} />
+              <View style={[chartStyles.halfBot, { height: halfH }]}>
+                {dnH > 0 && <View style={[chartStyles.barDn, { height: Math.max(2, dnH) }]} />}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+
+      <View style={chartStyles.xAxisRow}>
+        <Text style={chartStyles.xLabel}>{shortDate(buckets[0].date)}</Text>
+        {days >= 14 && (
+          <Text style={chartStyles.xLabel}>
+            {shortDate(buckets[Math.floor(days / 2)].date)}
+          </Text>
+        )}
+        <Text style={chartStyles.xLabel}>{shortDate(buckets[days - 1].date)}</Text>
+      </View>
+    </View>
+  );
+}
+
 function rangeCutoff(range: Range): number | null {
   if (range === "all") return null;
   const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
@@ -234,6 +322,11 @@ export default function TransactionsScreen() {
             );
           })}
         </ScrollView>
+
+        {/* Chart */}
+        {data.transactions.length > 0 && (
+          <ActivityChart items={filtered} range={range} />
+        )}
 
         {/* List */}
         {grouped.length === 0 ? (
@@ -637,5 +730,99 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontFamily: "Raleway_600SemiBold",
     fontSize: 14,
+  },
+});
+
+const chartStyles = StyleSheet.create({
+  card: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.07)",
+    borderRadius: 18,
+    padding: spacing.lg,
+  },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: spacing.lg,
+  },
+  title: {
+    color: "#fff",
+    fontSize: 14,
+    fontFamily: "Raleway_700Bold",
+  },
+  sub: {
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 11,
+    fontFamily: "Raleway_500Medium",
+    marginTop: 2,
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 2,
+  },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendIncome: {
+    color: "#22c55e",
+    fontSize: 12,
+    fontFamily: "Raleway_700Bold",
+  },
+  legendSpend: {
+    color: "#ef4444",
+    fontSize: 12,
+    fontFamily: "Raleway_700Bold",
+  },
+  plot: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 2,
+    marginTop: spacing.xs,
+  },
+  col: { flex: 1, alignItems: "center" },
+  halfTop: {
+    width: "100%",
+    justifyContent: "flex-end",
+    alignItems: "center",
+  },
+  halfBot: {
+    width: "100%",
+    justifyContent: "flex-start",
+    alignItems: "center",
+  },
+  axisLine: {
+    width: "100%",
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.12)",
+  },
+  barUp: {
+    width: "70%",
+    minWidth: 4,
+    maxWidth: 12,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
+    backgroundColor: "#22c55e",
+  },
+  barDn: {
+    width: "70%",
+    minWidth: 4,
+    maxWidth: 12,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+    backgroundColor: "#ef4444",
+  },
+  xAxisRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: spacing.sm,
+  },
+  xLabel: {
+    color: "rgba(255,255,255,0.5)",
+    fontSize: 10,
+    fontFamily: "Raleway_500Medium",
   },
 });

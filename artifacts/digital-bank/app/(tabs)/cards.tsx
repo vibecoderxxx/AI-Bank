@@ -307,9 +307,11 @@ export default function CardsScreen() {
         <View style={styles.dotsRow}>
           {cards.map((_, i) => {
             const dotInputRange = [(i - 1) * snap, i * snap, (i + 1) * snap];
-            const dotW = scrollX.interpolate({
+            // Animate scaleX (native-driver compatible) instead of width,
+            // which the native animated module rejects.
+            const dotScaleX = scrollX.interpolate({
               inputRange: dotInputRange,
-              outputRange: [6, 22, 6],
+              outputRange: [1, 22 / 6, 1],
               extrapolate: "clamp",
             });
             const dotOp = scrollX.interpolate({
@@ -322,7 +324,11 @@ export default function CardsScreen() {
                 key={i}
                 style={[
                   styles.dot,
-                  { width: dotW, opacity: dotOp, backgroundColor: CARD_THEMES[i % CARD_THEMES.length].accent },
+                  {
+                    opacity: dotOp,
+                    backgroundColor: CARD_THEMES[i % CARD_THEMES.length].accent,
+                    transform: [{ scaleX: dotScaleX }],
+                  },
                 ]}
               />
             );
@@ -576,7 +582,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     marginTop: spacing.md,
   },
-  dot: { height: 6, borderRadius: 3 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
 
   controlsCard: {
     borderRadius: 18,

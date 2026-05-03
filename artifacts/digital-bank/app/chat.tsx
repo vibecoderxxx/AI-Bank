@@ -610,6 +610,7 @@ export default function ChatScreen() {
   const { addTransaction, createTikkie, markTikkiePaid } = useBankData();
   const inputRef = useRef<TextInput>(null);
   const recordingRef = useRef<Audio.Recording | null>(null);
+  const ttsSoundRef = useRef<Audio.Sound | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const listRef = useRef<FlatList>(null);
 
@@ -631,7 +632,35 @@ export default function ChatScreen() {
     }
   }, [isRecording]);
 
-  const sendMessage = useCallback(async (text?: string, imageUri?: string) => {
+  const speakReply = useCallback(async (text: string) => {
+    if (!text || !text.trim()) return;
+    try {
+      const res = await fetch(`${BASE_URL}/api/openai/tts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { audio?: string };
+      if (!data.audio) return;
+      try { await ttsSoundRef.current?.unloadAsync(); } catch {}
+      ttsSoundRef.current = null;
+      await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
+      const { sound } = await Audio.Sound.createAsync(
+        { uri: `data:audio/mpeg;base64,${data.audio}` },
+        { shouldPlay: true }
+      );
+      ttsSoundRef.current = sound;
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded && status.didJustFinish) {
+          sound.unloadAsync().catch(() => {});
+          if (ttsSoundRef.current === sound) ttsSoundRef.current = null;
+        }
+      });
+    } catch {}
+  }, []);
+
+  const sendMessage = useCallback(async (text?: string, imageUri?: string, viaVoice?: boolean) => {
     const content = (text || input).trim();
     const imgUri = imageUri || attachedImage;
     if (!content && !imgUri) return;
@@ -724,6 +753,7 @@ export default function ChatScreen() {
               ...prev,
             ]);
             setStreamingContent("");
+            if (viaVoice && full) speakReply(full);
           }
         } catch {}
       };
@@ -751,6 +781,7 @@ export default function ChatScreen() {
             { id: (Date.now() + 3).toString(), role: "assistant", content: full },
             ...prev,
           ]);
+          if (viaVoice) speakReply(full);
           return "";
         }
         return cur;
@@ -764,7 +795,7 @@ export default function ChatScreen() {
     } finally {
       setIsLoading(false);
     }
-  }, [input, isLoading, attachedImage, createTikkie]);
+  }, [input, isLoading, attachedImage, createTikkie, speakReply]);
 
   const handleTikkieCopy = useCallback(async (messageId: string) => {
     const target = messagesRef.current.find((m) => m.id === messageId);
@@ -1003,8 +1034,8 @@ export default function ChatScreen() {
       });
       const data = await res.json();
       if (data.text) {
-        setInput((prev) => (prev ? `${prev} ${data.text}` : data.text));
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        sendMessage(data.text, undefined, true);
       }
     } catch {
       Alert.alert("Transcription failed", "Could not convert speech to text.");

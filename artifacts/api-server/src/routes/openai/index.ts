@@ -205,12 +205,46 @@ router.post("/transcribe", async (req, res) => {
     const file = await toFile(buffer, `recording.${ext}`, { type: mimeType || "audio/m4a" });
     const transcription = await openai.audio.transcriptions.create({
       file,
-      model: "whisper-1",
+      model: "gpt-4o-mini-transcribe",
     });
     res.json({ text: transcription.text });
   } catch (err) {
     req.log.error({ err }, "Failed to transcribe audio");
     res.status(500).json({ error: "Failed to transcribe audio" });
+  }
+});
+
+router.post("/tts", async (req, res) => {
+  const { text } = req.body as { text?: string };
+  if (!text || !text.trim()) {
+    res.status(400).json({ error: "No text provided" });
+    return;
+  }
+  try {
+    const trimmed = text.length > 1500 ? text.slice(0, 1500) : text;
+    const completion = await openai.chat.completions.create({
+      model: "gpt-audio",
+      modalities: ["text", "audio"],
+      audio: { voice: "alloy", format: "mp3" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are a text-to-speech engine. Read the user's message aloud verbatim in a friendly, natural tone. Do not add any commentary, greetings, or extra words.",
+        },
+        { role: "user", content: trimmed },
+      ],
+    } as Parameters<typeof openai.chat.completions.create>[0]);
+
+    const audioData = (completion.choices[0]?.message as unknown as { audio?: { data?: string } })?.audio?.data;
+    if (!audioData) {
+      res.status(500).json({ error: "No audio returned" });
+      return;
+    }
+    res.json({ audio: audioData, mimeType: "audio/mpeg" });
+  } catch (err) {
+    req.log.error({ err }, "Failed to synthesize speech");
+    res.status(500).json({ error: "Failed to synthesize speech" });
   }
 });
 

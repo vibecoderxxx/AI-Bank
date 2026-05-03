@@ -1,9 +1,13 @@
 import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
+import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -34,6 +38,7 @@ type MenuEntry = {
   label: string;
   desc: string;
   action: MenuAction;
+  tint?: "primary" | "accent" | "success" | "warning" | "neutral";
 };
 
 function formatIbanForDisplay(iban: string): string {
@@ -47,6 +52,16 @@ function initialsOf(name: string): string {
   const last = parts.length > 1 ? parts[parts.length - 1][0] ?? "" : "";
   return (first + last).toUpperCase() || first.toUpperCase();
 }
+
+function formatEuro(n: number): string {
+  return `€${Math.round(n).toLocaleString("en-US")}`;
+}
+
+const tap = () => {
+  if (Platform.OS !== "web") {
+    Haptics.selectionAsync().catch(() => {});
+  }
+};
 
 export default function ProfileScreen() {
   const colors = useColors();
@@ -62,11 +77,28 @@ export default function ProfileScreen() {
   const [editPhone, setEditPhone] = useState("");
   const [editAddress, setEditAddress] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
+  const [ibanCopied, setIbanCopied] = useState(false);
 
   const displayName = data.accountName || user?.name || "";
   const displayEmail = data.email || user?.email || "";
+  const ibanRaw = (user?.iban ?? "").replace(/\s+/g, "");
   const ibanDisplay = formatIbanForDisplay(user?.iban ?? "");
   const initials = initialsOf(displayName);
+
+  // Subtle breathing glow behind the avatar.
+  const glow = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 0, duration: 2400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [glow]);
+  const glowScale = glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
+  const glowOpacity = glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.6] });
 
   const openEdit = useCallback(() => {
     setEditName(displayName);
@@ -91,6 +123,27 @@ export default function ProfileScreen() {
     setInfoModal({ title: "Profile updated", body: "Your personal information has been saved." });
   }, [editName, editEmail, editPhone, editAddress, updateProfile]);
 
+  const copyIban = useCallback(async () => {
+    if (!ibanRaw) return;
+    tap();
+    await Clipboard.setStringAsync(ibanRaw);
+    setIbanCopied(true);
+    setTimeout(() => setIbanCopied(false), 1600);
+  }, [ibanRaw]);
+
+  const shareIban = useCallback(async () => {
+    if (!ibanRaw) return;
+    tap();
+    try {
+      await Share.share({
+        title: "My IBAN",
+        message: `${displayName ? `${displayName}\n` : ""}IBAN: ${ibanDisplay}\nBIC: LULUNL2A`,
+      });
+    } catch {
+      /* noop */
+    }
+  }, [ibanRaw, ibanDisplay, displayName]);
+
   const kycLabel =
     data.kycStatus === "verified" ? "Verified" :
     data.kycStatus === "pending" ? "Pending review" : "Not verified — start now";
@@ -104,12 +157,14 @@ export default function ProfileScreen() {
           label: "Personal Information",
           desc: "Name, phone, email, address",
           action: { kind: "editProfile" },
+          tint: "primary",
         },
         {
           icon: "user-check",
           label: "Verify Identity",
           desc: kycLabel,
           action: { kind: "route", path: "/kyc" },
+          tint: data.kycStatus === "verified" ? "success" : "warning",
         },
         {
           icon: "shield",
@@ -120,6 +175,7 @@ export default function ProfileScreen() {
             title: "Security",
             body: "PIN: ••••\nFace ID: Enabled\n2FA via SMS: Enabled\nLast login: just now from this device",
           },
+          tint: "primary",
         },
         {
           icon: "bell",
@@ -130,6 +186,7 @@ export default function ProfileScreen() {
             title: "Notifications",
             body: "Transactions: On\nMonthly statement: On\nMarketing: Off\nSecurity alerts: On",
           },
+          tint: "accent",
         },
       ],
     },
@@ -141,18 +198,21 @@ export default function ProfileScreen() {
           label: "Statements",
           desc: "Download CSV of recent activity",
           action: { kind: "statement" },
+          tint: "primary",
         },
         {
           icon: "credit-card",
           label: "Account details",
           desc: "Share your IBAN",
           action: { kind: "route", path: "/account-details" },
+          tint: "accent",
         },
         {
           icon: "percent",
           label: "Rewards & Cashback",
           desc: "View your earnings",
           action: { kind: "route", path: "/(tabs)/rewards" },
+          tint: "success",
         },
       ],
     },
@@ -164,6 +224,7 @@ export default function ProfileScreen() {
           label: "Help & Support",
           desc: "Chat with our AI assistant",
           action: { kind: "route", path: "/chat" },
+          tint: "accent",
         },
         {
           icon: "info",
@@ -174,6 +235,7 @@ export default function ProfileScreen() {
             title: "About",
             body: "Lulu Bank\nVersion 1.0.0\n\nMade in Europe ♥",
           },
+          tint: "neutral",
         },
       ],
     },
@@ -218,6 +280,7 @@ export default function ProfileScreen() {
   }, [data.transactions]);
 
   const handleAction = useCallback((action: MenuAction) => {
+    tap();
     if (action.kind === "route") {
       router.push(action.path as never);
     } else if (action.kind === "alert") {
@@ -236,13 +299,12 @@ export default function ProfileScreen() {
     try {
       await signOut();
       setLogoutOpen(false);
-      // AuthGate will swap to the auth screen automatically once token clears.
     } finally {
       setSigningOut(false);
     }
   }, [signOut]);
 
-  // 67/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.
+  // 67/34 are raw web fallbacks emulating iOS safe-area insets.
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -254,103 +316,231 @@ export default function ProfileScreen() {
     })
     .reduce((s, t) => s + Math.abs(t.amount), 0);
 
+  const savingsPct = Math.min(100, Math.round((data.savingsProgress / data.savingsGoal) * 100));
+
+  const tintBg = (t: MenuEntry["tint"]) => {
+    switch (t) {
+      case "accent":  return "rgba(189, 31, 184, 0.18)";
+      case "success": return "rgba(52, 211, 153, 0.16)";
+      case "warning": return "rgba(251, 191, 36, 0.18)";
+      case "neutral": return "rgba(255, 255, 255, 0.08)";
+      case "primary":
+      default:        return "rgba(139, 27, 190, 0.20)";
+    }
+  };
+  const tintFg = (t: MenuEntry["tint"]) => {
+    switch (t) {
+      case "accent":  return colors.accentSoft;
+      case "success": return colors.success;
+      case "warning": return colors.warning;
+      case "neutral": return colors.foreground;
+      case "primary":
+      default:        return "#c084fc";
+    }
+  };
+
+  const quickActions: { icon: string; label: string; onPress: () => void; tint: MenuEntry["tint"] }[] = [
+    { icon: "copy",        label: ibanCopied ? "Copied" : "Copy IBAN", onPress: copyIban,             tint: "primary" },
+    { icon: "share-2",     label: "Share",                              onPress: shareIban,            tint: "accent"  },
+    { icon: "download",    label: "Statement",                          onPress: downloadStatement,    tint: "success" },
+    { icon: "message-circle", label: "Help",                            onPress: () => { tap(); router.push("/chat" as never); }, tint: "warning" },
+  ];
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: bottomPadding + 90 }}
+      contentContainerStyle={{ paddingBottom: bottomPadding + 96 }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Hero Header */}
+      {/* Hero */}
       <LinearGradient
-        colors={[colors.gradientStart, colors.gradientEnd]}
+        colors={["#4a0a6a", "#2a0640", colors.background]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.header, { paddingTop: topPadding + spacing.lg }]}
+        style={[styles.hero, { paddingTop: topPadding + spacing.md }]}
       >
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color="rgba(255,255,255,0.9)" />
-        </TouchableOpacity>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initials}</Text>
+        {/* Decorative orbs */}
+        <View style={styles.orbA} pointerEvents="none" />
+        <View style={styles.orbB} pointerEvents="none" />
+
+        <View style={styles.heroTopRow}>
+          <TouchableOpacity onPress={() => { tap(); router.back(); }} style={styles.heroIconBtn} activeOpacity={0.7}>
+            <Feather name="arrow-left" size={20} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.heroTitle}>Profile</Text>
+          <TouchableOpacity onPress={() => handleAction({ kind: "editProfile" })} style={styles.heroIconBtn} activeOpacity={0.7}>
+            <Feather name="edit-2" size={18} color="#fff" />
+          </TouchableOpacity>
         </View>
-        <Text style={styles.headerName}>{displayName || "Your account"}</Text>
-        <Text style={styles.headerEmail}>{displayEmail}</Text>
-        <TouchableOpacity
-          style={styles.verifiedBadge}
-          onPress={() => data.kycStatus !== "verified" && router.push("/kyc" as never)}
-          activeOpacity={data.kycStatus === "verified" ? 1 : 0.7}
-        >
-          <Feather
-            name={data.kycStatus === "verified" ? "check-circle" : "alert-circle"}
-            size={12}
-            color={data.kycStatus === "verified" ? "#4ade80" : "#fbbf24"}
+
+        <View style={styles.avatarWrap}>
+          <Animated.View
+            style={[
+              styles.avatarGlow,
+              { transform: [{ scale: glowScale }], opacity: glowOpacity },
+            ]}
           />
-          <Text style={styles.verifiedText}>
-            {data.kycStatus === "verified" ? "Verified Account" : "Tap to verify identity"}
-          </Text>
-        </TouchableOpacity>
-        {ibanDisplay ? (
-          <View style={styles.verifiedBadge}>
-            <Feather name="credit-card" size={12} color="#a78bfa" />
-            <Text style={styles.verifiedText}>{ibanDisplay}</Text>
+          <LinearGradient
+            colors={[colors.primarySoft, colors.accent]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.avatarRing}
+          >
+            <View style={[styles.avatar, { backgroundColor: "#1a0628" }]}>
+              <Text style={styles.avatarText}>{initials}</Text>
+            </View>
+          </LinearGradient>
+        </View>
+
+        <Text style={styles.headerName}>{displayName || "Your account"}</Text>
+        {displayEmail ? <Text style={styles.headerEmail}>{displayEmail}</Text> : null}
+
+        <View style={styles.heroBadges}>
+          <TouchableOpacity
+            style={[
+              styles.badge,
+              {
+                backgroundColor: data.kycStatus === "verified"
+                  ? "rgba(52, 211, 153, 0.16)"
+                  : "rgba(251, 191, 36, 0.16)",
+              },
+            ]}
+            onPress={() => data.kycStatus !== "verified" && router.push("/kyc" as never)}
+            activeOpacity={data.kycStatus === "verified" ? 1 : 0.7}
+          >
+            <Feather
+              name={data.kycStatus === "verified" ? "check-circle" : "alert-circle"}
+              size={12}
+              color={data.kycStatus === "verified" ? colors.success : colors.warning}
+            />
+            <Text
+              style={[
+                styles.badgeText,
+                { color: data.kycStatus === "verified" ? colors.success : colors.warning },
+              ]}
+            >
+              {data.kycStatus === "verified" ? "Verified" : "Verify identity"}
+            </Text>
+          </TouchableOpacity>
+
+          <View style={[styles.badge, { backgroundColor: "rgba(255,255,255,0.10)" }]}>
+            <Feather name="star" size={11} color="#fcd34d" />
+            <Text style={[styles.badgeText, { color: "#e9d5ff" }]}>Lulu Member</Text>
           </View>
-        ) : null}
+        </View>
       </LinearGradient>
 
+      {/* IBAN tile */}
+      {ibanDisplay ? (
+        <Pressable
+          onPress={copyIban}
+          style={[styles.ibanCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+        >
+          <View style={styles.ibanLeft}>
+            <Text style={[styles.ibanLabel, { color: colors.mutedForeground }]}>IBAN</Text>
+            <Text style={[styles.ibanValue, { color: colors.foreground }]} numberOfLines={1}>
+              {ibanDisplay}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.ibanBtn,
+              { backgroundColor: ibanCopied ? "rgba(52, 211, 153, 0.16)" : "rgba(139, 27, 190, 0.20)" },
+            ]}
+          >
+            <Feather
+              name={ibanCopied ? "check" : "copy"}
+              size={16}
+              color={ibanCopied ? colors.success : "#c084fc"}
+            />
+          </View>
+        </Pressable>
+      ) : null}
+
+      {/* Quick actions */}
+      <View style={styles.quickRow}>
+        {quickActions.map((a) => (
+          <TouchableOpacity
+            key={a.label}
+            style={styles.quickItem}
+            activeOpacity={0.75}
+            onPress={a.onPress}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: tintBg(a.tint) }]}>
+              <Feather name={a.icon as any} size={18} color={tintFg(a.tint)} />
+            </View>
+            <Text style={[styles.quickLabel, { color: colors.foreground }]} numberOfLines={1}>
+              {a.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       {/* Stats */}
-      <View style={[styles.statsCard, { backgroundColor: colors.card, shadowColor: colors.border }]}>
+      <View style={[styles.statsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.statItem}>
-          <Text style={[styles.statValue, { color: colors.foreground }]}>
-            €{data.balance.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Balance</Text>
+          <Text style={[styles.statValue, { color: colors.foreground }]} numberOfLines={1}>
+            {formatEuro(data.balance)}
           </Text>
-          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Total Balance</Text>
         </View>
         <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
         <View style={styles.statItem}>
-          <Text style={[styles.statValue, { color: colors.foreground }]}>{data.transactions.length}</Text>
           <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Transactions</Text>
+          <Text style={[styles.statValue, { color: colors.foreground }]}>{data.transactions.length}</Text>
         </View>
         <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
         <View style={styles.statItem}>
-          <Text style={[styles.statValue, { color: colors.destructive }]}>€{spendThisMonth.toFixed(0)}</Text>
-          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Spent This Month</Text>
+          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Spent (mo)</Text>
+          <Text style={[styles.statValue, { color: colors.accentSoft }]} numberOfLines={1}>
+            {formatEuro(spendThisMonth)}
+          </Text>
         </View>
       </View>
 
-      {/* Savings Progress */}
+      {/* Savings goal */}
       <View style={styles.sectionPad}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Savings Goal</Text>
-        <View style={[styles.savingsCard, { backgroundColor: colors.card, shadowColor: colors.border }]}>
+        <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Savings goal</Text>
+          <Text style={[styles.sectionMeta, { color: colors.mutedForeground }]}>{savingsPct}% reached</Text>
+        </View>
+        <View style={[styles.savingsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.savingsHeader}>
-            <View>
+            <View style={styles.savingsIcon}>
+              <Feather name="target" size={18} color={colors.accentSoft} />
+            </View>
+            <View style={{ flex: 1 }}>
               <Text style={[styles.savingsTitle, { color: colors.foreground }]}>Emergency Fund</Text>
               <Text style={[styles.savingsProgress, { color: colors.mutedForeground }]}>
-                €{data.savingsProgress.toLocaleString()} of €{data.savingsGoal.toLocaleString()}
+                {formatEuro(data.savingsProgress)} of {formatEuro(data.savingsGoal)}
               </Text>
             </View>
-            <Text style={[styles.savingsPct, { color: colors.foreground }]}>
-              {Math.round((data.savingsProgress / data.savingsGoal) * 100)}%
-            </Text>
+            <Text style={[styles.savingsPct, { color: colors.foreground }]}>{savingsPct}%</Text>
           </View>
-          <View style={[styles.progressTrack, { backgroundColor: colors.secondary }]}>
-            <View
+          <View style={[styles.progressTrack, { backgroundColor: "rgba(255,255,255,0.06)" }]}>
+            <LinearGradient
+              colors={[colors.primarySoft, colors.accent]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
               style={[
                 styles.progressBar,
-                {
-                  backgroundColor: colors.accentSoft,
-                  width: `${Math.min(100, (data.savingsProgress / data.savingsGoal) * 100)}%` as any,
-                },
+                { width: `${Math.min(100, savingsPct)}%` as any },
               ]}
             />
           </View>
+          <Text style={[styles.savingsHint, { color: colors.mutedForeground }]}>
+            {formatEuro(Math.max(0, data.savingsGoal - data.savingsProgress))} to reach your goal
+          </Text>
         </View>
       </View>
 
       {/* Menu */}
       {menuGroups.map((group) => (
         <View key={group.section} style={styles.sectionPad}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{group.section}</Text>
-          <View style={[styles.menuCard, { backgroundColor: colors.card, shadowColor: colors.border }]}>
+          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
+            {group.section.toUpperCase()}
+          </Text>
+          <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {group.items.map((item, idx) => (
               <TouchableOpacity
                 key={item.label}
@@ -361,12 +551,14 @@ export default function ProfileScreen() {
                 activeOpacity={0.7}
                 onPress={() => handleAction(item.action)}
               >
-                <View style={[styles.menuIcon, { backgroundColor: colors.secondary }]}>
-                  <Feather name={item.icon as any} size={18} color={colors.foreground} />
+                <View style={[styles.menuIcon, { backgroundColor: tintBg(item.tint) }]}>
+                  <Feather name={item.icon as any} size={18} color={tintFg(item.tint)} />
                 </View>
                 <View style={styles.menuInfo}>
                   <Text style={[styles.menuLabel, { color: colors.foreground }]}>{item.label}</Text>
-                  <Text style={[styles.menuDesc, { color: colors.mutedForeground }]}>{item.desc}</Text>
+                  <Text style={[styles.menuDesc, { color: colors.mutedForeground }]} numberOfLines={1}>
+                    {item.desc}
+                  </Text>
                 </View>
                 <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
               </TouchableOpacity>
@@ -378,13 +570,16 @@ export default function ProfileScreen() {
       {/* Log Out */}
       <View style={[styles.sectionPad, { paddingBottom: spacing.sm }]}>
         <TouchableOpacity
-          style={[styles.logoutBtn, { backgroundColor: "#fee2e2" }]}
+          style={[styles.logoutBtn, { borderColor: "rgba(248, 113, 113, 0.30)" }]}
           activeOpacity={0.8}
           onPress={() => handleAction({ kind: "logout" })}
         >
-          <Feather name="log-out" size={18} color="#ef4444" />
-          <Text style={styles.logoutText}>Log Out</Text>
+          <Feather name="log-out" size={18} color={colors.destructive} />
+          <Text style={[styles.logoutText, { color: colors.destructive }]}>Log out</Text>
         </TouchableOpacity>
+        <Text style={[styles.footNote, { color: colors.mutedForeground }]}>
+          Lulu Bank · v1.0.0 · Made in Europe ♥
+        </Text>
       </View>
 
       <Modal visible={!!infoModal} transparent animationType="fade" onRequestClose={() => setInfoModal(null)}>
@@ -489,7 +684,7 @@ export default function ProfileScreen() {
                 <Text style={[styles.modalBtnText, { color: colors.foreground }]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.modalBtn, { backgroundColor: "#ef4444", flex: 1, opacity: signingOut ? 0.6 : 1 }]}
+                style={[styles.modalBtn, { backgroundColor: colors.destructive, flex: 1, opacity: signingOut ? 0.6 : 1 }]}
                 onPress={confirmLogout}
                 activeOpacity={0.85}
                 disabled={signingOut}
@@ -506,93 +701,213 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
+
+  // Hero
+  hero: {
     paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xxxl,
+    paddingBottom: spacing.xxxl + spacing.lg,
     alignItems: "center",
+    overflow: "hidden",
   },
-  backBtn: {
-    alignSelf: "flex-start",
+  // 220 / -60 / 200 / -40 are decorative orb sizes/offsets, not spacing tokens.
+  orbA: {
+    position: "absolute",
+    width: 220, height: 220, borderRadius: 110,
+    backgroundColor: "rgba(189, 31, 184, 0.18)",
+    top: -60, right: -60,
+  },
+  orbB: {
+    position: "absolute",
+    width: 200, height: 200, borderRadius: 100,
+    backgroundColor: "rgba(107, 9, 156, 0.22)",
+    top: 40, left: -40,
+  },
+  heroTopRow: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: spacing.xl,
+  },
+  heroIconBtn: {
+    width: 38, height: 38, borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.10)",
+    alignItems: "center", justifyContent: "center",
+  },
+  heroTitle: {
+    color: "#fff", fontSize: 16, fontFamily: "Raleway_600SemiBold", letterSpacing: 0.3,
+  },
+
+  avatarWrap: {
+    width: 112, height: 112,
+    alignItems: "center", justifyContent: "center",
     marginBottom: spacing.lg,
-    padding: spacing.xs,
+  },
+  avatarGlow: {
+    position: "absolute",
+    width: 112, height: 112, borderRadius: 56,
+    backgroundColor: "#BD1FB8",
+  },
+  avatarRing: {
+    width: 100, height: 100, borderRadius: 50,
+    alignItems: "center", justifyContent: "center",
+    padding: 3,
   },
   avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: spacing.md,
+    width: 94, height: 94, borderRadius: 47,
+    alignItems: "center", justifyContent: "center",
   },
-  avatarText: { color: "#fff", fontSize: 28, fontFamily: "Raleway_700Bold" },
-  headerName: { color: "#fff", fontSize: 20, fontFamily: "Raleway_700Bold" },
-  headerEmail: { color: "rgba(255,255,255,0.7)", fontSize: 13, marginTop: spacing.xs },
-  verifiedBadge: {
+  avatarText: { color: "#fff", fontSize: 32, fontFamily: "Raleway_700Bold", letterSpacing: 1 },
+
+  headerName: { color: "#fff", fontSize: 22, fontFamily: "Raleway_700Bold", marginTop: spacing.xs },
+  headerEmail: { color: "rgba(255,255,255,0.72)", fontSize: 13, marginTop: spacing.xs, fontFamily: "Raleway_400Regular" },
+
+  heroBadges: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+  badge: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    marginTop: spacing.sm,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderRadius: 12,
+    borderRadius: 999,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.xs + 2,
   },
-  verifiedText: { color: "#e9d5ff", fontSize: 12, fontFamily: "Raleway_500Medium" },
-  statsCard: {
+  badgeText: { fontSize: 12, fontFamily: "Raleway_600SemiBold", letterSpacing: 0.2 },
+
+  // IBAN tile
+  ibanCard: {
     marginHorizontal: spacing.xl,
     marginTop: -spacing.xxl,
-    borderRadius: 20,
-    padding: spacing.xl,
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg,
     flexDirection: "row",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
+    alignItems: "center",
+    gap: spacing.md,
   },
-  statItem: { flex: 1, alignItems: "center" },
-  statValue: { fontSize: 16, fontFamily: "Raleway_700Bold" },
-  statLabel: { fontSize: 11, marginTop: spacing.xs, textAlign: "center" },
-  statDivider: { width: 1, marginHorizontal: spacing.xs },
-  sectionPad: { paddingHorizontal: spacing.xl, marginTop: spacing.xxxl },
-  sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },
+  ibanLeft: { flex: 1, minWidth: 0 },
+  ibanLabel: { fontSize: 11, fontFamily: "Raleway_600SemiBold", letterSpacing: 1.2, marginBottom: spacing.xs },
+  ibanValue: { fontSize: 15, fontFamily: "Raleway_600SemiBold", letterSpacing: 0.6 },
+  ibanBtn: {
+    width: 40, height: 40, borderRadius: 12,
+    alignItems: "center", justifyContent: "center",
+  },
+
+  // Quick actions
+  quickRow: {
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  quickItem: { flex: 1, alignItems: "center", gap: spacing.sm },
+  quickIcon: {
+    width: 52, height: 52, borderRadius: 16,
+    alignItems: "center", justifyContent: "center",
+  },
+  quickLabel: { fontSize: 11, fontFamily: "Raleway_600SemiBold", textAlign: "center" },
+
+  // Stats
+  statsCard: {
+    marginHorizontal: spacing.xl,
+    marginTop: spacing.xl,
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.md,
+    flexDirection: "row",
+    alignItems: "stretch",
+  },
+  statItem: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xs },
+  statLabel: { fontSize: 11, fontFamily: "Raleway_500Medium", letterSpacing: 0.4, marginBottom: spacing.sm },
+  statValue: { fontSize: 17, fontFamily: "Raleway_700Bold" },
+  statDivider: { width: 1, marginVertical: spacing.xs },
+
+  // Sections
+  sectionPad: { paddingHorizontal: spacing.xl, marginTop: spacing.xxl },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    marginBottom: spacing.md,
+  },
+  sectionTitle: { fontSize: 16, fontFamily: "Raleway_700Bold" },
+  sectionMeta: { fontSize: 12, fontFamily: "Raleway_500Medium" },
+  sectionLabel: {
+    fontSize: 11,
+    fontFamily: "Raleway_600SemiBold",
+    letterSpacing: 1.4,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.xs,
+  },
+
+  // Savings
   savingsCard: {
-    borderRadius: 16,
+    borderRadius: 18,
+    borderWidth: 1,
     padding: spacing.lg,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
   },
-  savingsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: spacing.md },
+  savingsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  savingsIcon: {
+    width: 38, height: 38, borderRadius: 12,
+    backgroundColor: "rgba(189, 31, 184, 0.16)",
+    alignItems: "center", justifyContent: "center",
+  },
   savingsTitle: { fontSize: 15, fontFamily: "Raleway_600SemiBold" },
-  savingsProgress: { fontSize: 12, marginTop: spacing.xs },
-  savingsPct: { fontSize: 24, fontFamily: "Raleway_700Bold" },
-  progressTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
-  progressBar: { height: 8, borderRadius: 4 },
+  savingsProgress: { fontSize: 12, marginTop: 2, fontFamily: "Raleway_400Regular" },
+  savingsPct: { fontSize: 22, fontFamily: "Raleway_700Bold" },
+  progressTrack: { height: 8, borderRadius: 999, overflow: "hidden" },
+  progressBar: { height: 8, borderRadius: 999 },
+  savingsHint: {
+    marginTop: spacing.md,
+    fontSize: 12,
+    fontFamily: "Raleway_500Medium",
+  },
+
+  // Menu
   menuCard: {
-    borderRadius: 16,
+    borderRadius: 18,
+    borderWidth: 1,
     overflow: "hidden",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
   },
   menuItem: { flexDirection: "row", alignItems: "center", padding: spacing.lg, gap: spacing.md },
   menuItemBorder: { borderBottomWidth: 1 },
-  menuIcon: { width: 42, height: 42, borderRadius: 11, justifyContent: "center", alignItems: "center" },
-  menuInfo: { flex: 1 },
-  menuLabel: { fontSize: 15, fontFamily: "Raleway_500Medium" },
-  menuDesc: { fontSize: 12, marginTop: spacing.xs },
+  menuIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: "center", alignItems: "center" },
+  menuInfo: { flex: 1, minWidth: 0 },
+  menuLabel: { fontSize: 14.5, fontFamily: "Raleway_600SemiBold" },
+  menuDesc: { fontSize: 12, marginTop: 2, fontFamily: "Raleway_400Regular" },
+
+  // Logout & footer
   logoutBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    borderRadius: 16,
-    padding: spacing.lg,
+    borderRadius: 14,
+    paddingVertical: spacing.md + 2,
+    borderWidth: 1,
+    backgroundColor: "transparent",
   },
-  logoutText: { color: "#ef4444", fontSize: 16, fontFamily: "Raleway_600SemiBold" },
+  logoutText: { fontSize: 14, fontFamily: "Raleway_600SemiBold" },
+  footNote: {
+    textAlign: "center",
+    fontSize: 11,
+    marginTop: spacing.lg,
+    fontFamily: "Raleway_500Medium",
+    letterSpacing: 0.3,
+  },
+
+  // Modals
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.55)",
@@ -628,5 +943,5 @@ const styles = StyleSheet.create({
     fontFamily: "Raleway_400Regular",
   },
   fieldInputMulti: { minHeight: 60, textAlignVertical: "top" },
-  fieldError: { color: "#ef4444", fontSize: 12, marginTop: spacing.sm, fontFamily: "Raleway_500Medium" },
+  fieldError: { color: "#f87171", fontSize: 12, marginTop: spacing.sm, fontFamily: "Raleway_500Medium" },
 });

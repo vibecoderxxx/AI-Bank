@@ -1344,7 +1344,7 @@ export default function ChatScreen() {
             </View>
           </View>
 
-          <Text style={styles.footerText}>Powered by AI · Not financial advice</Text>
+          <Text style={styles.footerText}>Made in Europe ♥</Text>
         </View>
       </KeyboardAvoidingView>
 

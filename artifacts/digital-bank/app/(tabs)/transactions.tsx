@@ -17,10 +17,10 @@ import Svg, { Circle, G } from "react-native-svg";
 import { useBankData } from "@/context/BankContext";
 
 const CATEGORIES = [
-  { name: "Food & Drink", value: 482, color: "#BD1FB8", icon: "coffee" as const },
-  { name: "Shopping",     value: 364, color: "#d048cb", icon: "shopping-bag" as const },
-  { name: "Transport",    value: 218, color: "#6B099C", icon: "navigation" as const },
-  { name: "Bills",        value: 356, color: "#8b1bbe", icon: "file-text" as const },
+  { name: "Food & Drink", value: 482, color: "#fb7185", icon: "coffee" as const },
+  { name: "Shopping",     value: 364, color: "#22d3ee", icon: "shopping-bag" as const },
+  { name: "Transport",    value: 218, color: "#fbbf24", icon: "navigation" as const },
+  { name: "Bills",        value: 356, color: "#a78bfa", icon: "file-text" as const },
 ];
 
 interface CardTx {

@@ -42,7 +42,9 @@ const colors = {
 
     // primary brand color, used as button bg / accents -> 4.7:1 (AA UI)
     primary: "#a855f7",
-    // text on primary surface -> 4.6:1 on #a855f7 (AA large/UI)
+    // text on primary surface -> ~3.96:1 on #a855f7 (AA UI / large text only;
+    // FAILS AA for normal/small text — use a dark foreground like base #0a0612
+    // (~5.07:1) for small labels, e.g. the redeem button text in rewards.tsx)
     primaryForeground: "#ffffff",
 
     // muted surface for chips / pills (non-text)
@@ -162,6 +164,8 @@ const colors = {
  *    gradient; worst case Platinum #8b5cf6 measured ~3.7:1 (FAIL AA).
  *    Switched name text to #fff (≥10:1 on every tier tint) and kept the
  *    colored dot as the tier indicator.
+ *  Membership Tiers section (on `colors.card` #1a1226):
+ *    sectionTitle `foreground` #fff on card → 17.4:1 (AAA)
  *  Membership Tiers ladder (on `colors.card` #1a1226):
  *    Active tier label was `tier.color`. Worst case Platinum #8b5cf6 on
  *    card measured ~4.28:1 (FAIL AA for 11px text). Switched active

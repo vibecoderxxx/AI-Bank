@@ -11,8 +11,8 @@ interface SystemPersonaSpec {
 }
 
 const SYSTEM_PERSONAS: SystemPersonaSpec[] = [
-  { slug: "lumen-welcome",   name: "Lulu Welcome Bonus" },
-  { slug: "lumen-demo-co",   name: "Lulu Demo Co. Salary" },
+  { slug: "lumen-welcome",   name: "LULU Welcome Bonus" },
+  { slug: "lumen-demo-co",   name: "LULU Demo Co. Salary" },
   { slug: "albert-heijn",    name: "Albert Heijn" },
   { slug: "spotify",         name: "Spotify" },
   { slug: "ns-rail",         name: "NS Dutch Railways" },

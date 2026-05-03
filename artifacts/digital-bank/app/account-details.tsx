@@ -21,7 +21,7 @@ import { useBankData } from "@/context/BankContext";
 const ACCOUNT = {
   bankName: "LULU Bank UAB",
   bankAddress: "Karl-Liebknecht-Str. 32, 10178 Berlin, Germany",
-  bic: "LUMNNL2AXXX",
+  bic: "LULUNL2AXXX",
   correspondentBic: "CHASDEFX",
 };
 

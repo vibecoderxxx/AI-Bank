@@ -318,26 +318,9 @@ export default function ProfileScreen() {
 
   const savingsPct = Math.min(100, Math.round((data.savingsProgress / data.savingsGoal) * 100));
 
-  const tintBg = (t: MenuEntry["tint"]) => {
-    switch (t) {
-      case "accent":  return "rgba(189, 31, 184, 0.18)";
-      case "success": return "rgba(52, 211, 153, 0.16)";
-      case "warning": return "rgba(251, 191, 36, 0.18)";
-      case "neutral": return "rgba(255, 255, 255, 0.08)";
-      case "primary":
-      default:        return "rgba(139, 27, 190, 0.20)";
-    }
-  };
-  const tintFg = (t: MenuEntry["tint"]) => {
-    switch (t) {
-      case "accent":  return colors.accentSoft;
-      case "success": return colors.success;
-      case "warning": return colors.warning;
-      case "neutral": return colors.foreground;
-      case "primary":
-      default:        return "#c084fc";
-    }
-  };
+  // Neutral icon styling for all profile tiles, regardless of tint.
+  const tintBg = (_t: MenuEntry["tint"]) => "rgba(255, 255, 255, 0.08)";
+  const tintFg = (_t: MenuEntry["tint"]) => colors.foreground;
 
   const quickActions: { icon: string; label: string; onPress: () => void; tint: MenuEntry["tint"] }[] = [
     { icon: "copy",        label: ibanCopied ? "Copied" : "Copy IBAN", onPress: copyIban,             tint: "primary" },
@@ -445,13 +428,13 @@ export default function ProfileScreen() {
           <View
             style={[
               styles.ibanBtn,
-              { backgroundColor: ibanCopied ? "rgba(52, 211, 153, 0.16)" : "rgba(139, 27, 190, 0.20)" },
+              { backgroundColor: "rgba(255, 255, 255, 0.08)" },
             ]}
           >
             <Feather
               name={ibanCopied ? "check" : "copy"}
               size={16}
-              color={ibanCopied ? colors.success : "#c084fc"}
+              color={ibanCopied ? colors.success : colors.foreground}
             />
           </View>
         </Pressable>
@@ -507,7 +490,7 @@ export default function ProfileScreen() {
         <View style={[styles.savingsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.savingsHeader}>
             <View style={styles.savingsIcon}>
-              <Feather name="target" size={18} color={colors.accentSoft} />
+              <Feather name="target" size={18} color={colors.foreground} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.savingsTitle, { color: colors.foreground }]}>Emergency Fund</Text>
@@ -860,7 +843,7 @@ const styles = StyleSheet.create({
   },
   savingsIcon: {
     width: 38, height: 38, borderRadius: 12,
-    backgroundColor: "rgba(189, 31, 184, 0.16)",
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
     alignItems: "center", justifyContent: "center",
   },
   savingsTitle: { fontSize: 15, fontFamily: "Raleway_600SemiBold" },

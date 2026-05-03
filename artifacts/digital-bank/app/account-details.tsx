@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   rowValue: {
-    color: "#a78bfa",
+    color: "#ffffff",
     fontSize: 15,
     fontFamily: "Raleway_600SemiBold",
     lineHeight: 21,

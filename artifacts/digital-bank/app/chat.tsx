@@ -982,17 +982,15 @@ export default function ChatScreen() {
   const MAX_RECORDING_MS = 120_000;
   // Minimum useful audio length. Whisper returns empty text for very short
   // clips, which surfaces as a confusing 400 from /voice-reply.
-  const MIN_RECORDING_MS = 800;
-  // Silence-based auto-stop tuning. Don't even consider auto-stopping
-  // until the user has had time to start talking AND we've actually
-  // observed enough voice to be confident a sentence is in progress —
-  // early metering frames on iOS can spuriously read near 0 dBFS while
-  // the audio pipeline warms up, so we require a cumulative voice window
-  // before arming the silence countdown.
+  const MIN_RECORDING_MS = 500;
+  // Silence-based auto-stop tuning. Optimised for responsiveness — end
+  // the turn quickly once the user clearly stops talking, while still
+  // ignoring the warm-up frames iOS produces in the first ~half second
+  // (which can read near 0 dBFS before the audio pipeline settles).
   const SILENCE_DB_THRESHOLD = -38; // dBFS — voice clearly above this
-  const SILENCE_HOLD_MS = 1800;     // hold quiet this long after speech to stop
-  const SILENCE_ARM_AFTER_MS = 1500; // don't auto-stop in the first 1.5s
-  const SPEECH_REQUIRED_MS = 400;    // need this much real voice first
+  const SILENCE_HOLD_MS = 800;      // end turn ~0.8s after speech stops
+  const SILENCE_ARM_AFTER_MS = 700; // ignore warm-up; arm after 0.7s
+  const SPEECH_REQUIRED_MS = 250;   // require ~250ms of real voice first
 
   const finishVoiceTurn = useCallback(async () => {
     const recording = recordingRef.current;

@@ -54,7 +54,8 @@ const REDEEM_OFFERS = [
     desc: "Valid at 200+ stores",
     points: 1000,
     tag: "Hot",
-    tagColor: "#ef4444",
+    // #ef4444 on its own 13% tint failed AA (~4.0:1). #f87171 → ~5.5:1 on tinted card.
+    tagColor: "#f87171",
   },
   {
     id: "r4",
@@ -130,7 +131,10 @@ export default function RewardsScreen() {
         {/* Tier badge */}
         <View style={[styles.tierBadge, { backgroundColor: currentTier.color + "22", borderColor: currentTier.color + "44", borderWidth: 1 }]}>
           <View style={[styles.tierDot, { backgroundColor: currentTier.color }]} />
-          <Text style={[styles.tierName, { color: currentTier.color }]}>{currentTier.name} Member</Text>
+          {/* Use white text + colored dot so contrast is AA across every tier
+              palette (Platinum #8b5cf6 on its own tint over the header
+              gradient measured ~3.7:1, below AA for 13px text). */}
+          <Text style={[styles.tierName, { color: "#fff" }]}>{currentTier.name} Member</Text>
         </View>
 
         {/* Tier progress */}
@@ -280,7 +284,7 @@ export default function RewardsScreen() {
                 <Text style={[styles.historyTitle, { color: colors.foreground }]}>{h.title}</Text>
                 <Text style={[styles.historyDate, { color: colors.mutedForeground }]}>{h.date}</Text>
               </View>
-              <Text style={[styles.historyPts, { color: h.pts.startsWith("+") ? "#10b981" : "#ef4444" }]}>
+              <Text style={[styles.historyPts, { color: h.pts.startsWith("+") ? "#10b981" : "#f87171" }]}>
                 {h.pts}
               </Text>
             </View>

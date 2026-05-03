@@ -1296,9 +1296,6 @@ export default function ChatScreen() {
             />
 
             <View style={styles.inputActionRow}>
-              <TouchableOpacity style={styles.actionBtn} onPress={pickFromGallery} hitSlop={6}>
-                <Feather name="plus" size={20} color="rgba(255,255,255,0.75)" />
-              </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={takePhoto} hitSlop={6}>
                 <Feather name="image" size={20} color="rgba(255,255,255,0.75)" />
               </TouchableOpacity>

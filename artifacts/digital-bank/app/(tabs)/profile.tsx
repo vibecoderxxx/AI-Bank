@@ -2,12 +2,9 @@ import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
-  Animated,
-  Easing,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -38,7 +35,6 @@ type MenuEntry = {
   label: string;
   desc: string;
   action: MenuAction;
-  tint?: "primary" | "accent" | "success" | "warning" | "neutral";
 };
 
 function formatIbanForDisplay(iban: string): string {
@@ -84,21 +80,6 @@ export default function ProfileScreen() {
   const ibanRaw = (user?.iban ?? "").replace(/\s+/g, "");
   const ibanDisplay = formatIbanForDisplay(user?.iban ?? "");
   const initials = initialsOf(displayName);
-
-  // Subtle breathing glow behind the avatar.
-  const glow = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 0, duration: 2400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [glow]);
-  const glowScale = glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
-  const glowOpacity = glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.6] });
 
   const openEdit = useCallback(() => {
     setEditName(displayName);
@@ -146,26 +127,14 @@ export default function ProfileScreen() {
 
   const kycLabel =
     data.kycStatus === "verified" ? "Verified" :
-    data.kycStatus === "pending" ? "Pending review" : "Not verified — start now";
+    data.kycStatus === "pending" ? "Pending review" : "Not verified";
 
   const menuGroups: { section: string; items: MenuEntry[] }[] = [
     {
       section: "Account",
       items: [
-        {
-          icon: "user",
-          label: "Personal Information",
-          desc: "Name, phone, email, address",
-          action: { kind: "editProfile" },
-          tint: "primary",
-        },
-        {
-          icon: "user-check",
-          label: "Verify Identity",
-          desc: kycLabel,
-          action: { kind: "route", path: "/kyc" },
-          tint: data.kycStatus === "verified" ? "success" : "warning",
-        },
+        { icon: "user",       label: "Personal information", desc: "Name, phone, email, address", action: { kind: "editProfile" } },
+        { icon: "user-check", label: "Identity verification", desc: kycLabel,                       action: { kind: "route", path: "/kyc" } },
         {
           icon: "shield",
           label: "Security",
@@ -175,7 +144,6 @@ export default function ProfileScreen() {
             title: "Security",
             body: "PIN: ••••\nFace ID: Enabled\n2FA via SMS: Enabled\nLast login: just now from this device",
           },
-          tint: "primary",
         },
         {
           icon: "bell",
@@ -186,46 +154,21 @@ export default function ProfileScreen() {
             title: "Notifications",
             body: "Transactions: On\nMonthly statement: On\nMarketing: Off\nSecurity alerts: On",
           },
-          tint: "accent",
         },
       ],
     },
     {
-      section: "Finance",
+      section: "Banking",
       items: [
-        {
-          icon: "bar-chart-2",
-          label: "Statements",
-          desc: "Download CSV of recent activity",
-          action: { kind: "statement" },
-          tint: "primary",
-        },
-        {
-          icon: "credit-card",
-          label: "Account details",
-          desc: "Share your IBAN",
-          action: { kind: "route", path: "/account-details" },
-          tint: "accent",
-        },
-        {
-          icon: "percent",
-          label: "Rewards & Cashback",
-          desc: "View your earnings",
-          action: { kind: "route", path: "/(tabs)/rewards" },
-          tint: "success",
-        },
+        { icon: "file-text",   label: "Statements",       desc: "Export recent activity as CSV", action: { kind: "statement" } },
+        { icon: "credit-card", label: "Account details",  desc: "IBAN, BIC and bank address",    action: { kind: "route", path: "/account-details" } },
+        { icon: "percent",     label: "Rewards",          desc: "Cashback and partner offers",   action: { kind: "route", path: "/(tabs)/rewards" } },
       ],
     },
     {
       section: "Support",
       items: [
-        {
-          icon: "headphones",
-          label: "Help & Support",
-          desc: "Chat with our AI assistant",
-          action: { kind: "route", path: "/chat" },
-          tint: "accent",
-        },
+        { icon: "message-circle", label: "Help & support", desc: "Chat with our assistant", action: { kind: "route", path: "/chat" } },
         {
           icon: "info",
           label: "About",
@@ -233,9 +176,8 @@ export default function ProfileScreen() {
           action: {
             kind: "alert",
             title: "About",
-            body: "Bebo Bank\nVersion 1.0.0\n\nMade in Europe ♥",
+            body: "Bebo Bank\nVersion 1.0.0\n\nAuthorised credit institution under Dutch law.",
           },
-          tint: "neutral",
         },
       ],
     },
@@ -254,7 +196,7 @@ export default function ProfileScreen() {
       ].join(","),
     );
     const csv = [header, ...rows].join("\n");
-    const filename = `digital-bank-statement-${new Date().toISOString().slice(0, 10)}.csv`;
+    const filename = `bebo-bank-statement-${new Date().toISOString().slice(0, 10)}.csv`;
 
     if (Platform.OS === "web") {
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -270,7 +212,7 @@ export default function ProfileScreen() {
     } else {
       try {
         await Share.share({
-          title: "Digital Bank Statement",
+          title: "Bebo Bank statement",
           message: csv,
         });
       } catch {
@@ -308,262 +250,202 @@ export default function ProfileScreen() {
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const spendThisMonth = data.transactions
-    .filter((tx) => {
-      const d = new Date(tx.date);
-      const now = new Date();
-      return d.getMonth() === now.getMonth() && tx.type === "debit";
-    })
-    .reduce((s, t) => s + Math.abs(t.amount), 0);
+  const savingsPct = data.savingsGoal > 0
+    ? Math.min(100, Math.round((data.savingsProgress / data.savingsGoal) * 100))
+    : 0;
 
-  const savingsPct = Math.min(100, Math.round((data.savingsProgress / data.savingsGoal) * 100));
-
-  // Neutral icon styling for all profile tiles, regardless of tint.
-  const tintBg = (_t: MenuEntry["tint"]) => "rgba(255, 255, 255, 0.08)";
-  const tintFg = (_t: MenuEntry["tint"]) => colors.foreground;
-
-  const quickActions: { icon: string; label: string; onPress: () => void; tint: MenuEntry["tint"] }[] = [
-    { icon: "copy",        label: ibanCopied ? "Copied" : "Copy IBAN", onPress: copyIban,             tint: "primary" },
-    { icon: "share-2",     label: "Share",                              onPress: shareIban,            tint: "accent"  },
-    { icon: "download",    label: "Statement",                          onPress: downloadStatement,    tint: "success" },
-    { icon: "message-circle", label: "Help",                            onPress: () => { tap(); router.push("/chat" as never); }, tint: "warning" },
-  ];
+  const kycVerified = data.kycStatus === "verified";
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: bottomPadding + 96 }}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Hero */}
-      <LinearGradient
-        colors={["#4a0a6a", "#2a0640", colors.background]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.hero, { paddingTop: topPadding + spacing.md }]}
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Top bar */}
+      <View style={[styles.topBar, { paddingTop: topPadding + spacing.sm, borderBottomColor: colors.border }]}>
+        <TouchableOpacity onPress={() => { tap(); router.back(); }} style={styles.topBtn} activeOpacity={0.7} hitSlop={8}>
+          <Feather name="chevron-left" size={22} color={colors.foreground} />
+        </TouchableOpacity>
+        <Text style={[styles.topTitle, { color: colors.foreground }]}>Profile</Text>
+        <TouchableOpacity onPress={() => handleAction({ kind: "editProfile" })} style={styles.topBtn} activeOpacity={0.7} hitSlop={8}>
+          <Feather name="edit-2" size={18} color={colors.foreground} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: bottomPadding + 96 }}
+        showsVerticalScrollIndicator={false}
       >
-        {/* Decorative orbs */}
-        <View style={styles.orbA} pointerEvents="none" />
-        <View style={styles.orbB} pointerEvents="none" />
+        {/* Identity */}
+        <View style={styles.identity}>
+          <View style={[styles.avatar, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+            <Text style={[styles.avatarText, { color: colors.foreground }]}>{initials}</Text>
+          </View>
+          <Text style={[styles.name, { color: colors.foreground }]} numberOfLines={1}>
+            {displayName || "Your account"}
+          </Text>
+          {displayEmail ? (
+            <Text style={[styles.email, { color: colors.mutedForeground }]} numberOfLines={1}>
+              {displayEmail}
+            </Text>
+          ) : null}
 
-        <View style={styles.heroTopRow}>
-          <TouchableOpacity onPress={() => { tap(); router.back(); }} style={styles.heroIconBtn} activeOpacity={0.7}>
-            <Feather name="arrow-left" size={20} color="#fff" />
-          </TouchableOpacity>
-          <Text style={styles.heroTitle}>Profile</Text>
-          <TouchableOpacity onPress={() => handleAction({ kind: "editProfile" })} style={styles.heroIconBtn} activeOpacity={0.7}>
-            <Feather name="edit-2" size={18} color="#fff" />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.avatarWrap}>
-          <Animated.View
-            style={[
-              styles.avatarGlow,
-              { transform: [{ scale: glowScale }], opacity: glowOpacity },
-            ]}
-          />
-          <LinearGradient
-            colors={[colors.primarySoft, colors.accent]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.avatarRing}
-          >
-            <View style={[styles.avatar, { backgroundColor: "#1a0628" }]}>
-              <Text style={styles.avatarText}>{initials}</Text>
-            </View>
-          </LinearGradient>
-        </View>
-
-        <Text style={styles.headerName}>{displayName || "Your account"}</Text>
-        {displayEmail ? <Text style={styles.headerEmail}>{displayEmail}</Text> : null}
-
-        <View style={styles.heroBadges}>
           <TouchableOpacity
+            onPress={() => { if (!kycVerified) router.push("/kyc" as never); }}
+            activeOpacity={kycVerified ? 1 : 0.7}
             style={[
-              styles.badge,
+              styles.kycPill,
               {
-                backgroundColor: data.kycStatus === "verified"
-                  ? "rgba(52, 211, 153, 0.16)"
-                  : "rgba(251, 191, 36, 0.16)",
+                backgroundColor: kycVerified ? "rgba(52, 211, 153, 0.10)" : "rgba(251, 191, 36, 0.10)",
+                borderColor:    kycVerified ? "rgba(52, 211, 153, 0.30)" : "rgba(251, 191, 36, 0.30)",
               },
             ]}
-            onPress={() => data.kycStatus !== "verified" && router.push("/kyc" as never)}
-            activeOpacity={data.kycStatus === "verified" ? 1 : 0.7}
           >
             <Feather
-              name={data.kycStatus === "verified" ? "check-circle" : "alert-circle"}
+              name={kycVerified ? "check" : "alert-circle"}
               size={12}
-              color={data.kycStatus === "verified" ? colors.success : colors.warning}
+              color={kycVerified ? colors.success : colors.warning}
             />
             <Text
               style={[
-                styles.badgeText,
-                { color: data.kycStatus === "verified" ? colors.success : colors.warning },
+                styles.kycText,
+                { color: kycVerified ? colors.success : colors.warning },
               ]}
             >
-              {data.kycStatus === "verified" ? "Verified" : "Verify identity"}
+              {kycVerified ? "Identity verified" : "Verify your identity"}
             </Text>
           </TouchableOpacity>
-
-          <View style={[styles.badge, { backgroundColor: "rgba(255,255,255,0.10)" }]}>
-            <Feather name="star" size={11} color="#fcd34d" />
-            <Text style={[styles.badgeText, { color: "#e9d5ff" }]}>Bebo Member</Text>
-          </View>
         </View>
-      </LinearGradient>
 
-      {/* IBAN tile */}
-      {ibanDisplay ? (
-        <Pressable
-          onPress={copyIban}
-          style={[styles.ibanCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          <View style={styles.ibanLeft}>
-            <Text style={[styles.ibanLabel, { color: colors.mutedForeground }]}>IBAN</Text>
-            <Text style={[styles.ibanValue, { color: colors.foreground }]} numberOfLines={1}>
-              {ibanDisplay}
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.ibanBtn,
-              { backgroundColor: "rgba(255, 255, 255, 0.08)" },
-            ]}
-          >
-            <Feather
-              name={ibanCopied ? "check" : "copy"}
-              size={16}
-              color={ibanCopied ? colors.success : colors.foreground}
-            />
-          </View>
-        </Pressable>
-      ) : null}
-
-      {/* Quick actions */}
-      <View style={styles.quickRow}>
-        {quickActions.map((a) => (
-          <TouchableOpacity
-            key={a.label}
-            style={styles.quickItem}
-            activeOpacity={0.75}
-            onPress={a.onPress}
-          >
-            <View style={[styles.quickIcon, { backgroundColor: tintBg(a.tint) }]}>
-              <Feather name={a.icon as any} size={18} color={tintFg(a.tint)} />
-            </View>
-            <Text style={[styles.quickLabel, { color: colors.foreground }]} numberOfLines={1}>
-              {a.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Stats */}
-      <View style={[styles.statsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={styles.statItem}>
-          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Balance</Text>
-          <Text style={[styles.statValue, { color: colors.foreground }]} numberOfLines={1}>
-            {formatEuro(data.balance)}
-          </Text>
-        </View>
-        <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-        <View style={styles.statItem}>
-          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Transactions</Text>
-          <Text style={[styles.statValue, { color: colors.foreground }]}>{data.transactions.length}</Text>
-        </View>
-        <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-        <View style={styles.statItem}>
-          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Spent (mo)</Text>
-          <Text style={[styles.statValue, { color: colors.accentSoft }]} numberOfLines={1}>
-            {formatEuro(spendThisMonth)}
-          </Text>
-        </View>
-      </View>
-
-      {/* Savings goal */}
-      <View style={styles.sectionPad}>
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Savings goal</Text>
-          <Text style={[styles.sectionMeta, { color: colors.mutedForeground }]}>{savingsPct}% reached</Text>
-        </View>
-        <View style={[styles.savingsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.savingsHeader}>
-            <View style={styles.savingsIcon}>
-              <Feather name="target" size={18} color={colors.foreground} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.savingsTitle, { color: colors.foreground }]}>Emergency Fund</Text>
-              <Text style={[styles.savingsProgress, { color: colors.mutedForeground }]}>
-                {formatEuro(data.savingsProgress)} of {formatEuro(data.savingsGoal)}
+        {/* Account details */}
+        {ibanDisplay ? (
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.row}>
+              <Text style={[styles.rowLabel, { color: colors.mutedForeground }]}>Account holder</Text>
+              <Text style={[styles.rowValue, { color: colors.foreground }]} numberOfLines={1}>
+                {displayName || "—"}
               </Text>
             </View>
-            <Text style={[styles.savingsPct, { color: colors.foreground }]}>{savingsPct}%</Text>
-          </View>
-          <View style={[styles.progressTrack, { backgroundColor: "rgba(255,255,255,0.06)" }]}>
-            <LinearGradient
-              colors={[colors.primarySoft, colors.accent]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={[
-                styles.progressBar,
-                { width: `${Math.min(100, savingsPct)}%` as any },
-              ]}
-            />
-          </View>
-          <Text style={[styles.savingsHint, { color: colors.mutedForeground }]}>
-            {formatEuro(Math.max(0, data.savingsGoal - data.savingsProgress))} to reach your goal
-          </Text>
-        </View>
-      </View>
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            <View style={styles.row}>
+              <Text style={[styles.rowLabel, { color: colors.mutedForeground }]}>IBAN</Text>
+              <Text style={[styles.rowValueMono, { color: colors.foreground }]} numberOfLines={1}>
+                {ibanDisplay}
+              </Text>
+            </View>
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            <View style={styles.row}>
+              <Text style={[styles.rowLabel, { color: colors.mutedForeground }]}>BIC</Text>
+              <Text style={[styles.rowValueMono, { color: colors.foreground }]}>BEBONL2A</Text>
+            </View>
 
-      {/* Menu */}
-      {menuGroups.map((group) => (
-        <View key={group.section} style={styles.sectionPad}>
-          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
-            {group.section.toUpperCase()}
-          </Text>
-          <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            {group.items.map((item, idx) => (
-              <TouchableOpacity
-                key={item.label}
-                style={[
-                  styles.menuItem,
-                  idx < group.items.length - 1 ? [styles.menuItemBorder, { borderBottomColor: colors.border }] : null,
-                ]}
-                activeOpacity={0.7}
-                onPress={() => handleAction(item.action)}
-              >
-                <View style={[styles.menuIcon, { backgroundColor: tintBg(item.tint) }]}>
-                  <Feather name={item.icon as any} size={18} color={tintFg(item.tint)} />
-                </View>
-                <View style={styles.menuInfo}>
-                  <Text style={[styles.menuLabel, { color: colors.foreground }]}>{item.label}</Text>
-                  <Text style={[styles.menuDesc, { color: colors.mutedForeground }]} numberOfLines={1}>
-                    {item.desc}
+            <View style={[styles.cardActions, { borderTopColor: colors.border }]}>
+              <TouchableOpacity onPress={copyIban} style={styles.cardAction} activeOpacity={0.7}>
+                <Feather
+                  name={ibanCopied ? "check" : "copy"}
+                  size={15}
+                  color={ibanCopied ? colors.success : colors.foreground}
+                />
+                <Text
+                  style={[
+                    styles.cardActionText,
+                    { color: ibanCopied ? colors.success : colors.foreground },
+                  ]}
+                >
+                  {ibanCopied ? "Copied" : "Copy IBAN"}
+                </Text>
+              </TouchableOpacity>
+              <View style={[styles.cardActionDivider, { backgroundColor: colors.border }]} />
+              <TouchableOpacity onPress={shareIban} style={styles.cardAction} activeOpacity={0.7}>
+                <Feather name="share" size={15} color={colors.foreground} />
+                <Text style={[styles.cardActionText, { color: colors.foreground }]}>Share</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
+
+        {/* Balance summary */}
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.row}>
+            <Text style={[styles.rowLabel, { color: colors.mutedForeground }]}>Available balance</Text>
+            <Text style={[styles.rowValueStrong, { color: colors.foreground }]}>
+              {formatEuro(data.balance)}
+            </Text>
+          </View>
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={styles.row}>
+            <Text style={[styles.rowLabel, { color: colors.mutedForeground }]}>Transactions</Text>
+            <Text style={[styles.rowValue, { color: colors.foreground }]}>{data.transactions.length}</Text>
+          </View>
+          {data.savingsGoal > 0 ? (
+            <>
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <View style={styles.savings}>
+                <View style={styles.savingsHead}>
+                  <Text style={[styles.rowLabel, { color: colors.mutedForeground }]}>Savings goal</Text>
+                  <Text style={[styles.rowValue, { color: colors.foreground }]}>
+                    {formatEuro(data.savingsProgress)} / {formatEuro(data.savingsGoal)}
                   </Text>
                 </View>
-                <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
-              </TouchableOpacity>
-            ))}
-          </View>
+                <View style={[styles.progressTrack, { backgroundColor: "rgba(255,255,255,0.06)" }]}>
+                  <View
+                    style={[
+                      styles.progressBar,
+                      {
+                        backgroundColor: colors.foreground,
+                        width: `${savingsPct}%` as any,
+                      },
+                    ]}
+                  />
+                </View>
+              </View>
+            </>
+          ) : null}
         </View>
-      ))}
 
-      {/* Log Out */}
-      <View style={[styles.sectionPad, { paddingBottom: spacing.sm }]}>
-        <TouchableOpacity
-          style={[styles.logoutBtn, { borderColor: "rgba(248, 113, 113, 0.30)" }]}
-          activeOpacity={0.8}
-          onPress={() => handleAction({ kind: "logout" })}
-        >
-          <Feather name="log-out" size={18} color={colors.destructive} />
-          <Text style={[styles.logoutText, { color: colors.destructive }]}>Log out</Text>
-        </TouchableOpacity>
-        <Text style={[styles.footNote, { color: colors.mutedForeground }]}>
-          Bebo Bank · v1.0.0 · Made in Europe ♥
-        </Text>
-      </View>
+        {/* Menu */}
+        {menuGroups.map((group) => (
+          <View key={group.section} style={styles.section}>
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
+              {group.section}
+            </Text>
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, padding: 0 }]}>
+              {group.items.map((item, idx) => (
+                <TouchableOpacity
+                  key={item.label}
+                  style={[
+                    styles.menuItem,
+                    idx < group.items.length - 1 ? [styles.menuItemBorder, { borderBottomColor: colors.border }] : null,
+                  ]}
+                  activeOpacity={0.7}
+                  onPress={() => handleAction(item.action)}
+                >
+                  <Feather name={item.icon as any} size={18} color={colors.mutedForeground} style={styles.menuIcon} />
+                  <View style={styles.menuInfo}>
+                    <Text style={[styles.menuLabel, { color: colors.foreground }]}>{item.label}</Text>
+                    <Text style={[styles.menuDesc, { color: colors.mutedForeground }]} numberOfLines={1}>
+                      {item.desc}
+                    </Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        ))}
+
+        {/* Log out */}
+        <View style={styles.section}>
+          <TouchableOpacity
+            style={[styles.logoutBtn, { borderColor: colors.border }]}
+            activeOpacity={0.7}
+            onPress={() => handleAction({ kind: "logout" })}
+          >
+            <Feather name="log-out" size={16} color={colors.destructive} />
+            <Text style={[styles.logoutText, { color: colors.destructive }]}>Log out</Text>
+          </TouchableOpacity>
+          <Text style={[styles.footNote, { color: colors.mutedForeground }]}>
+            Bebo Bank · v1.0.0
+          </Text>
+        </View>
+      </ScrollView>
 
       <Modal visible={!!infoModal} transparent animationType="fade" onRequestClose={() => setInfoModal(null)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setInfoModal(null)}>
@@ -571,7 +453,7 @@ export default function ProfileScreen() {
             <Text style={[styles.modalTitle, { color: colors.foreground }]}>{infoModal?.title}</Text>
             <Text style={[styles.modalBody, { color: colors.mutedForeground }]}>{infoModal?.body}</Text>
             <TouchableOpacity
-              style={[styles.modalBtn, { backgroundColor: colors.accentSoft }]}
+              style={[styles.modalBtn, { backgroundColor: colors.primary }]}
               onPress={() => setInfoModal(null)}
               activeOpacity={0.85}
             >
@@ -585,7 +467,7 @@ export default function ProfileScreen() {
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
           <Pressable style={styles.modalBackdrop} onPress={() => setEditOpen(false)}>
             <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={(e) => e.stopPropagation()}>
-              <Text style={[styles.modalTitle, { color: colors.foreground }]}>Personal Information</Text>
+              <Text style={[styles.modalTitle, { color: colors.foreground }]}>Personal information</Text>
 
               <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Full name</Text>
               <TextInput
@@ -640,7 +522,7 @@ export default function ProfileScreen() {
                   <Text style={[styles.modalBtnText, { color: colors.foreground }]}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.modalBtn, { backgroundColor: colors.accentSoft, flex: 1 }]}
+                  style={[styles.modalBtn, { backgroundColor: colors.primary, flex: 1 }]}
                   onPress={saveEdit}
                   activeOpacity={0.85}
                 >
@@ -678,216 +560,141 @@ export default function ProfileScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }
+
+const monoFont = Platform.select({ ios: "Menlo", android: "monospace", default: "Menlo" });
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
 
-  // Hero
-  hero: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xxxl + spacing.lg,
-    alignItems: "center",
-    overflow: "hidden",
-  },
-  // 220 / -60 / 200 / -40 are decorative orb sizes/offsets, not spacing tokens.
-  orbA: {
-    position: "absolute",
-    width: 220, height: 220, borderRadius: 110,
-    backgroundColor: "rgba(189, 31, 184, 0.18)",
-    top: -60, right: -60,
-  },
-  orbB: {
-    position: "absolute",
-    width: 200, height: 200, borderRadius: 100,
-    backgroundColor: "rgba(107, 9, 156, 0.22)",
-    top: 40, left: -40,
-  },
-  heroTopRow: {
-    width: "100%",
+  // Top bar
+  topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  heroIconBtn: {
-    width: 38, height: 38, borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.10)",
-    alignItems: "center", justifyContent: "center",
-  },
-  heroTitle: {
-    color: "#fff", fontSize: 16, fontFamily: "Raleway_600SemiBold", letterSpacing: 0.3,
-  },
+  topBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  topTitle: { fontSize: 16, fontFamily: "Raleway_600SemiBold" },
 
-  avatarWrap: {
-    width: 112, height: 112,
-    alignItems: "center", justifyContent: "center",
-    marginBottom: spacing.lg,
-  },
-  avatarGlow: {
-    position: "absolute",
-    width: 112, height: 112, borderRadius: 56,
-    backgroundColor: "#BD1FB8",
-  },
-  avatarRing: {
-    width: 100, height: 100, borderRadius: 50,
-    alignItems: "center", justifyContent: "center",
-    padding: 3,
+  // Identity
+  identity: {
+    alignItems: "center",
+    paddingTop: spacing.xxl,
+    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.xl,
   },
   avatar: {
-    width: 94, height: 94, borderRadius: 47,
+    width: 72, height: 72, borderRadius: 36,
     alignItems: "center", justifyContent: "center",
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: spacing.md,
   },
-  avatarText: { color: "#fff", fontSize: 32, fontFamily: "Raleway_700Bold", letterSpacing: 1 },
-
-  headerName: { color: "#fff", fontSize: 22, fontFamily: "Raleway_700Bold", marginTop: spacing.xs },
-  headerEmail: { color: "rgba(255,255,255,0.72)", fontSize: 13, marginTop: spacing.xs, fontFamily: "Raleway_400Regular" },
-
-  heroBadges: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.lg,
-  },
-  badge: {
+  avatarText: { fontSize: 22, fontFamily: "Raleway_600SemiBold", letterSpacing: 0.5 },
+  name: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: 2 },
+  email: { fontSize: 13, fontFamily: "Raleway_400Regular" },
+  kycPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5, // matches Raleway_500Medium 11px metrics
     borderRadius: 999,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-  },
-  badgeText: { fontSize: 12, fontFamily: "Raleway_600SemiBold", letterSpacing: 0.2 },
-
-  // IBAN tile
-  ibanCard: {
-    marginHorizontal: spacing.xl,
-    marginTop: -spacing.xxl,
-    borderRadius: 18,
-    borderWidth: 1,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  ibanLeft: { flex: 1, minWidth: 0 },
-  ibanLabel: { fontSize: 11, fontFamily: "Raleway_600SemiBold", letterSpacing: 1.2, marginBottom: spacing.xs },
-  ibanValue: { fontSize: 15, fontFamily: "Raleway_600SemiBold", letterSpacing: 0.6 },
-  ibanBtn: {
-    width: 40, height: 40, borderRadius: 12,
-    alignItems: "center", justifyContent: "center",
-  },
-
-  // Quick actions
-  quickRow: {
-    marginTop: spacing.xl,
-    paddingHorizontal: spacing.xl,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  quickItem: { flex: 1, alignItems: "center", gap: spacing.sm },
-  quickIcon: {
-    width: 52, height: 52, borderRadius: 16,
-    alignItems: "center", justifyContent: "center",
-  },
-  quickLabel: { fontSize: 11, fontFamily: "Raleway_600SemiBold", textAlign: "center" },
-
-  // Stats
-  statsCard: {
-    marginHorizontal: spacing.xl,
-    marginTop: spacing.xl,
-    borderRadius: 18,
-    borderWidth: 1,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.md,
-    flexDirection: "row",
-    alignItems: "stretch",
-  },
-  statItem: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xs },
-  statLabel: { fontSize: 11, fontFamily: "Raleway_500Medium", letterSpacing: 0.4, marginBottom: spacing.sm },
-  statValue: { fontSize: 17, fontFamily: "Raleway_700Bold" },
-  statDivider: { width: 1, marginVertical: spacing.xs },
-
-  // Sections
-  sectionPad: { paddingHorizontal: spacing.xl, marginTop: spacing.xxl },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    marginBottom: spacing.md,
-  },
-  sectionTitle: { fontSize: 16, fontFamily: "Raleway_700Bold" },
-  sectionMeta: { fontSize: 12, fontFamily: "Raleway_500Medium" },
-  sectionLabel: {
-    fontSize: 11,
-    fontFamily: "Raleway_600SemiBold",
-    letterSpacing: 1.4,
-    marginBottom: spacing.sm,
-    paddingHorizontal: spacing.xs,
-  },
-
-  // Savings
-  savingsCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: spacing.lg,
-  },
-  savingsHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  savingsIcon: {
-    width: 38, height: 38, borderRadius: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    alignItems: "center", justifyContent: "center",
-  },
-  savingsTitle: { fontSize: 15, fontFamily: "Raleway_600SemiBold" },
-  savingsProgress: { fontSize: 12, marginTop: 2, fontFamily: "Raleway_400Regular" },
-  savingsPct: { fontSize: 22, fontFamily: "Raleway_700Bold" },
-  progressTrack: { height: 8, borderRadius: 999, overflow: "hidden" },
-  progressBar: { height: 8, borderRadius: 999 },
-  savingsHint: {
+    borderWidth: StyleSheet.hairlineWidth,
     marginTop: spacing.md,
-    fontSize: 12,
-    fontFamily: "Raleway_500Medium",
   },
+  kycText: { fontSize: 11, fontFamily: "Raleway_500Medium", letterSpacing: 0.2 },
 
-  // Menu
-  menuCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: "hidden",
+  // Cards
+  card: {
+    marginHorizontal: spacing.xl,
+    marginTop: spacing.lg,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.lg,
   },
-  menuItem: { flexDirection: "row", alignItems: "center", padding: spacing.lg, gap: spacing.md },
-  menuItemBorder: { borderBottomWidth: 1 },
-  menuIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: "center", alignItems: "center" },
-  menuInfo: { flex: 1, minWidth: 0 },
-  menuLabel: { fontSize: 14.5, fontFamily: "Raleway_600SemiBold" },
-  menuDesc: { fontSize: 12, marginTop: 2, fontFamily: "Raleway_400Regular" },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: spacing.md,
+    gap: spacing.md,
+  },
+  rowLabel: { fontSize: 13, fontFamily: "Raleway_400Regular" },
+  rowValue: { fontSize: 13, fontFamily: "Raleway_500Medium", flexShrink: 1, textAlign: "right" },
+  rowValueStrong: { fontSize: 15, fontFamily: "Raleway_600SemiBold", flexShrink: 1, textAlign: "right" },
+  rowValueMono: { fontSize: 13, fontFamily: monoFont, flexShrink: 1, textAlign: "right", letterSpacing: 0.4 },
+  divider: { height: StyleSheet.hairlineWidth },
 
-  // Logout & footer
-  logoutBtn: {
+  cardActions: {
+    flexDirection: "row",
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: -spacing.lg,
+    marginTop: 0,
+  },
+  cardAction: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    borderRadius: 14,
+    paddingVertical: spacing.md,
+  },
+  cardActionText: { fontSize: 13, fontFamily: "Raleway_500Medium" },
+  cardActionDivider: { width: StyleSheet.hairlineWidth },
+
+  // Savings inside balance card
+  savings: { paddingVertical: spacing.md, gap: spacing.sm },
+  savingsHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  progressTrack: { height: 4, borderRadius: 2, overflow: "hidden" },
+  progressBar: { height: 4, borderRadius: 2 },
+
+  // Sections / menu
+  section: { paddingHorizontal: 0, marginTop: spacing.xxl },
+  sectionLabel: {
+    fontSize: 11,
+    fontFamily: "Raleway_600SemiBold",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    paddingHorizontal: spacing.xl + spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: spacing.md + 2,
-    borderWidth: 1,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+  },
+  menuItemBorder: { borderBottomWidth: StyleSheet.hairlineWidth },
+  menuIcon: { width: 22, textAlign: "center" },
+  menuInfo: { flex: 1, minWidth: 0 },
+  menuLabel: { fontSize: 14, fontFamily: "Raleway_500Medium" },
+  menuDesc: { fontSize: 12, marginTop: 2, fontFamily: "Raleway_400Regular" },
+
+  // Logout & footer
+  logoutBtn: {
+    marginHorizontal: spacing.xl,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    borderRadius: 10,
+    paddingVertical: spacing.md,
+    borderWidth: StyleSheet.hairlineWidth,
     backgroundColor: "transparent",
   },
-  logoutText: { fontSize: 14, fontFamily: "Raleway_600SemiBold" },
+  logoutText: { fontSize: 13, fontFamily: "Raleway_600SemiBold" },
   footNote: {
     textAlign: "center",
     fontSize: 11,
     marginTop: spacing.lg,
     fontFamily: "Raleway_500Medium",
-    letterSpacing: 0.3,
+    letterSpacing: 0.4,
   },
 
   // Modals
@@ -901,25 +708,25 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 380,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: spacing.xl,
   },
-  modalTitle: { fontSize: 18, fontFamily: "Raleway_700Bold", marginBottom: spacing.sm },
-  modalBody: { fontSize: 14, lineHeight: 20, marginBottom: spacing.lg, fontFamily: "Raleway_400Regular" },
+  modalTitle: { fontSize: 16, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.sm },
+  modalBody: { fontSize: 13, lineHeight: 19, marginBottom: spacing.lg, fontFamily: "Raleway_400Regular" },
   modalRow: { flexDirection: "row", gap: spacing.sm },
   modalBtn: {
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
   },
-  modalBtnGhost: { borderWidth: 1, flex: 1, backgroundColor: "transparent" },
-  modalBtnText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
+  modalBtnGhost: { borderWidth: StyleSheet.hairlineWidth, flex: 1, backgroundColor: "transparent" },
+  modalBtnText: { color: "#fff", fontSize: 13, fontFamily: "Raleway_600SemiBold" },
   fieldLabel: { fontSize: 12, fontFamily: "Raleway_500Medium", marginBottom: spacing.xs, marginTop: spacing.sm },
   fieldInput: {
-    borderWidth: 1,
-    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     fontSize: 14,

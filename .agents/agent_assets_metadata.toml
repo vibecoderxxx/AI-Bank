@@ -47,3 +47,9 @@ id = "o_pA1GdAImN7QC8P8HJzG"
 uri = "file://brand/LULU-Bank-Brand-Guide.pdf"
 type = "pdf"
 title = "LULU Bank — Brand Guidelines (v1.0)"
+
+[[outputs]]
+id = "KBLmMBg83DyxB7y_7_Ghm"
+uri = "file://.local/outputs/AI-Bank-Assistant.pptx"
+type = "slides"
+title = "AI Bank Assistant.pptx"

@@ -14,6 +14,7 @@ import {
   FlatList,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -197,6 +198,12 @@ const BASE_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
 let activeConversationId: number | null = null;
 
+interface ConversationSummary {
+  id: number;
+  title: string;
+  createdAt: string;
+}
+
 async function getOrCreateConversation(): Promise<number> {
   if (activeConversationId !== null) return activeConversationId;
   const res = await fetch(`${BASE_URL}/api/openai/conversations`, {
@@ -207,6 +214,45 @@ async function getOrCreateConversation(): Promise<number> {
   const data = await res.json();
   activeConversationId = data.id;
   return data.id;
+}
+
+async function listConversations(): Promise<ConversationSummary[]> {
+  try {
+    const res = await fetch(`${BASE_URL}/api/openai/conversations`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+async function loadConversationMessages(id: number): Promise<Message[]> {
+  try {
+    const res = await fetch(`${BASE_URL}/api/openai/conversations/${id}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const list: Array<{ id: number; role: string; content: string }> = data.messages || [];
+    // FlatList is inverted, so newest first
+    return list
+      .map((m) => ({
+        id: `srv-${m.id}`,
+        role: (m.role === "assistant" ? "assistant" : "user") as Message["role"],
+        content: m.content,
+      }))
+      .reverse();
+  } catch {
+    return [];
+  }
+}
+
+async function deleteConversationRemote(id: number): Promise<boolean> {
+  try {
+    const res = await fetch(`${BASE_URL}/api/openai/conversations/${id}`, { method: "DELETE" });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 function PaymentCard({
@@ -427,6 +473,10 @@ export default function ChatScreen() {
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [showContacts, setShowContacts] = useState(false);
   const [contactQuery, setContactQuery] = useState("");
+  const [historyVisible, setHistoryVisible] = useState(false);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [scanningIban, setScanningIban] = useState(false);
   const inputRef = useRef<TextInput>(null);
   const recordingRef = useRef<Audio.Recording | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -545,6 +595,98 @@ export default function ChatScreen() {
       setIsLoading(false);
     }
   }, [input, isLoading, attachedImage]);
+
+  const openConversation = useCallback(async (conv: ConversationSummary) => {
+    setHistoryVisible(false);
+    setIsLoading(true);
+    setStreamingContent("");
+    setAttachedImage(null);
+    processedPaymentsRef.current.clear();
+    activeConversationId = conv.id;
+    const msgs = await loadConversationMessages(conv.id);
+    setMessages(msgs);
+    setIsLoading(false);
+  }, []);
+
+  const removeConversation = useCallback(async (id: number) => {
+    const ok = await deleteConversationRemote(id);
+    if (!ok) return;
+    setConversations((prev) => prev.filter((c) => c.id !== id));
+    if (activeConversationId === id) {
+      activeConversationId = null;
+      setMessages([]);
+      processedPaymentsRef.current.clear();
+    }
+  }, []);
+
+  const scanIbanFromUri = useCallback(async (uri: string) => {
+    setScanningIban(true);
+    try {
+      const base64 = uri.startsWith("data:")
+        ? uri.split(",")[1]
+        : await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+      const res = await fetch(`${BASE_URL}/api/openai/extract-iban`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: base64, mimeType: "image/jpeg" }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.iban) {
+        Alert.alert("No IBAN found", data.error || "I couldn't read an IBAN from that image.");
+        return;
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setAttachedImage(null);
+      router.push({
+        pathname: "/transfer",
+        params: {
+          iban: data.iban,
+          name: data.name || "",
+          bankName: data.bankName || "",
+          amount: data.amount ? String(data.amount) : "",
+        },
+      });
+    } catch {
+      Alert.alert("Scan failed", "Could not analyze that image. Please try again.");
+    } finally {
+      setScanningIban(false);
+    }
+  }, []);
+
+  const handleIbanSnap = useCallback(async () => {
+    Haptics.selectionAsync();
+    if (attachedImage) {
+      await scanIbanFromUri(attachedImage);
+      return;
+    }
+    Alert.alert("Snap to pay", "Use a photo of an IBAN, invoice, or bank slip.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Take photo",
+        onPress: async () => {
+          const { status } = await ImagePicker.requestCameraPermissionsAsync();
+          if (status !== "granted") {
+            Alert.alert("Permission needed", "Please allow camera access.");
+            return;
+          }
+          const result = await ImagePicker.launchCameraAsync({ quality: 0.7, allowsEditing: true });
+          if (!result.canceled && result.assets[0]) await scanIbanFromUri(result.assets[0].uri);
+        },
+      },
+      {
+        text: "Choose from gallery",
+        onPress: async () => {
+          const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (status !== "granted") {
+            Alert.alert("Permission needed", "Please allow access to your photo library.");
+            return;
+          }
+          const result = await ImagePicker.launchImageLibraryAsync({ quality: 0.7, allowsEditing: true });
+          if (!result.canceled && result.assets[0]) await scanIbanFromUri(result.assets[0].uri);
+        },
+      },
+    ]);
+  }, [attachedImage, scanIbanFromUri]);
 
   const pickFromGallery = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -820,13 +962,36 @@ export default function ChatScreen() {
           <Text style={styles.headerTitle}>AI Assistant</Text>
           <View style={styles.betaBadge}><Text style={styles.betaText}>beta</Text></View>
         </View>
-        <TouchableOpacity
-          style={styles.iconBtn}
-          onPress={() => { setMessages([]); setAttachedImage(null); activeConversationId = null; processedPaymentsRef.current.clear(); }}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Feather name="refresh-ccw" size={16} color="rgba(255,255,255,0.55)" />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={async () => {
+              Haptics.selectionAsync();
+              setHistoryVisible(true);
+              setLoadingHistory(true);
+              const list = await listConversations();
+              setConversations(list);
+              setLoadingHistory(false);
+            }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather name="clock" size={16} color="rgba(255,255,255,0.7)" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setMessages([]);
+              setAttachedImage(null);
+              setStreamingContent("");
+              activeConversationId = null;
+              processedPaymentsRef.current.clear();
+            }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather name="edit" size={15} color="rgba(255,255,255,0.7)" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Body */}
@@ -951,6 +1116,18 @@ export default function ChatScreen() {
                 <Feather name="image" size={20} color="rgba(255,255,255,0.75)" />
               </TouchableOpacity>
               <TouchableOpacity
+                style={[styles.actionBtn, styles.actionBtnAccent]}
+                onPress={handleIbanSnap}
+                hitSlop={6}
+                disabled={scanningIban}
+              >
+                {scanningIban ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Feather name="camera" size={18} color="#fff" />
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
                 style={styles.actionBtn}
                 hitSlop={6}
                 onPress={() => {
@@ -983,6 +1160,100 @@ export default function ChatScreen() {
           <Text style={styles.footerText}>Powered by AI · Not financial advice</Text>
         </View>
       </KeyboardAvoidingView>
+
+      {/* History modal */}
+      <Modal
+        visible={historyVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setHistoryVisible(false)}
+      >
+        <Pressable style={styles.historyBackdrop} onPress={() => setHistoryVisible(false)}>
+          <Pressable
+            style={[styles.historySheet, { paddingBottom: bottomPadding + spacing.lg }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.historyHandle} />
+            <View style={styles.historyHeader}>
+              <Text style={styles.historyTitle}>Conversations</Text>
+              <TouchableOpacity onPress={() => setHistoryVisible(false)} hitSlop={8}>
+                <Feather name="x" size={18} color="rgba(255,255,255,0.85)" />
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              style={styles.newChatRow}
+              onPress={() => {
+                setHistoryVisible(false);
+                setMessages([]);
+                setStreamingContent("");
+                activeConversationId = null;
+                processedPaymentsRef.current.clear();
+              }}
+              activeOpacity={0.75}
+            >
+              <View style={styles.newChatIcon}>
+                <Feather name="plus" size={16} color="#fff" />
+              </View>
+              <Text style={styles.newChatText}>Start a new chat</Text>
+            </TouchableOpacity>
+            {loadingHistory ? (
+              <View style={styles.historyLoader}>
+                <ActivityIndicator size="small" color="#a78bfa" />
+              </View>
+            ) : conversations.length === 0 ? (
+              <View style={styles.historyEmpty}>
+                <Feather name="message-circle" size={20} color="rgba(255,255,255,0.4)" />
+                <Text style={styles.historyEmptyText}>No previous conversations.</Text>
+              </View>
+            ) : (
+              <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
+                {[...conversations].reverse().map((c) => {
+                  const isActive = activeConversationId === c.id;
+                  return (
+                    <View key={c.id} style={[styles.historyRow, isActive && styles.historyRowActive]}>
+                      <TouchableOpacity
+                        style={styles.historyRowMain}
+                        onPress={() => openConversation(c)}
+                        activeOpacity={0.7}
+                      >
+                        <View style={styles.historyDot}>
+                          <Feather name="message-square" size={13} color="#fff" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.historyRowTitle} numberOfLines={1}>
+                            {c.title || "Untitled chat"}
+                          </Text>
+                          <Text style={styles.historyRowMeta}>
+                            {new Date(c.createdAt).toLocaleDateString("en-EU", {
+                              day: "2-digit",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                            {isActive ? " · current" : ""}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() =>
+                          Alert.alert("Delete conversation?", "This cannot be undone.", [
+                            { text: "Cancel", style: "cancel" },
+                            { text: "Delete", style: "destructive", onPress: () => removeConversation(c.id) },
+                          ])
+                        }
+                        hitSlop={8}
+                        style={styles.historyDelete}
+                      >
+                        <Feather name="trash-2" size={14} color="rgba(255,150,150,0.8)" />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <FaceIdModal
         visible={!!faceIdCard}
@@ -1028,6 +1299,86 @@ const styles = StyleSheet.create({
     marginLeft: spacing.xs,
   },
   betaText: { color: "#a78bfa", fontSize: 10, fontFamily: "Raleway_500Medium" },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+
+  historyBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "flex-end",
+  },
+  historySheet: {
+    backgroundColor: "#15101f",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+  },
+  historyHandle: {
+    alignSelf: "center",
+    width: 38, height: 4, borderRadius: 2,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    marginBottom: spacing.md,
+  },
+  historyHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: spacing.md,
+  },
+  historyTitle: { color: "#fff", fontSize: 17, fontFamily: "Raleway_700Bold" },
+  newChatRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: 14,
+    backgroundColor: "rgba(189,31,184,0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(189,31,184,0.35)",
+    marginBottom: spacing.md,
+  },
+  newChatIcon: {
+    width: 28, height: 28, borderRadius: 14,
+    backgroundColor: "#BD1FB8",
+    alignItems: "center", justifyContent: "center",
+  },
+  newChatText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
+  historyLoader: { paddingVertical: spacing.xl, alignItems: "center" },
+  historyEmpty: { paddingVertical: spacing.xl, alignItems: "center", gap: spacing.sm },
+  historyEmptyText: { color: "rgba(255,255,255,0.5)", fontSize: 13, fontFamily: "Raleway_500Medium" },
+  historyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 12,
+    marginBottom: 4,
+  },
+  historyRowActive: { backgroundColor: "rgba(255,255,255,0.05)" },
+  historyRowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md },
+  historyDot: {
+    width: 32, height: 32, borderRadius: 16,
+    backgroundColor: "rgba(107,9,156,0.5)",
+    alignItems: "center", justifyContent: "center",
+  },
+  historyRowTitle: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
+  historyRowMeta: { color: "rgba(255,255,255,0.5)", fontSize: 11, fontFamily: "Raleway_400Regular", marginTop: 2 },
+  historyDelete: { padding: spacing.sm },
+
+  actionBtnAccent: {
+    backgroundColor: "rgba(189,31,184,0.25)",
+    borderWidth: 1,
+    borderColor: "rgba(189,31,184,0.5)",
+    borderRadius: 999,
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: spacing.xs,
+  },
 
   body: { flex: 1 },
 

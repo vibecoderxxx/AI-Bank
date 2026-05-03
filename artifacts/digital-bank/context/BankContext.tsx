@@ -24,6 +24,18 @@ export interface Card {
   frozen: boolean;
 }
 
+export interface Tikkie {
+  id: string;
+  amount: number;
+  note: string;
+  link: string;
+  createdAt: string;
+  expiresAt: string;
+  status: "open" | "paid" | "expired";
+  paidBy?: string;
+  paidAt?: string;
+}
+
 export interface BankData {
   accountName: string;
   balance: number;
@@ -32,6 +44,7 @@ export interface BankData {
   cards: Card[];
   savingsGoal: number;
   savingsProgress: number;
+  tikkies?: Tikkie[];
 }
 
 interface BankContextType {
@@ -40,6 +53,10 @@ interface BankContextType {
   toggleBalanceVisibility: () => void;
   addTransaction: (tx: Omit<Transaction, "id" | "date">) => void;
   refreshData: () => Promise<void>;
+  tikkies: Tikkie[];
+  createTikkie: (input: { amount: number; note: string; expiresInDays?: number }) => Tikkie;
+  markTikkiePaid: (id: string, paidBy?: string) => void;
+  deleteTikkie: (id: string) => void;
 }
 
 const defaultData: BankData = {
@@ -152,14 +169,84 @@ const BankContext = createContext<BankContextType>({
   toggleBalanceVisibility: () => {},
   addTransaction: () => {},
   refreshData: async () => {},
+  tikkies: [],
+  createTikkie: () => ({
+    id: "",
+    amount: 0,
+    note: "",
+    link: "",
+    createdAt: "",
+    expiresAt: "",
+    status: "open",
+  }),
+  markTikkiePaid: () => {},
+  deleteTikkie: () => {},
 });
 
 export function BankProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<BankData>(defaultData);
   const [balanceVisible, setBalanceVisible] = useState(true);
+  const [tikkies, setTikkies] = useState<Tikkie[]>([]);
 
   useEffect(() => {
     loadData();
+    loadTikkies();
+  }, []);
+
+  const loadTikkies = async () => {
+    try {
+      const stored = await AsyncStorage.getItem("tikkies");
+      if (stored) setTikkies(JSON.parse(stored));
+    } catch {}
+  };
+
+  const persistTikkies = async (next: Tikkie[]) => {
+    try {
+      await AsyncStorage.setItem("tikkies", JSON.stringify(next));
+    } catch {}
+  };
+
+  const createTikkie: BankContextType["createTikkie"] = useCallback((input) => {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const slug = Math.random().toString(36).slice(2, 10);
+    const days = input.expiresInDays ?? 14;
+    const now = new Date();
+    const expires = new Date(now.getTime() + days * 86400000);
+    const tikkie: Tikkie = {
+      id,
+      amount: Math.max(0, Math.round(input.amount * 100) / 100),
+      note: input.note.trim() || "Payment request",
+      link: `https://tikkie.bank/p/${slug}`,
+      createdAt: now.toISOString(),
+      expiresAt: expires.toISOString(),
+      status: "open",
+    };
+    setTikkies((prev) => {
+      const next = [tikkie, ...prev];
+      persistTikkies(next);
+      return next;
+    });
+    return tikkie;
+  }, []);
+
+  const markTikkiePaid: BankContextType["markTikkiePaid"] = useCallback((id, paidBy) => {
+    setTikkies((prev) => {
+      const next = prev.map((t) =>
+        t.id === id
+          ? { ...t, status: "paid" as const, paidBy: paidBy || t.paidBy, paidAt: new Date().toISOString() }
+          : t,
+      );
+      persistTikkies(next);
+      return next;
+    });
+  }, []);
+
+  const deleteTikkie: BankContextType["deleteTikkie"] = useCallback((id) => {
+    setTikkies((prev) => {
+      const next = prev.filter((t) => t.id !== id);
+      persistTikkies(next);
+      return next;
+    });
   }, []);
 
   const loadData = async () => {
@@ -213,7 +300,7 @@ export function BankProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <BankContext.Provider value={{ data, balanceVisible, toggleBalanceVisibility, addTransaction, refreshData }}>
+    <BankContext.Provider value={{ data, balanceVisible, toggleBalanceVisibility, addTransaction, refreshData, tikkies, createTikkie, markTikkiePaid, deleteTikkie }}>
       {children}
     </BankContext.Provider>
   );

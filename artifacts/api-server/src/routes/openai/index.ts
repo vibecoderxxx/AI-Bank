@@ -133,6 +133,66 @@ router.post("/conversations/:id/messages", async (req, res) => {
   }
 });
 
+router.post("/extract-iban", async (req, res) => {
+  const { image, mimeType } = req.body as { image?: string; mimeType?: string };
+  if (!image) {
+    res.status(400).json({ error: "No image provided" });
+    return;
+  }
+  try {
+    const dataUrl = image.startsWith("data:")
+      ? image
+      : `data:${mimeType || "image/jpeg"};base64,${image}`;
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5.2",
+      max_completion_tokens: 400,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You extract bank transfer details from images of invoices, IBAN cards, receipts, or bank slips. Reply ONLY with strict JSON matching: {\"iban\": string|null, \"name\": string|null, \"bic\": string|null, \"bankName\": string|null, \"amount\": number|null, \"reference\": string|null}. Use null when a field is not visible. The IBAN must be uppercased with spaces removed.",
+        },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Extract the bank transfer details from this image." },
+            { type: "image_url", image_url: { url: dataUrl } },
+          ],
+        },
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    const raw = completion.choices[0]?.message?.content || "{}";
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      parsed = {};
+    }
+
+    const iban =
+      typeof parsed.iban === "string" ? parsed.iban.replace(/\s+/g, "").toUpperCase() : null;
+    if (!iban || !/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(iban)) {
+      res.status(422).json({ error: "Could not detect a valid IBAN in this image." });
+      return;
+    }
+
+    res.json({
+      iban,
+      name: typeof parsed.name === "string" ? parsed.name : null,
+      bic: typeof parsed.bic === "string" ? parsed.bic.toUpperCase() : null,
+      bankName: typeof parsed.bankName === "string" ? parsed.bankName : null,
+      amount: typeof parsed.amount === "number" ? parsed.amount : null,
+      reference: typeof parsed.reference === "string" ? parsed.reference : null,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Failed to extract IBAN");
+    res.status(500).json({ error: "Failed to extract IBAN from image" });
+  }
+});
+
 router.post("/transcribe", async (req, res) => {
   const { audio, mimeType } = req.body;
   if (!audio) {

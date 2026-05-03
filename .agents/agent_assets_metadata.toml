@@ -1,5 +1,4 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "apF0nLzoclTItpYRAH2xO"
@@ -42,3 +41,9 @@ id = "JGir6_DxfSJCHasn2U-s2"
 uri = "file://artifacts/digital-bank/assets/images/splash.png"
 type = "image"
 title = "lulu bank splash screen"
+
+[[outputs]]
+id = "o_pA1GdAImN7QC8P8HJzG"
+uri = "file://brand/LULU-Bank-Brand-Guide.pdf"
+type = "pdf"
+title = "LULU Bank — Brand Guidelines (v1.0)"

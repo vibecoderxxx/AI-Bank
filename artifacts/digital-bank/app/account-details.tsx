@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
@@ -58,7 +59,7 @@ function CopyRow({
 }) {
   return (
     <View style={styles.row}>
-      <View style={{ flex: 1, paddingRight: 12 }}>
+      <View style={{ flex: 1, paddingRight: spacing.md }}>
         <Text style={styles.rowLabel}>{label}</Text>
         <Text
           style={styles.rowValue}
@@ -113,7 +114,7 @@ export default function AccountDetails() {
     <View style={styles.root}>
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: 20,
+          paddingHorizontal: spacing.xl,
           paddingTop: topPad,
           paddingBottom: bottomPad + 24,
         }}
@@ -194,7 +195,7 @@ export default function AccountDetails() {
             </Text>
           </View>
 
-          <View style={[styles.noticeRow, { marginTop: 18 }]}>
+          <View style={[styles.noticeRow, { marginTop: spacing.lg }]}>
             <View style={styles.noticeIcon}>
               <Feather name="clock" size={16} color="#a78bfa" />
             </View>
@@ -203,7 +204,7 @@ export default function AccountDetails() {
             </Text>
           </View>
 
-          <View style={[styles.noticeRow, { marginTop: 18 }]}>
+          <View style={[styles.noticeRow, { marginTop: spacing.lg }]}>
             <View style={styles.noticeIcon}>
               <Feather name="globe" size={16} color="#a78bfa" />
             </View>
@@ -227,7 +228,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#1a1326",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 18,
+    marginBottom: spacing.lg,
   },
 
   title: {
@@ -235,26 +236,26 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontFamily: "Raleway_700Bold",
     letterSpacing: -0.8,
-    marginBottom: 14,
+    marginBottom: spacing.md,
   },
 
   currencyChip: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    gap: 8,
+    gap: spacing.sm,
     backgroundColor: "#1a1326",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     borderRadius: 999,
-    marginBottom: 22,
+    marginBottom: spacing.xl,
   },
   currencyText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
 
   card: {
     backgroundColor: "#15101f",
     borderRadius: 22,
-    padding: 20,
+    padding: spacing.xl,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.05)",
   },
@@ -262,20 +263,20 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.92)",
     fontSize: 14,
     fontFamily: "Raleway_500Medium",
-    marginBottom: 18,
+    marginBottom: spacing.lg,
   },
 
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
-    paddingTop: 4,
-    paddingBottom: 18,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.lg,
   },
   rowLabel: {
-    color: "rgba(255,255,255,0.55)",
+    color: "rgba(255,255,255,0.72)",
     fontSize: 13,
     fontFamily: "Raleway_500Medium",
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
   rowValue: {
     color: "#a78bfa",
@@ -284,31 +285,31 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   copyIconBtn: {
-    paddingTop: 18,
-    paddingLeft: 8,
+    paddingTop: spacing.lg,
+    paddingLeft: spacing.sm,
   },
 
   shareBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: spacing.sm,
     backgroundColor: "#2a2238",
-    paddingVertical: 14,
+    paddingVertical: spacing.md,
     borderRadius: 999,
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   shareBtnText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
 
   noticeCard: {
     backgroundColor: "#15101f",
     borderRadius: 22,
-    padding: 20,
-    marginTop: 14,
+    padding: spacing.xl,
+    marginTop: spacing.md,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.05)",
   },
-  noticeRow: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
+  noticeRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
   noticeIcon: {
     width: 32,
     height: 32,
@@ -316,7 +317,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(168,85,247,0.12)",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 1,
+    marginTop: 0,
   },
   noticeText: {
     flex: 1,

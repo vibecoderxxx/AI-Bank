@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
@@ -154,7 +155,7 @@ export default function RewardsScreen() {
       </LinearGradient>
 
       {/* Tier ladder */}
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, marginTop: 20 }]}>
+      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, marginTop: spacing.xl }]}>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Membership Tiers</Text>
         <View style={styles.tierLadder}>
           {TIERS.map((tier, i) => {
@@ -240,7 +241,7 @@ export default function RewardsScreen() {
             <Text style={[styles.seeAll, { color: colors.accent }]}>See all</Text>
           </TouchableOpacity>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }}>
           {PARTNERS.map((p) => (
             <TouchableOpacity
               key={p.id}
@@ -293,36 +294,36 @@ export default function RewardsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xxl,
     paddingBottom: 36,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     alignItems: "center",
   },
-  headerLabel: { color: "rgba(255,255,255,0.6)", fontSize: 14, fontFamily: "Raleway_400Regular", marginBottom: 6 },
-  pointsRow: { flexDirection: "row", alignItems: "flex-end", gap: 6, marginBottom: 12 },
+  headerLabel: { color: "rgba(255,255,255,0.75)", fontSize: 14, fontFamily: "Raleway_400Regular", marginBottom: spacing.xs },
+  pointsRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, marginBottom: spacing.md },
   pointsValue: { color: "#fff", fontSize: 52, fontFamily: "Raleway_700Bold", lineHeight: 56 },
-  pointsUnit: { color: "rgba(255,255,255,0.6)", fontSize: 20, fontFamily: "Raleway_500Medium", marginBottom: 8 },
+  pointsUnit: { color: "rgba(255,255,255,0.75)", fontSize: 20, fontFamily: "Raleway_500Medium", marginBottom: spacing.sm },
   tierBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: spacing.xs,
     borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    marginBottom: 20,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    marginBottom: spacing.xl,
   },
   tierDot: { width: 8, height: 8, borderRadius: 4 },
   tierName: { fontSize: 13, fontFamily: "Raleway_600SemiBold" },
   tierProgress: { width: "100%" },
-  tierProgressLabels: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
-  tierProgressText: { color: "rgba(255,255,255,0.5)", fontSize: 12, fontFamily: "Raleway_400Regular" },
+  tierProgressLabels: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.sm },
+  tierProgressText: { color: "rgba(255,255,255,0.72)", fontSize: 12, fontFamily: "Raleway_400Regular" },
   tierTrack: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.1)", overflow: "hidden" },
   tierBar: { height: 6, borderRadius: 3 },
-  card: { marginHorizontal: 20, borderRadius: 18, padding: 18, borderWidth: 1 },
-  sectionPad: { paddingHorizontal: 20, marginTop: 28 },
-  sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
-  sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: 14 },
+  card: { marginHorizontal: spacing.xl, borderRadius: 18, padding: spacing.lg, borderWidth: 1 },
+  sectionPad: { paddingHorizontal: spacing.xl, marginTop: 28 },
+  sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.md },
+  sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },
   seeAll: { fontSize: 13, fontFamily: "Raleway_500Medium" },
   tierLadder: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
   tierStep: { alignItems: "center", flex: 1 },
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   tierConnector: {
     position: "absolute",
@@ -343,11 +344,11 @@ const styles = StyleSheet.create({
     height: 2,
   },
   tierStepLabel: { fontSize: 11, textAlign: "center" },
-  redeemGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  redeemGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   redeemCard: {
     width: "47%",
     borderRadius: 16,
-    padding: 16,
+    padding: spacing.lg,
     borderWidth: 1,
     position: "relative",
     overflow: "hidden",
@@ -355,36 +356,36 @@ const styles = StyleSheet.create({
   offerTag: {
     alignSelf: "flex-start",
     borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginBottom: 10,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    marginBottom: spacing.sm,
   },
   offerTagText: { fontSize: 10, fontFamily: "Raleway_600SemiBold" },
-  offerIcon: { width: 46, height: 46, borderRadius: 13, justifyContent: "center", alignItems: "center", marginBottom: 10 },
-  offerTitle: { fontSize: 14, fontFamily: "Raleway_600SemiBold", marginBottom: 3 },
-  offerDesc: { fontSize: 11, lineHeight: 16, marginBottom: 12 },
-  offerPtsRow: { flexDirection: "row", alignItems: "center", gap: 4, paddingTop: 10, borderTopWidth: 1 },
+  offerIcon: { width: 46, height: 46, borderRadius: 13, justifyContent: "center", alignItems: "center", marginBottom: spacing.sm },
+  offerTitle: { fontSize: 14, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.xs },
+  offerDesc: { fontSize: 11, lineHeight: 16, marginBottom: spacing.md },
+  offerPtsRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingTop: spacing.sm, borderTopWidth: 1 },
   offerPts: { fontSize: 13, fontFamily: "Raleway_600SemiBold" },
-  redeemBtn: { marginTop: 10, borderRadius: 10, paddingVertical: 8, alignItems: "center" },
+  redeemBtn: { marginTop: spacing.sm, borderRadius: 10, paddingVertical: spacing.sm, alignItems: "center" },
   redeemBtnText: { color: "#fff", fontSize: 12, fontFamily: "Raleway_600SemiBold" },
   partnerCard: {
     width: 110,
     borderRadius: 16,
-    padding: 14,
+    padding: spacing.md,
     alignItems: "center",
     borderWidth: 1,
   },
-  partnerIcon: { width: 48, height: 48, borderRadius: 14, justifyContent: "center", alignItems: "center", marginBottom: 10 },
-  partnerName: { fontSize: 13, fontFamily: "Raleway_600SemiBold", marginBottom: 8 },
-  partnerBadge: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 4 },
+  partnerIcon: { width: 48, height: 48, borderRadius: 14, justifyContent: "center", alignItems: "center", marginBottom: spacing.sm },
+  partnerName: { fontSize: 13, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.sm },
+  partnerBadge: { borderRadius: 10, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, marginBottom: spacing.xs },
   partnerCashback: { fontSize: 14, fontFamily: "Raleway_700Bold" },
   partnerLabel: { fontSize: 10, fontFamily: "Raleway_400Regular" },
   historyCard: { borderRadius: 16, overflow: "hidden", borderWidth: 1 },
-  historyRow: { flexDirection: "row", alignItems: "center", padding: 16, gap: 14 },
+  historyRow: { flexDirection: "row", alignItems: "center", padding: spacing.lg, gap: spacing.md },
   historyBorder: { borderBottomWidth: 1 },
   historyIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: "center", alignItems: "center" },
   historyInfo: { flex: 1 },
   historyTitle: { fontSize: 14, fontFamily: "Raleway_500Medium" },
-  historyDate: { fontSize: 12, marginTop: 3 },
+  historyDate: { fontSize: 12, marginTop: spacing.xs },
   historyPts: { fontSize: 14, fontFamily: "Raleway_600SemiBold" },
 });

@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -153,7 +154,7 @@ export default function ProfileScreen() {
       ))}
 
       {/* Log Out */}
-      <View style={[styles.sectionPad, { paddingBottom: 8 }]}>
+      <View style={[styles.sectionPad, { paddingBottom: spacing.sm }]}>
         <TouchableOpacity style={[styles.logoutBtn, { backgroundColor: "#fee2e2" }]}>
           <Feather name="log-out" size={18} color="#ef4444" />
           <Text style={styles.logoutText}>Log Out</Text>
@@ -166,14 +167,14 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.xl,
     paddingBottom: 40,
     alignItems: "center",
   },
   backBtn: {
     alignSelf: "flex-start",
-    marginBottom: 16,
-    padding: 4,
+    marginBottom: spacing.lg,
+    padding: spacing.xs,
   },
   avatar: {
     width: 84,
@@ -182,27 +183,27 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.2)",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 14,
+    marginBottom: spacing.md,
   },
   avatarText: { color: "#fff", fontSize: 28, fontFamily: "Raleway_700Bold" },
   headerName: { color: "#fff", fontSize: 20, fontFamily: "Raleway_700Bold" },
-  headerEmail: { color: "rgba(255,255,255,0.7)", fontSize: 13, marginTop: 5 },
+  headerEmail: { color: "rgba(255,255,255,0.7)", fontSize: 13, marginTop: spacing.xs },
   verifiedBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    marginTop: 10,
+    gap: spacing.xs,
+    marginTop: spacing.sm,
     backgroundColor: "rgba(255,255,255,0.15)",
     borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
   },
   verifiedText: { color: "#4ade80", fontSize: 12, fontFamily: "Raleway_500Medium" },
   statsCard: {
-    marginHorizontal: 20,
+    marginHorizontal: spacing.xl,
     marginTop: -24,
     borderRadius: 20,
-    padding: 22,
+    padding: spacing.xl,
     flexDirection: "row",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
@@ -211,21 +212,21 @@ const styles = StyleSheet.create({
   },
   statItem: { flex: 1, alignItems: "center" },
   statValue: { fontSize: 16, fontFamily: "Raleway_700Bold" },
-  statLabel: { fontSize: 11, marginTop: 5, textAlign: "center" },
-  statDivider: { width: 1, marginHorizontal: 4 },
-  sectionPad: { paddingHorizontal: 20, marginTop: 28 },
-  sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: 14 },
+  statLabel: { fontSize: 11, marginTop: spacing.xs, textAlign: "center" },
+  statDivider: { width: 1, marginHorizontal: spacing.xs },
+  sectionPad: { paddingHorizontal: spacing.xl, marginTop: 28 },
+  sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },
   savingsCard: {
     borderRadius: 16,
-    padding: 16,
+    padding: spacing.lg,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 2,
   },
-  savingsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 },
+  savingsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: spacing.md },
   savingsTitle: { fontSize: 15, fontFamily: "Raleway_600SemiBold" },
-  savingsProgress: { fontSize: 12, marginTop: 4 },
+  savingsProgress: { fontSize: 12, marginTop: spacing.xs },
   savingsPct: { fontSize: 24, fontFamily: "Raleway_700Bold" },
   progressTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
   progressBar: { height: 8, borderRadius: 4 },
@@ -237,19 +238,19 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
-  menuItem: { flexDirection: "row", alignItems: "center", padding: 16, gap: 14 },
+  menuItem: { flexDirection: "row", alignItems: "center", padding: spacing.lg, gap: spacing.md },
   menuItemBorder: { borderBottomWidth: 1 },
   menuIcon: { width: 42, height: 42, borderRadius: 11, justifyContent: "center", alignItems: "center" },
   menuInfo: { flex: 1 },
   menuLabel: { fontSize: 15, fontFamily: "Raleway_500Medium" },
-  menuDesc: { fontSize: 12, marginTop: 3 },
+  menuDesc: { fontSize: 12, marginTop: spacing.xs },
   logoutBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: spacing.sm,
     borderRadius: 16,
-    padding: 16,
+    padding: spacing.lg,
   },
   logoutText: { color: "#ef4444", fontSize: 16, fontFamily: "Raleway_600SemiBold" },
 });

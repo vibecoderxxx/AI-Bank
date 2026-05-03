@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { reloadAppAsync } from "expo";
 import React, { useState } from "react";
@@ -178,12 +179,12 @@ const styles = StyleSheet.create({
     height: "100%",
     justifyContent: "center",
     alignItems: "center",
-    padding: 24,
+    padding: spacing.xxl,
   },
   content: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 16,
+    gap: spacing.lg,
     width: "100%",
     maxWidth: 600,
   },
@@ -210,9 +211,9 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   button: {
-    paddingVertical: 16,
+    paddingVertical: spacing.lg,
     borderRadius: 8,
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xxl,
     minWidth: 200,
     shadowColor: "#000",
     shadowOffset: {
@@ -243,9 +244,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
     borderBottomWidth: 1,
   },
   modalTitle: {
@@ -262,13 +263,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalScrollContent: {
-    padding: 16,
+    padding: spacing.lg,
   },
   errorContainer: {
     width: "100%",
     borderRadius: 8,
     overflow: "hidden",
-    padding: 16,
+    padding: spacing.lg,
   },
   errorText: {
     fontSize: 12,

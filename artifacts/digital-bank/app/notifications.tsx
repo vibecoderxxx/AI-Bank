@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React from "react";
@@ -85,7 +86,7 @@ export default function NotificationsScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: bottomPadding + 90 }}
+        contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: bottomPadding + 90 }}
         showsVerticalScrollIndicator={false}
       >
         {NOTIFICATIONS.map((n) => (
@@ -122,20 +123,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
     borderBottomWidth: 1,
   },
-  backBtn: { padding: 4 },
+  backBtn: { padding: spacing.xs },
   title: { fontSize: 18, fontFamily: "Raleway_600SemiBold" },
   markAll: { fontSize: 13, fontFamily: "Raleway_500Medium" },
   row: {
     flexDirection: "row",
     alignItems: "center",
     borderRadius: 16,
-    padding: 16,
-    marginBottom: 10,
-    gap: 14,
+    padding: spacing.lg,
+    marginBottom: spacing.sm,
+    gap: spacing.md,
     borderWidth: 1,
   },
   iconBox: {
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1 },
   rowTitle: { fontSize: 15, fontFamily: "Raleway_500Medium" },
-  rowDesc: { fontSize: 13, marginTop: 3, lineHeight: 18 },
-  rowTime: { fontSize: 11, marginTop: 4, fontFamily: "Raleway_400Regular" },
+  rowDesc: { fontSize: 13, marginTop: spacing.xs, lineHeight: 18 },
+  rowTime: { fontSize: 11, marginTop: spacing.xs, fontFamily: "Raleway_400Regular" },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

@@ -20,7 +20,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: "rgba(255,255,255,0.35)",
+        tabBarInactiveTintColor: "rgba(255,255,255,0.55)",
         headerShown: false,
         tabBarStyle: {
           position: "absolute",

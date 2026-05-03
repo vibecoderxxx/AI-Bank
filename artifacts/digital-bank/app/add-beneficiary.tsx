@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
@@ -107,12 +108,12 @@ export default function AddBeneficiaryScreen() {
           <View style={styles.form}>
             <Text style={styles.label}>Full name</Text>
             <View style={styles.inputWrap}>
-              <Feather name="user" size={16} color="rgba(255,255,255,0.5)" />
+              <Feather name="user" size={16} color="rgba(255,255,255,0.72)" />
               <TextInput
                 value={name}
                 onChangeText={setName}
                 placeholder="e.g. Anna Rossi"
-                placeholderTextColor="rgba(255,255,255,0.35)"
+                placeholderTextColor="rgba(255,255,255,0.55)"
                 style={styles.input}
                 autoCapitalize="words"
               />
@@ -120,12 +121,12 @@ export default function AddBeneficiaryScreen() {
 
             <Text style={styles.label}>IBAN</Text>
             <View style={styles.inputWrap}>
-              <Feather name="credit-card" size={16} color="rgba(255,255,255,0.5)" />
+              <Feather name="credit-card" size={16} color="rgba(255,255,255,0.72)" />
               <TextInput
                 value={iban}
                 onChangeText={(t) => setIban(formatIban(t))}
                 placeholder="IT60 X054 2811 1010 0000…"
-                placeholderTextColor="rgba(255,255,255,0.35)"
+                placeholderTextColor="rgba(255,255,255,0.55)"
                 style={styles.input}
                 autoCapitalize="characters"
                 autoCorrect={false}
@@ -152,18 +153,18 @@ export default function AddBeneficiaryScreen() {
 
             <Text style={styles.label}>Reference (optional)</Text>
             <View style={styles.inputWrap}>
-              <Feather name="hash" size={16} color="rgba(255,255,255,0.5)" />
+              <Feather name="hash" size={16} color="rgba(255,255,255,0.72)" />
               <TextInput
                 value={reference}
                 onChangeText={setReference}
                 placeholder="e.g. Rent, Salary"
-                placeholderTextColor="rgba(255,255,255,0.35)"
+                placeholderTextColor="rgba(255,255,255,0.55)"
                 style={styles.input}
               />
             </View>
 
             <View style={styles.infoRow}>
-              <Feather name="shield" size={14} color="rgba(255,255,255,0.55)" />
+              <Feather name="shield" size={14} color="rgba(255,255,255,0.72)" />
               <Text style={styles.infoText}>
                 Beneficiary details are end-to-end encrypted. You can edit or remove them anytime.
               </Text>
@@ -194,8 +195,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   backBtn: {
     width: 38,
@@ -207,7 +208,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { color: "#fff", fontSize: 16, fontFamily: "Raleway_600SemiBold" },
 
-  avatarSection: { alignItems: "center", marginTop: 18, marginBottom: 26 },
+  avatarSection: { alignItems: "center", marginTop: spacing.lg, marginBottom: spacing.xxl },
   avatarPreview: {
     width: 88,
     height: 88,
@@ -218,7 +219,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.15)",
   },
   avatarInitials: { color: "#fff", fontSize: 30, fontFamily: "Raleway_700Bold" },
-  colorRow: { flexDirection: "row", gap: 10, marginTop: 14 },
+  colorRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
   colorDot: {
     width: 22,
     height: 22,
@@ -228,25 +229,25 @@ const styles = StyleSheet.create({
   },
   colorDotActive: { borderColor: "#fff" },
 
-  form: { paddingHorizontal: 20 },
+  form: { paddingHorizontal: spacing.xl },
   label: {
-    color: "rgba(255,255,255,0.65)",
+    color: "rgba(255,255,255,0.78)",
     fontSize: 12,
     fontFamily: "Raleway_500Medium",
-    marginTop: 14,
-    marginBottom: 8,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   inputWrap: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: spacing.sm,
     backgroundColor: "rgba(255,255,255,0.05)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
     borderRadius: 14,
-    paddingHorizontal: 14,
+    paddingHorizontal: spacing.md,
     paddingVertical: Platform.OS === "ios" ? 14 : 8,
   },
   input: {
@@ -256,10 +257,10 @@ const styles = StyleSheet.create({
     fontFamily: "Raleway_500Medium",
   },
 
-  bankGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  bankGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   bankChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.05)",
     borderWidth: 1,
@@ -275,13 +276,13 @@ const styles = StyleSheet.create({
   infoRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
-    marginTop: 22,
-    paddingHorizontal: 4,
+    gap: spacing.sm,
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.xs,
   },
   infoText: {
     flex: 1,
-    color: "rgba(255,255,255,0.55)",
+    color: "rgba(255,255,255,0.72)",
     fontSize: 11,
     fontFamily: "Raleway_400Regular",
     lineHeight: 15,
@@ -292,8 +293,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
     backgroundColor: "rgba(10,6,18,0.92)",
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,0.06)",
@@ -302,10 +303,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: spacing.sm,
     backgroundColor: "#fff",
     borderRadius: 28,
-    paddingVertical: 16,
+    paddingVertical: spacing.lg,
   },
   saveBtnDisabled: { opacity: 0.4 },
   saveBtnText: { color: "#0a0612", fontSize: 15, fontFamily: "Raleway_700Bold" },

@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -240,9 +241,9 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-    gap: 12,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.md,
+    gap: spacing.md,
   },
   backBtn: {
     width: 36,
@@ -253,7 +254,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerTitle: { color: "#fff", fontSize: 19, fontFamily: "Raleway_700Bold", flex: 1 },
-  headerRight: { flexDirection: "row", gap: 8 },
+  headerRight: { flexDirection: "row", gap: spacing.sm },
   iconCircle: {
     width: 36,
     height: 36,
@@ -266,10 +267,10 @@ const styles = StyleSheet.create({
   },
 
   /* Beneficiaries */
-  beneficiariesSection: { paddingHorizontal: 20, marginTop: 12, marginBottom: 24 },
-  sectionLabel: { color: "#fff", fontSize: 15, fontFamily: "Raleway_600SemiBold", marginBottom: 14 },
+  beneficiariesSection: { paddingHorizontal: spacing.xl, marginTop: spacing.md, marginBottom: spacing.xxl },
+  sectionLabel: { color: "#fff", fontSize: 15, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },
   beneficiariesRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  beneficiaryCol: { padding: 2, alignItems: "center", gap: 6, width: 72 },
+  beneficiaryCol: { padding: 0, alignItems: "center", gap: spacing.xs, width: 72 },
   beneficiaryName: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontFamily: "Raleway_500Medium", textAlign: "center" },
   beneficiaryAvatar: {
     width: 60,
@@ -299,23 +300,23 @@ const styles = StyleSheet.create({
 
   /* Amount card */
   amountCard: {
-    marginHorizontal: 16,
+    marginHorizontal: spacing.lg,
     backgroundColor: "rgba(255,255,255,0.04)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.07)",
     borderRadius: 22,
-    paddingHorizontal: 22,
-    paddingVertical: 26,
-    marginBottom: 20,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xxl,
+    marginBottom: spacing.xl,
   },
-  amountLabel: { color: "rgba(255,255,255,0.55)", fontSize: 13, fontFamily: "Raleway_500Medium", marginBottom: 12 },
+  amountLabel: { color: "rgba(255,255,255,0.72)", fontSize: 13, fontFamily: "Raleway_500Medium", marginBottom: spacing.md },
   amountRow: { flexDirection: "row", alignItems: "center" },
   amountText: { color: "#fff", fontSize: 44, fontFamily: "Raleway_700Bold", letterSpacing: -1 },
   cursor: {
     width: 2,
     height: 38,
     backgroundColor: "#fff",
-    marginLeft: 4,
+    marginLeft: spacing.xs,
     opacity: 0.6,
   },
 
@@ -323,13 +324,13 @@ const styles = StyleSheet.create({
   keypad: {
     flexDirection: "row",
     flexWrap: "wrap",
-    paddingHorizontal: 14,
+    paddingHorizontal: spacing.md,
     flex: 1,
   },
   keyCell: {
     width: "33.33%",
-    paddingHorizontal: 6,
-    paddingVertical: 6,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xs,
   },
   keyBtn: {
     height: 64,
@@ -342,11 +343,11 @@ const styles = StyleSheet.create({
   keyText: { color: "#fff", fontSize: 26, fontFamily: "Raleway_500Medium" },
 
   /* Footer */
-  footer: { paddingHorizontal: 16, paddingTop: 6 },
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   sendBtn: {
     backgroundColor: "#fff",
     borderRadius: 32,
-    paddingVertical: 18,
+    paddingVertical: spacing.lg,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { Audio } from "expo-av";
 import * as FileSystem from "expo-file-system/legacy";
@@ -288,9 +289,9 @@ function PaymentCard({
       {cancelled && (
         <View style={styles.payStatusBadge}>
           <View style={[styles.payStatusIcon, { backgroundColor: "rgba(255,255,255,0.08)" }]}>
-            <Feather name="x" size={14} color="rgba(255,255,255,0.5)" />
+            <Feather name="x" size={14} color="rgba(255,255,255,0.72)" />
           </View>
-          <Text style={[styles.payStatusText, { color: "rgba(255,255,255,0.5)" }]}>Declined</Text>
+          <Text style={[styles.payStatusText, { color: "rgba(255,255,255,0.72)" }]}>Declined</Text>
         </View>
       )}
     </View>
@@ -314,7 +315,7 @@ function MarkdownText({
   const codeStyle = {
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
     backgroundColor: "rgba(255,255,255,0.08)",
-    paddingHorizontal: 4,
+    paddingHorizontal: spacing.xs,
     borderRadius: 4,
     fontSize: 13,
   };
@@ -823,7 +824,7 @@ export default function ChatScreen() {
           onPress={() => { setMessages([]); setAttachedImage(null); activeConversationId = null; processedPaymentsRef.current.clear(); }}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Feather name="refresh-ccw" size={16} color="rgba(255,255,255,0.4)" />
+          <Feather name="refresh-ccw" size={16} color="rgba(255,255,255,0.55)" />
         </TouchableOpacity>
       </View>
 
@@ -848,7 +849,7 @@ export default function ChatScreen() {
                     <View style={styles.draftTail} />
                   </View>
                   <View style={styles.draftSendBtn}>
-                    <Feather name="arrow-up-right" size={13} color="rgba(255,255,255,0.65)" />
+                    <Feather name="arrow-up-right" size={13} color="rgba(255,255,255,0.78)" />
                   </View>
                 </Pressable>
               ))}
@@ -873,7 +874,7 @@ export default function ChatScreen() {
                       text={streamingContent}
                       baseStyle={[styles.bubbleText, styles.botBubbleText]}
                     />
-                    <ActivityIndicator size="small" color="#a78bfa" style={{ marginTop: 4, marginLeft: 16, marginBottom: 8 }} />
+                    <ActivityIndicator size="small" color="#a78bfa" style={{ marginTop: spacing.xs, marginLeft: spacing.lg, marginBottom: spacing.sm }} />
                   </View>
                 </View>
               ) : isLoading ? (
@@ -931,7 +932,7 @@ export default function ChatScreen() {
               value={input}
               onChangeText={handleInputChange}
               placeholder={isRecording ? "Listening…" : "Message"}
-              placeholderTextColor={isRecording ? "#a78bfa" : "rgba(255,255,255,0.35)"}
+              placeholderTextColor={isRecording ? "#a78bfa" : "rgba(255,255,255,0.55)"}
               style={[styles.textInput, isRecording && styles.textInputRecording]}
               multiline
               maxLength={500}
@@ -1004,8 +1005,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
   },
   iconBtn: {
     width: 36,
@@ -1015,15 +1016,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  headerCenter: { flexDirection: "row", alignItems: "center", gap: 4 },
+  headerCenter: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   headerSparkle: { color: "#a78bfa", fontSize: 16 },
   headerTitle: { color: "#fff", fontSize: 16, fontFamily: "Raleway_600SemiBold" },
   betaBadge: {
     backgroundColor: "rgba(167,139,250,0.2)",
     borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginLeft: 4,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 0,
+    marginLeft: spacing.xs,
   },
   betaText: { color: "#a78bfa", fontSize: 10, fontFamily: "Raleway_500Medium" },
 
@@ -1033,41 +1034,41 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 24,
+    paddingHorizontal: spacing.xxl,
+    paddingTop: spacing.xxl,
+    paddingBottom: spacing.xxl,
   },
   illoWrap: {
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   welcomeHeading: {
     color: "#fff",
     fontSize: 28,
     fontFamily: "Raleway_700Bold",
     textAlign: "center",
-    marginBottom: 22,
+    marginBottom: spacing.xl,
     letterSpacing: -0.5,
   },
   suggestionsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    columnGap: 10,
-    rowGap: 12,
+    columnGap: spacing.sm,
+    rowGap: spacing.md,
     justifyContent: "flex-start",
     width: "100%",
   },
   suggestionChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: spacing.sm,
     backgroundColor: "rgba(255,255,255,0.05)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
     borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     width: "48%",
   },
   suggestionChipPressed: { backgroundColor: "rgba(255,255,255,0.12)" },
@@ -1081,28 +1082,28 @@ const styles = StyleSheet.create({
   suggestionIcon: { fontSize: 18 },
   suggestionLabel: { color: "rgba(255,255,255,0.9)", fontSize: 13, fontFamily: "Raleway_500Medium", flex: 1 },
   welcomeSub: {
-    color: "rgba(255,255,255,0.55)",
+    color: "rgba(255,255,255,0.72)",
     fontSize: 13,
     fontFamily: "Raleway_400Regular",
     marginTop: -8,
-    marginBottom: 22,
+    marginBottom: spacing.xl,
   },
-  draftStack: { width: "100%", gap: 14, marginBottom: 6 },
+  draftStack: { width: "100%", gap: spacing.md, marginBottom: spacing.xs },
   draftRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
+    gap: spacing.sm,
     position: "relative",
   },
   draftBubble: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: spacing.sm,
     backgroundColor: "rgba(255,255,255,0.05)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.10)",
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
     borderBottomRightRadius: 18,
@@ -1141,7 +1142,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.10)",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   draftHintRow: {
     position: "absolute",
@@ -1155,10 +1156,10 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   learnLink: { marginTop: 28 },
-  learnText: { color: "rgba(255,255,255,0.45)", fontSize: 13, fontFamily: "Raleway_400Regular" },
+  learnText: { color: "rgba(255,255,255,0.72)", fontSize: 13, fontFamily: "Raleway_400Regular" },
 
-  messagesList: { paddingHorizontal: 16, paddingTop: 16, flexGrow: 1 },
-  bubbleWrapper: { flexDirection: "row", marginBottom: 12, alignItems: "flex-end", gap: 8 },
+  messagesList: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, flexGrow: 1 },
+  bubbleWrapper: { flexDirection: "row", marginBottom: spacing.md, alignItems: "flex-end", gap: spacing.sm },
   bubbleLeft: { justifyContent: "flex-start" },
   bubbleRight: { justifyContent: "flex-end" },
   botAvatar: {
@@ -1178,9 +1179,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.1)",
     borderBottomLeftRadius: 4,
   },
-  bubbleText: { fontSize: 15, lineHeight: 22, fontFamily: "Raleway_400Regular", paddingHorizontal: 16, paddingVertical: 12 },
+  bubbleText: { fontSize: 15, lineHeight: 22, fontFamily: "Raleway_400Regular", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   userBubbleText: { color: "#fff" },
-  botBubbleText: { color: "rgba(255,255,255,0.9)", paddingHorizontal: 16, paddingVertical: 12 },
+  botBubbleText: { color: "rgba(255,255,255,0.9)", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   bubbleImage: { width: 200, height: 150, borderRadius: 12 },
 
   /* Contact popover */
@@ -1189,25 +1190,25 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
-    paddingTop: 10,
-    paddingBottom: 8,
-    marginBottom: 4,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   contactPopoverLabel: {
-    color: "rgba(255,255,255,0.45)",
+    color: "rgba(255,255,255,0.72)",
     fontSize: 11,
     fontFamily: "Raleway_500Medium",
     letterSpacing: 0.4,
-    paddingHorizontal: 14,
-    marginBottom: 8,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.sm,
     textTransform: "uppercase",
   },
-  contactList: { paddingHorizontal: 10, gap: 6 },
+  contactList: { paddingHorizontal: spacing.sm, gap: spacing.xs },
   contactChip: {
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xs,
     minWidth: 56,
   },
   contactAvatar: {
@@ -1224,9 +1225,9 @@ const styles = StyleSheet.create({
   statusRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 4,
-    marginBottom: 4,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    marginBottom: spacing.xs,
   },
   imagePreviewWrapper: { position: "relative" },
   imagePreview: { width: 56, height: 56, borderRadius: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
@@ -1241,18 +1242,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  recordingBadge: { flexDirection: "row", alignItems: "center", gap: 6 },
+  recordingBadge: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   recordingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#ff4d6d" },
   recordingText: { color: "#a78bfa", fontSize: 13, fontFamily: "Raleway_500Medium" },
 
   /* Input area wrapper */
   inputArea: {
-    paddingHorizontal: 14,
-    paddingTop: 10,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,0.07)",
     backgroundColor: "rgba(255,255,255,0.02)",
-    gap: 6,
+    gap: spacing.xs,
   },
 
   /* Stacked input card */
@@ -1261,10 +1262,10 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 10,
-    gap: 6,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+    gap: spacing.xs,
   },
   textInput: {
     color: "#fff",
@@ -1272,15 +1273,15 @@ const styles = StyleSheet.create({
     fontFamily: "Raleway_400Regular",
     minHeight: 24,
     maxHeight: 110,
-    paddingVertical: 2,
+    paddingVertical: 0,
     paddingHorizontal: 0,
   },
   textInputRecording: { color: "#a78bfa" },
   inputActionRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginTop: 2,
+    gap: spacing.xs,
+    marginTop: 0,
   },
   actionBtn: {
     width: 34,
@@ -1314,10 +1315,10 @@ const styles = StyleSheet.create({
   micBtnActive: { backgroundColor: "rgba(255,77,109,0.2)" },
   footerText: {
     textAlign: "center",
-    color: "rgba(255,255,255,0.18)",
+    color: "rgba(255,255,255,0.45)",
     fontSize: 11,
     fontFamily: "Raleway_400Regular",
-    paddingBottom: 2,
+    paddingBottom: 0,
   },
 
   /* Payment confirmation card */
@@ -1332,14 +1333,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.06)",
     borderRadius: 22,
-    padding: 18,
+    padding: spacing.lg,
     minWidth: 300,
   },
   payHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 14,
+    gap: spacing.sm,
+    marginBottom: spacing.md,
   },
   payHeaderTitle: {
     color: "#fff",
@@ -1348,8 +1349,8 @@ const styles = StyleSheet.create({
   },
   payTypePill: {
     backgroundColor: "rgba(99,102,241,0.18)",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
     borderRadius: 999,
   },
   payTypePillText: {
@@ -1364,21 +1365,21 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   payReference: {
-    color: "rgba(255,255,255,0.55)",
+    color: "rgba(255,255,255,0.72)",
     fontSize: 13,
     fontFamily: "Raleway_400Regular",
-    marginTop: 6,
+    marginTop: spacing.xs,
   },
   payRecipientCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
     borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginTop: 16,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    marginTop: spacing.lg,
   },
   payAvatarRound: {
     width: 44,
@@ -1398,16 +1399,16 @@ const styles = StyleSheet.create({
     fontFamily: "Raleway_600SemiBold",
   },
   payRecipientMeta: {
-    color: "rgba(255,255,255,0.5)",
+    color: "rgba(255,255,255,0.72)",
     fontSize: 12,
     fontFamily: "Raleway_400Regular",
-    marginTop: 2,
+    marginTop: 0,
   },
   payActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 18,
-    marginTop: 18,
+    gap: spacing.lg,
+    marginTop: spacing.lg,
   },
   payTextLink: {
     color: "#7c8cff",
@@ -1416,13 +1417,13 @@ const styles = StyleSheet.create({
   },
   payApproveBorder: {
     borderRadius: 999,
-    padding: 1.5,
+    padding: 0,
   },
   payApproveInner: {
     backgroundColor: "#1a1530",
     borderRadius: 999,
-    paddingHorizontal: 22,
-    paddingVertical: 9,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
   },
   payApproveText: {
     color: "#fff",
@@ -1432,9 +1433,9 @@ const styles = StyleSheet.create({
   payStatusBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginTop: 14,
-    paddingTop: 12,
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,0.08)",
   },

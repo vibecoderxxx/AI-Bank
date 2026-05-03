@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
@@ -187,7 +188,7 @@ function PromoBanners() {
               onPress={() => setDismissed((d) => [...d, b.id])}
               hitSlop={8}
             >
-              <Feather name="x" size={14} color="rgba(255,255,255,0.6)" />
+              <Feather name="x" size={14} color="rgba(255,255,255,0.75)" />
             </TouchableOpacity>
           </View>
           </View>
@@ -268,7 +269,7 @@ export default function HomeScreen() {
             colors={["#a855f7"]}
             progressBackgroundColor="#1a0a35"
             title="Pull down to ask AI"
-            titleColor="rgba(255,255,255,0.6)"
+            titleColor="rgba(255,255,255,0.75)"
           />
         }
       >
@@ -291,7 +292,7 @@ export default function HomeScreen() {
           <View style={styles.balanceLabelRow}>
             <Text style={styles.balanceLabel}>Available Balance</Text>
             <TouchableOpacity onPress={toggleBalanceVisibility} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Feather name={balanceVisible ? "eye" : "eye-off"} size={14} color="rgba(255,255,255,0.55)" />
+              <Feather name={balanceVisible ? "eye" : "eye-off"} size={14} color="rgba(255,255,255,0.72)" />
             </TouchableOpacity>
           </View>
           <Text style={styles.balanceAmount}>
@@ -299,7 +300,11 @@ export default function HomeScreen() {
           </Text>
 
           {/* Action pills */}
-          <View style={styles.pillRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.pillRow}
+          >
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => handleAction("send")}
@@ -332,7 +337,7 @@ export default function HomeScreen() {
               </View>
               <Text style={styles.pillLabel}>DETAILS</Text>
             </TouchableOpacity>
-          </View>
+          </ScrollView>
         </View>
 
         {/* Promo banner carousel */}
@@ -416,8 +421,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 22,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
   },
   avatar: {
     width: 38,
@@ -433,18 +438,18 @@ const styles = StyleSheet.create({
   askAiWrap: { borderRadius: 22 },
   askAiBorder: {
     borderRadius: 22,
-    padding: 1.5,
+    padding: 0,
     overflow: "hidden",
     backgroundColor: "#1a0a35",
   },
   askAiInner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
+    gap: spacing.sm,
     backgroundColor: "#1a0a35",
     borderRadius: 21,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
   },
   askAiText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
   sparkWrap: { width: 16, height: 16, alignItems: "center", justifyContent: "center" },
@@ -472,27 +477,26 @@ const styles = StyleSheet.create({
   },
 
   /* Balance */
-  balanceSection: { paddingHorizontal: 20, alignItems: "center", marginBottom: 30 },
-  balanceLabelRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
-  balanceLabel: { color: "rgba(255,255,255,0.65)", fontSize: 13, fontFamily: "Raleway_500Medium" },
-  balanceAmount: { color: "#fff", fontSize: 44, fontFamily: "Raleway_700Bold", letterSpacing: -1.2, marginBottom: 22 },
+  balanceSection: { paddingHorizontal: spacing.xl, alignItems: "center", marginBottom: spacing.xxxl },
+  balanceLabelRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
+  balanceLabel: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontFamily: "Raleway_500Medium" },
+  balanceAmount: { color: "#fff", fontSize: 44, fontFamily: "Raleway_700Bold", letterSpacing: -1.2, marginBottom: spacing.xl },
 
-  pillRow: { flexDirection: "row", gap: 8, marginTop: 6 },
+  pillRow: { flexDirection: "row", gap: spacing.sm, paddingRight: spacing.lg, marginTop: spacing.sm },
   pillBtn: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.lg,
     borderRadius: 999,
   },
   pillIcon: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.55)",
+    backgroundColor: "rgba(255,255,255,0.72)",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -504,8 +508,8 @@ const styles = StyleSheet.create({
     fontFamily: "Raleway_700Bold",
     letterSpacing: 0.8,
   },
-  actionRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start", gap: 22, marginTop: 4 },
-  actionBtn: { alignItems: "center", gap: 8 },
+  actionRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start", gap: spacing.xxl, marginTop: spacing.xs },
+  actionBtn: { alignItems: "center", gap: spacing.sm },
   actionIconWrap: {
     width: 52,
     height: 52,
@@ -521,8 +525,8 @@ const styles = StyleSheet.create({
   actionBtnText: { color: "rgba(255,255,255,0.88)", fontSize: 12, fontFamily: "Raleway_600SemiBold" },
 
   /* Promo banner */
-  bannerSection: { marginBottom: 24 },
-  bannerSlide: { paddingHorizontal: 16 },
+  bannerSection: { marginBottom: spacing.xxl },
+  bannerSlide: { paddingHorizontal: spacing.lg },
   bannerCard: {
     width: "100%",
     height: 110,
@@ -530,8 +534,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
-    paddingHorizontal: 18,
-    paddingVertical: 16,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#0d0718",
@@ -544,8 +548,8 @@ const styles = StyleSheet.create({
     height: 110,
   },
   bannerTextWrap: { flex: 1, paddingRight: 80 },
-  bannerTitle: { color: "#fff", fontSize: 16, fontFamily: "Raleway_700Bold", marginBottom: 4 },
-  bannerSubtitle: { color: "rgba(255,255,255,0.65)", fontSize: 12, fontFamily: "Raleway_400Regular", lineHeight: 16 },
+  bannerTitle: { color: "#fff", fontSize: 16, fontFamily: "Raleway_700Bold", marginBottom: spacing.xs },
+  bannerSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 12, fontFamily: "Raleway_400Regular", lineHeight: 16 },
   bannerEmojiWrap: {
     position: "absolute",
     right: 18,
@@ -568,8 +572,8 @@ const styles = StyleSheet.create({
   bannerDots: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: 6,
-    marginTop: 10,
+    gap: spacing.xs,
+    marginTop: spacing.sm,
   },
   bannerDot: {
     width: 6,
@@ -580,10 +584,10 @@ const styles = StyleSheet.create({
   bannerDotActive: { backgroundColor: "rgba(255,255,255,0.7)", width: 18 },
 
   /* Send again */
-  sendAgainSection: { marginBottom: 24 },
-  sectionLabel: { color: "rgba(255,255,255,0.7)", fontSize: 13, fontFamily: "Raleway_500Medium", paddingHorizontal: 22, marginBottom: 12 },
-  contactsRow: { paddingHorizontal: 16, gap: 8, paddingVertical: 6 },
-  contactBubble: { padding: 4, alignItems: "center", gap: 6, width: 64 },
+  sendAgainSection: { marginBottom: spacing.xxl },
+  sectionLabel: { color: "rgba(255,255,255,0.7)", fontSize: 13, fontFamily: "Raleway_500Medium", paddingHorizontal: spacing.xl, marginBottom: spacing.md },
+  contactsRow: { paddingHorizontal: spacing.lg, gap: spacing.sm, paddingVertical: spacing.xs },
+  contactBubble: { padding: spacing.xs, alignItems: "center", gap: spacing.xs, width: 64 },
   contactNameLabel: { color: "rgba(255,255,255,0.75)", fontSize: 11, fontFamily: "Raleway_500Medium", textAlign: "center" },
   contactAvatar: {
     width: 52,
@@ -599,26 +603,26 @@ const styles = StyleSheet.create({
 
   /* Activity card */
   activityCard: {
-    marginHorizontal: 16,
+    marginHorizontal: spacing.lg,
     backgroundColor: "rgba(255,255,255,0.04)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.07)",
     borderRadius: 22,
-    paddingTop: 18,
-    paddingBottom: 4,
-    paddingHorizontal: 6,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xs,
+    paddingHorizontal: spacing.xs,
   },
   activityHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 14,
-    marginBottom: 14,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.md,
   },
   activityTitle: { color: "#fff", fontSize: 15, fontFamily: "Raleway_600SemiBold" },
   viewAllPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.15)",
@@ -628,9 +632,9 @@ const styles = StyleSheet.create({
   txRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    gap: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
   },
   txRowBorder: { borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.05)" },
   txIcon: {
@@ -643,6 +647,6 @@ const styles = StyleSheet.create({
   },
   txInfo: { flex: 1 },
   txTitle: { color: "#fff", fontSize: 13, fontFamily: "Raleway_500Medium" },
-  txDesc: { color: "rgba(255,255,255,0.45)", fontSize: 11, fontFamily: "Raleway_400Regular", marginTop: 2 },
+  txDesc: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontFamily: "Raleway_400Regular", marginTop: 0 },
   txAmount: { color: "#fff", fontSize: 13, fontFamily: "Raleway_600SemiBold" },
 });

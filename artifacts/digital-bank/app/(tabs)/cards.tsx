@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
@@ -261,7 +262,7 @@ export default function CardsScreen() {
       </View>
 
       {/* Active card controls */}
-      <View style={{ paddingHorizontal: 20 }}>
+      <View style={{ paddingHorizontal: spacing.xl }}>
         <View style={[styles.controlsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.controlsHeaderRow}>
             <Text style={[styles.controlsTitle, { color: colors.foreground }]}>
@@ -326,7 +327,7 @@ export default function CardsScreen() {
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Cashback</Text>
         <View style={[styles.cashbackCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.cashbackRow}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
+            <View style={{ flex: 1, paddingRight: spacing.md }}>
               <Text style={[styles.cashbackTitle, { color: colors.foreground }]}>Overseas Cashback</Text>
               <Text style={[styles.cashbackDesc, { color: colors.mutedForeground }]}>
                 Unlimited 1.2% on all overseas spend
@@ -348,31 +349,31 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 8,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.sm,
   },
   title: { fontSize: 24, fontFamily: "Raleway_700Bold" },
   addCardBtn: {
     flexDirection: "row",
     alignItems: "center",
     borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    gap: 6,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    gap: spacing.xs,
   },
   addCardText: { color: "#fff", fontSize: 13, fontFamily: "Raleway_500Medium" },
 
-  carouselWrap: { paddingTop: 16, paddingBottom: 12 },
-  cardOuter: { paddingRight: 14 },
+  carouselWrap: { paddingTop: spacing.lg, paddingBottom: spacing.md },
+  cardOuter: { paddingRight: spacing.md },
   card: {
     borderRadius: 22,
-    padding: 22,
+    padding: spacing.xl,
     height: 210,
     justifyContent: "space-between",
     overflow: "hidden",
     backgroundColor: "#100620",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
+    borderColor: "rgba(255,255,255,0.45)",
   },
   cornerGlowTL: { position: "absolute", top: 0, left: 0, width: 180, height: 120 },
   cornerGlowTR: { position: "absolute", top: 0, right: 0, width: 220, height: 160 },
@@ -385,10 +386,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "rgba(255,255,255,0.2)",
     borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    gap: 4,
-    marginTop: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    gap: spacing.xs,
+    marginTop: spacing.xs,
     alignSelf: "flex-start",
   },
   frozenText: { color: "#fff", fontSize: 11, fontFamily: "Raleway_500Medium" },
@@ -397,13 +398,13 @@ const styles = StyleSheet.create({
   mastercardCircles: { flexDirection: "row", alignItems: "center" },
   mcCircle: { width: 26, height: 26, borderRadius: 13, opacity: 0.92 },
 
-  cardMiddle: { flexDirection: "row", alignItems: "center", gap: 14 },
+  cardMiddle: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   chip: {
     width: 34,
     height: 26,
     borderRadius: 6,
     backgroundColor: "#d4af37",
-    padding: 3,
+    padding: spacing.xs,
   },
   chipInner: {
     flex: 1,
@@ -415,7 +416,7 @@ const styles = StyleSheet.create({
   cardNumber: { color: "rgba(255,255,255,0.85)", fontSize: 15, fontFamily: "Raleway_500Medium", letterSpacing: 2.5 },
 
   cardBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
-  cardLabel: { color: "rgba(255,255,255,0.55)", fontSize: 10, marginBottom: 3, letterSpacing: 0.5 },
+  cardLabel: { color: "rgba(255,255,255,0.72)", fontSize: 10, marginBottom: spacing.xs, letterSpacing: 0.5 },
   cardBalance: { color: "#fff", fontSize: 18, fontFamily: "Raleway_700Bold" },
   cardExpiry: { color: "rgba(255,255,255,0.9)", fontSize: 13, fontFamily: "Raleway_500Medium" },
 
@@ -423,37 +424,37 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    gap: 6,
-    marginTop: 14,
+    gap: spacing.xs,
+    marginTop: spacing.md,
   },
   dot: { height: 6, borderRadius: 3 },
 
   controlsCard: {
     borderRadius: 18,
-    padding: 18,
-    marginTop: 14,
-    marginBottom: 20,
+    padding: spacing.lg,
+    marginTop: spacing.md,
+    marginBottom: spacing.xl,
     borderWidth: 1,
   },
-  controlsHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
+  controlsHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.md },
   controlsTitle: { fontSize: 15, fontFamily: "Raleway_600SemiBold" },
   controlsLast4: { fontSize: 12, fontFamily: "Raleway_500Medium", letterSpacing: 1 },
-  controlRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
-  controlLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
+  controlRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.lg },
+  controlLeft: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   controlIcon: { width: 42, height: 42, borderRadius: 11, justifyContent: "center", alignItems: "center" },
   controlLabel: { fontSize: 14, fontFamily: "Raleway_500Medium" },
-  controlDesc: { fontSize: 12, marginTop: 3 },
+  controlDesc: { fontSize: 12, marginTop: spacing.xs },
   quickControls: { flexDirection: "row", justifyContent: "space-around" },
-  quickControlItem: { alignItems: "center", gap: 7 },
+  quickControlItem: { alignItems: "center", gap: spacing.sm },
   quickControlIcon: { width: 46, height: 46, borderRadius: 13, justifyContent: "center", alignItems: "center" },
   quickControlLabel: { fontSize: 11 },
 
-  sectionPad: { paddingHorizontal: 20, marginTop: 20 },
-  sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: 14 },
-  cashbackCard: { borderRadius: 16, padding: 16, borderWidth: 1 },
+  sectionPad: { paddingHorizontal: spacing.xl, marginTop: spacing.xl },
+  sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },
+  cashbackCard: { borderRadius: 16, padding: spacing.lg, borderWidth: 1 },
   cashbackRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   cashbackTitle: { fontSize: 15, fontFamily: "Raleway_600SemiBold" },
-  cashbackDesc: { fontSize: 12, marginTop: 4 },
-  cashbackBadge: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
+  cashbackDesc: { fontSize: 12, marginTop: spacing.xs },
+  cashbackBadge: { borderRadius: 12, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   cashbackPct: { fontSize: 20, fontFamily: "Raleway_700Bold" },
 });

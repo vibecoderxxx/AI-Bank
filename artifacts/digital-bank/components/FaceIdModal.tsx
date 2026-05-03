@@ -1,3 +1,4 @@
+import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
@@ -238,16 +239,16 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(5,2,12,0.86)",
     justifyContent: "center",
     alignItems: "center",
-    padding: 24,
+    padding: spacing.xxl,
   },
   card: {
     width: "100%",
     maxWidth: 360,
     backgroundColor: "#150b2a",
     borderRadius: 28,
-    paddingTop: 30,
-    paddingBottom: 24,
-    paddingHorizontal: 22,
+    paddingTop: spacing.xxxl,
+    paddingBottom: spacing.xxl,
+    paddingHorizontal: spacing.xl,
     alignItems: "center",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
     height: RING_SIZE,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 22,
+    marginBottom: spacing.xl,
   },
   halo: {
     position: "absolute",
@@ -317,24 +318,24 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 18,
     fontFamily: "Raleway_700Bold",
-    marginBottom: 6,
+    marginBottom: spacing.xs,
     textAlign: "center",
   },
   subtitle: {
-    color: "rgba(255,255,255,0.65)",
+    color: "rgba(255,255,255,0.78)",
     fontSize: 13,
     fontFamily: "Raleway_500Medium",
     textAlign: "center",
-    marginBottom: 18,
+    marginBottom: spacing.lg,
   },
-  dotsRow: { flexDirection: "row", gap: 8, marginBottom: 18 },
+  dotsRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.lg },
   dot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: "rgba(255,255,255,0.45)",
   },
   dotDone: { backgroundColor: "#22d3ee" },
-  cancelBtn: { paddingVertical: 8, paddingHorizontal: 24 },
+  cancelBtn: { paddingVertical: spacing.sm, paddingHorizontal: spacing.xxl },
   cancelText: { color: "rgba(255,255,255,0.7)", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
 });

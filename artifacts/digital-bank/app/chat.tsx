@@ -990,6 +990,88 @@ export default function ChatScreen() {
     recognition.start();
   };
 
+  const silenceStartRef = useRef<number | null>(null);
+  const speechSeenRef = useRef(false);
+  const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const SILENCE_DB_THRESHOLD = -45;
+  const SILENCE_HOLD_MS = 1100;
+  const MAX_RECORDING_MS = 30000;
+
+  const finishVoiceTurn = useCallback(async () => {
+    const recording = recordingRef.current;
+    if (!recording) return;
+    recordingRef.current = null;
+    if (autoStopTimerRef.current) {
+      clearTimeout(autoStopTimerRef.current);
+      autoStopTimerRef.current = null;
+    }
+    setIsRecording(false);
+    setIsTranscribing(true);
+    try {
+      await recording.stopAndUnloadAsync();
+      await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
+      const uri = recording.getURI();
+      if (!uri) throw new Error("No URI");
+
+      const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      const conversationId = await getOrCreateConversation();
+      const placeholderId = (Date.now() + 4).toString();
+      setMessages((prev) => [
+        { id: placeholderId, role: "assistant", content: "…" },
+        ...prev,
+      ]);
+      setIsLoading(true);
+
+      const res = await fetch(`${BASE_URL}/api/openai/voice-reply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversationId, audio: base64, mimeType: "audio/m4a" }),
+      });
+      if (!res.ok) throw new Error("voice-reply failed");
+      const data = (await res.json()) as { userText?: string; replyText?: string; audio?: string };
+
+      setMessages((prev) => {
+        const filtered = prev.filter((m) => m.id !== placeholderId);
+        const next = [...filtered];
+        if (data.replyText) {
+          next.unshift({ id: (Date.now() + 5).toString(), role: "assistant", content: data.replyText });
+        }
+        if (data.userText) {
+          next.unshift({ id: (Date.now() + 6).toString(), role: "user", content: data.userText });
+        }
+        return next;
+      });
+
+      if (data.audio) {
+        try { await ttsSoundRef.current?.unloadAsync(); } catch {}
+        ttsSoundRef.current = null;
+        await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
+        const { sound } = await Audio.Sound.createAsync(
+          { uri: `data:audio/mpeg;base64,${data.audio}` },
+          { shouldPlay: true }
+        );
+        ttsSoundRef.current = sound;
+        sound.setOnPlaybackStatusUpdate((status) => {
+          if (status.isLoaded && status.didJustFinish) {
+            sound.unloadAsync().catch(() => {});
+            if (ttsSoundRef.current === sound) ttsSoundRef.current = null;
+          }
+        });
+      }
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch {
+      setMessages((prev) => prev.filter((m) => m.content !== "…"));
+      Alert.alert("Voice reply failed", "Could not get a response. Please try again.");
+    } finally {
+      setIsTranscribing(false);
+      setIsLoading(false);
+    }
+  }, []);
+
   const startRecording = async () => {
     try {
       const { granted } = await Audio.requestPermissionsAsync();
@@ -997,51 +1079,59 @@ export default function ChatScreen() {
         Alert.alert("Permission needed", "Please allow microphone access.");
         return;
       }
+      try { await ttsSoundRef.current?.stopAsync(); } catch {}
+      try { await ttsSoundRef.current?.unloadAsync(); } catch {}
+      ttsSoundRef.current = null;
+
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
         playsInSilentModeIOS: true,
       });
-      const { recording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
+
+      const opts = {
+        ...Audio.RecordingOptionsPresets.HIGH_QUALITY,
+        isMeteringEnabled: true,
+      };
+      const recording = new Audio.Recording();
+      await recording.prepareToRecordAsync(opts as Audio.RecordingOptions);
+      recording.setProgressUpdateInterval(150);
+
+      silenceStartRef.current = null;
+      speechSeenRef.current = false;
+
+      recording.setOnRecordingStatusUpdate((status) => {
+        if (!status.isRecording) return;
+        const m = (status as unknown as { metering?: number }).metering;
+        const now = Date.now();
+        if (typeof m === "number") {
+          if (m > SILENCE_DB_THRESHOLD) {
+            speechSeenRef.current = true;
+            silenceStartRef.current = null;
+          } else if (speechSeenRef.current) {
+            if (silenceStartRef.current == null) {
+              silenceStartRef.current = now;
+            } else if (now - silenceStartRef.current >= SILENCE_HOLD_MS) {
+              if (recordingRef.current === recording) finishVoiceTurn();
+            }
+          }
+        }
+      });
+
+      await recording.startAsync();
       recordingRef.current = recording;
       setIsRecording(true);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+      autoStopTimerRef.current = setTimeout(() => {
+        if (recordingRef.current === recording) finishVoiceTurn();
+      }, MAX_RECORDING_MS);
     } catch {
       Alert.alert("Error", "Could not start recording.");
     }
   };
 
   const stopRecording = async () => {
-    if (!recordingRef.current) return;
-    setIsRecording(false);
-    setIsTranscribing(true);
-    try {
-      await recordingRef.current.stopAndUnloadAsync();
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
-      const uri = recordingRef.current.getURI();
-      recordingRef.current = null;
-      if (!uri) throw new Error("No URI");
-
-      const base64 = await FileSystem.readAsStringAsync(uri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-
-      const res = await fetch(`${BASE_URL}/api/openai/transcribe`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ audio: base64, mimeType: "audio/m4a" }),
-      });
-      const data = await res.json();
-      if (data.text) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        sendMessage(data.text, undefined, true);
-      }
-    } catch {
-      Alert.alert("Transcription failed", "Could not convert speech to text.");
-    } finally {
-      setIsTranscribing(false);
-    }
+    await finishVoiceTurn();
   };
 
   const handleMic = () => {

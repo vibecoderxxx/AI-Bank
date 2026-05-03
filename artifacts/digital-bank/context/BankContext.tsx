@@ -36,8 +36,25 @@ export interface Tikkie {
   paidAt?: string;
 }
 
+export type KycStatus = "unverified" | "pending" | "verified";
+
+export interface KycSubmission {
+  fullName: string;
+  dateOfBirth: string;
+  nationality: string;
+  address: string;
+  idType: "passport" | "id_card" | "drivers_license";
+  idFrontUri?: string;
+  idBackUri?: string;
+  selfieUri?: string;
+  submittedAt?: string;
+}
+
 export interface BankData {
   accountName: string;
+  email: string;
+  phone: string;
+  address: string;
   balance: number;
   interestEarned: number;
   transactions: Transaction[];
@@ -45,6 +62,8 @@ export interface BankData {
   savingsGoal: number;
   savingsProgress: number;
   tikkies?: Tikkie[];
+  kycStatus: KycStatus;
+  kyc?: KycSubmission;
 }
 
 interface BankContextType {
@@ -57,14 +76,19 @@ interface BankContextType {
   createTikkie: (input: { amount: number; note: string; expiresInDays?: number }) => Tikkie;
   markTikkiePaid: (id: string, paidBy?: string) => void;
   deleteTikkie: (id: string) => void;
+  submitKyc: (submission: KycSubmission) => void;
 }
 
 const defaultData: BankData = {
   accountName: "Diana Thompson",
+  email: "diana.thompson@example.com",
+  phone: "+31 6 1234 5678",
+  address: "Prinsengracht 263, 1016 GV Amsterdam",
   balance: 6820.00,
   interestEarned: 25.80,
   savingsGoal: 10000,
   savingsProgress: 6200,
+  kycStatus: "unverified",
   transactions: [
     {
       id: "1",
@@ -141,7 +165,7 @@ const defaultData: BankData = {
     {
       id: "c1",
       name: "Digital Bank Card",
-      cardholder: "Aaliyah Khan",
+      cardholder: "Diana Thompson",
       number: "4141 8282 2929 1001",
       last4: "1001",
       expiry: "12/28",
@@ -152,7 +176,7 @@ const defaultData: BankData = {
     {
       id: "c2",
       name: "Cashback Card",
-      cardholder: "Aaliyah Khan",
+      cardholder: "Diana Thompson",
       number: "5292 1144 7733 8891",
       last4: "8891",
       expiry: "06/27",
@@ -181,6 +205,7 @@ const BankContext = createContext<BankContextType>({
   }),
   markTikkiePaid: () => {},
   deleteTikkie: () => {},
+  submitKyc: () => {},
 });
 
 export function BankProvider({ children }: { children: React.ReactNode }) {
@@ -258,7 +283,8 @@ export function BankProvider({ children }: { children: React.ReactNode }) {
         const hasNewSchema = Array.isArray(parsed.cards) && parsed.cards.every(
           (c) => typeof (c as Card).cardholder === "string" && typeof (c as Card).number === "string"
         );
-        if (!hasNewSchema || parsed.accountName === "Main Account") {
+        const hasProfileFields = typeof parsed.email === "string" && typeof parsed.kycStatus === "string";
+        if (!hasNewSchema || !hasProfileFields || parsed.accountName === "Main Account") {
           await AsyncStorage.setItem("bankData", JSON.stringify(defaultData));
           setData(defaultData);
           return;
@@ -299,8 +325,22 @@ export function BankProvider({ children }: { children: React.ReactNode }) {
     await loadData();
   }, []);
 
+  const submitKyc: BankContextType["submitKyc"] = useCallback((submission) => {
+    setData((prev) => {
+      const updated: BankData = {
+        ...prev,
+        kycStatus: "verified",
+        kyc: { ...submission, submittedAt: new Date().toISOString() },
+        accountName: submission.fullName || prev.accountName,
+        address: submission.address || prev.address,
+      };
+      saveData(updated);
+      return updated;
+    });
+  }, []);
+
   return (
-    <BankContext.Provider value={{ data, balanceVisible, toggleBalanceVisibility, addTransaction, refreshData, tikkies, createTikkie, markTikkiePaid, deleteTikkie }}>
+    <BankContext.Provider value={{ data, balanceVisible, toggleBalanceVisibility, addTransaction, refreshData, tikkies, createTikkie, markTikkiePaid, deleteTikkie, submitKyc }}>
       {children}
     </BankContext.Provider>
   );

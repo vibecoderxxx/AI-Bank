@@ -37,6 +37,10 @@ export default function ProfileScreen() {
   const [infoModal, setInfoModal] = useState<{ title: string; body: string } | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
+  const kycLabel =
+    data.kycStatus === "verified" ? "Verified" :
+    data.kycStatus === "pending" ? "Pending review" : "Not verified — start now";
+
   const menuGroups: { section: string; items: MenuEntry[] }[] = [
     {
       section: "Account",
@@ -48,8 +52,14 @@ export default function ProfileScreen() {
           action: {
             kind: "alert",
             title: "Personal Information",
-            body: "Name: Ahmad Hafizuddin\nEmail: ahmad.h@example.com\nPhone: +31 6 1234 5678\nAddress: Amsterdam, Netherlands",
+            body: `Name: ${data.accountName}\nEmail: ${data.email}\nPhone: ${data.phone}\nAddress: ${data.address}`,
           },
+        },
+        {
+          icon: "user-check",
+          label: "Verify Identity",
+          desc: kycLabel,
+          action: { kind: "route", path: "/kyc" },
         },
         {
           icon: "shield",
@@ -169,14 +179,26 @@ export default function ProfileScreen() {
           <Feather name="arrow-left" size={22} color="rgba(255,255,255,0.9)" />
         </TouchableOpacity>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>AH</Text>
+          <Text style={styles.avatarText}>
+            {data.accountName.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
+          </Text>
         </View>
-        <Text style={styles.headerName}>Ahmad Hafizuddin</Text>
-        <Text style={styles.headerEmail}>ahmad.h@example.com</Text>
-        <View style={styles.verifiedBadge}>
-          <Feather name="check-circle" size={12} color="#4ade80" />
-          <Text style={styles.verifiedText}>Verified Account</Text>
-        </View>
+        <Text style={styles.headerName}>{data.accountName}</Text>
+        <Text style={styles.headerEmail}>{data.email}</Text>
+        <TouchableOpacity
+          style={styles.verifiedBadge}
+          onPress={() => data.kycStatus !== "verified" && router.push("/kyc" as never)}
+          activeOpacity={data.kycStatus === "verified" ? 1 : 0.7}
+        >
+          <Feather
+            name={data.kycStatus === "verified" ? "check-circle" : "alert-circle"}
+            size={12}
+            color={data.kycStatus === "verified" ? "#4ade80" : "#fbbf24"}
+          />
+          <Text style={styles.verifiedText}>
+            {data.kycStatus === "verified" ? "Verified Account" : "Tap to verify identity"}
+          </Text>
+        </TouchableOpacity>
       </LinearGradient>
 
       {/* Stats */}

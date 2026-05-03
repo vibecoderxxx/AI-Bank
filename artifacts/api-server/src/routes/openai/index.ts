@@ -104,8 +104,8 @@ router.post("/conversations/:id/messages", async (req, res) => {
     let fullResponse = "";
 
     const stream = await openai.chat.completions.create({
-      model: "gpt-5.2",
-      max_completion_tokens: 8192,
+      model: "gpt-5-nano",
+      max_completion_tokens: 1200,
       messages: chatMessages,
       stream: true,
     });
@@ -211,6 +211,92 @@ router.post("/transcribe", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "Failed to transcribe audio");
     res.status(500).json({ error: "Failed to transcribe audio" });
+  }
+});
+
+router.post("/voice-reply", async (req, res) => {
+  const { conversationId, audio, mimeType } = req.body as {
+    conversationId?: number;
+    audio?: string;
+    mimeType?: string;
+  };
+  if (!conversationId || !audio) {
+    res.status(400).json({ error: "Missing conversationId or audio" });
+    return;
+  }
+  try {
+    const buffer = Buffer.from(audio, "base64");
+    const ext = (mimeType || "audio/m4a").includes("webm") ? "webm" : "m4a";
+    const file = await toFile(buffer, `recording.${ext}`, { type: mimeType || "audio/m4a" });
+
+    const transcription = await openai.audio.transcriptions.create({
+      file,
+      model: "gpt-4o-mini-transcribe",
+    });
+    const userText = transcription.text?.trim() || "";
+    if (!userText) {
+      res.status(400).json({ error: "Could not transcribe audio" });
+      return;
+    }
+
+    const [conv] = await db.select().from(conversations).where(eq(conversations.id, conversationId));
+    if (!conv) {
+      res.status(404).json({ error: "Conversation not found" });
+      return;
+    }
+
+    await db.insert(messages).values({ conversationId, role: "user", content: userText });
+    const history = await db.select().from(messages).where(eq(messages.conversationId, conversationId)).orderBy(messages.createdAt);
+
+    const chatMessages: { role: "system" | "user" | "assistant"; content: string }[] = [
+      {
+        role: "system",
+        content:
+          "You are a helpful AI banking assistant for a digital bank app operating in euros (€). The user is speaking to you, so keep replies short, friendly, and conversational — usually 1–2 sentences. Avoid bullet lists or markdown.",
+      },
+      ...history.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
+    ];
+
+    const [replyCompletion, ttsPromiseHolder] = [
+      openai.chat.completions.create({
+        model: "gpt-5-nano",
+        max_completion_tokens: 400,
+        messages: chatMessages,
+      }),
+      null as null,
+    ];
+    void ttsPromiseHolder;
+
+    const reply = await replyCompletion;
+    const replyText = reply.choices[0]?.message?.content?.trim() || "Sorry, I didn't catch that.";
+
+    await db.insert(messages).values({ conversationId, role: "assistant", content: replyText });
+
+    const ttsCompletion = await openai.chat.completions.create({
+      model: "gpt-audio",
+      modalities: ["text", "audio"],
+      audio: { voice: "alloy", format: "mp3" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are a text-to-speech engine. Read the user's message aloud verbatim in a friendly, natural tone. Do not add any commentary, greetings, or extra words.",
+        },
+        { role: "user", content: replyText.slice(0, 1500) },
+      ],
+    } as Parameters<typeof openai.chat.completions.create>[0]);
+
+    const audioData = (ttsCompletion.choices[0]?.message as unknown as { audio?: { data?: string } })?.audio?.data;
+
+    res.json({
+      userText,
+      replyText,
+      audio: audioData || null,
+      mimeType: "audio/mpeg",
+    });
+  } catch (err) {
+    req.log.error({ err }, "Failed voice reply");
+    res.status(500).json({ error: "Failed to generate voice reply" });
   }
 });
 

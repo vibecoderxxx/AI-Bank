@@ -34,6 +34,7 @@ function RootLayoutNav() {
       <Stack.Screen name="notifications" />
       <Stack.Screen name="chat" />
       <Stack.Screen name="tikkie" />
+      <Stack.Screen name="kyc" options={{ headerShown: false, presentation: "modal" }} />
     </Stack>
   );
 }

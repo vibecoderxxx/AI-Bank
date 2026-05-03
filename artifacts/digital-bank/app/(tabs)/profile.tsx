@@ -109,7 +109,7 @@ export default function ProfileScreen() {
                 €{data.savingsProgress.toLocaleString()} of €{data.savingsGoal.toLocaleString()}
               </Text>
             </View>
-            <Text style={[styles.savingsPct, { color: colors.accentSoft }]}>
+            <Text style={[styles.savingsPct, { color: colors.foreground }]}>
               {Math.round((data.savingsProgress / data.savingsGoal) * 100)}%
             </Text>
           </View>

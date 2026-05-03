@@ -82,7 +82,7 @@ export default function NotificationsScreen() {
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]}>Notifications</Text>
         <TouchableOpacity>
-          <Text style={[styles.markAll, { color: colors.accentSoft }]}>Mark all read</Text>
+          <Text style={[styles.markAll, { color: colors.foreground }]}>Mark all read</Text>
         </TouchableOpacity>
       </View>
 

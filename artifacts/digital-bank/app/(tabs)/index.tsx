@@ -267,8 +267,8 @@ export default function HomeScreen() {
               }
               router.push("/chat");
             }}
-            tintColor="#BD1FB8"
-            colors={["#BD1FB8"]}
+            tintColor="#ffffff"
+            colors={["#ffffff"]}
             progressBackgroundColor="#1a0428"
             title="Pull down to ask AI"
             titleColor="rgba(255,255,255,0.75)"

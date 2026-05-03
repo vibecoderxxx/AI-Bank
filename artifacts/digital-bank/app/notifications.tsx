@@ -17,8 +17,6 @@ import { useColors } from "@/hooks/useColors";
 interface Notification {
   id: string;
   icon: string;
-  iconBg: string;
-  iconColor: string;
   title: string;
   desc: string;
   time: string;
@@ -26,11 +24,11 @@ interface Notification {
 }
 
 const INITIAL_NOTIFICATIONS: Notification[] = [
-  { id: "1", icon: "arrow-down-left", iconBg: "rgba(16,185,129,0.15)", iconColor: "#10b981", title: "Money Received", desc: "You received €250.00 from Sarah K.", time: "2 min ago", unread: true },
-  { id: "2", icon: "shield", iconBg: "rgba(59,130,246,0.15)", iconColor: "#60a5fa", title: "Security Alert", desc: "New login detected from iPhone 15 Pro.", time: "1 hour ago", unread: true },
-  { id: "3", icon: "percent", iconBg: "rgba(139,92,246,0.15)", iconColor: "#a78bfa", title: "Interest Credited", desc: "€25.80 interest added to your savings.", time: "Yesterday", unread: false },
-  { id: "4", icon: "credit-card", iconBg: "rgba(239,68,68,0.15)", iconColor: "#f87171", title: "Card Transaction", desc: "€45.00 spent at Starbucks.", time: "Yesterday", unread: false },
-  { id: "5", icon: "gift", iconBg: "rgba(245,158,11,0.15)", iconColor: "#fbbf24", title: "Reward Unlocked", desc: "You've earned 500 reward points this month!", time: "2 days ago", unread: false },
+  { id: "1", icon: "arrow-down-left", title: "Money Received", desc: "You received €250.00 from Sarah K.", time: "2 min ago", unread: true },
+  { id: "2", icon: "shield", title: "Security Alert", desc: "New login detected from iPhone 15 Pro.", time: "1 hour ago", unread: true },
+  { id: "3", icon: "percent", title: "Interest Credited", desc: "€25.80 interest added to your savings.", time: "Yesterday", unread: false },
+  { id: "4", icon: "credit-card", title: "Card Transaction", desc: "€45.00 spent at Starbucks.", time: "Yesterday", unread: false },
+  { id: "5", icon: "gift", title: "Reward Unlocked", desc: "You've earned 500 reward points this month!", time: "2 days ago", unread: false },
 ];
 
 export default function NotificationsScreen() {
@@ -80,19 +78,19 @@ export default function NotificationsScreen() {
                   styles.row,
                   {
                     backgroundColor: colors.card,
-                    borderColor: n.unread ? colors.accentSoft + "44" : colors.border,
+                    borderColor: colors.border,
                   },
                 ]}
               >
-                <View style={[styles.iconBox, { backgroundColor: n.iconBg }]}>
-                  <Feather name={n.icon as never} size={20} color={n.iconColor} />
+                <View style={[styles.iconBox, { backgroundColor: colors.secondary }]}>
+                  <Feather name={n.icon as never} size={20} color={colors.foreground} />
                 </View>
                 <View style={styles.info}>
                   <Text style={[styles.rowTitle, { color: colors.foreground }]}>{n.title}</Text>
                   <Text style={[styles.rowDesc, { color: colors.mutedForeground }]}>{n.desc}</Text>
                   <Text style={[styles.rowTime, { color: colors.mutedForeground }]}>{n.time}</Text>
                 </View>
-                {n.unread && <View style={[styles.dot, { backgroundColor: colors.accentSoft }]} />}
+                {n.unread && <View style={[styles.dot, { backgroundColor: colors.mutedForeground }]} />}
               </TouchableOpacity>
             ))}
             <TouchableOpacity onPress={clearAll} style={styles.clearBtn} activeOpacity={0.8}>

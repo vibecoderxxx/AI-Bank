@@ -2,10 +2,11 @@ import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import {
-  Alert,
+  Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -33,6 +34,8 @@ export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data } = useBankData();
+  const [infoModal, setInfoModal] = useState<{ title: string; body: string } | null>(null);
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const menuGroups: { section: string; items: MenuEntry[] }[] = [
     {
@@ -124,20 +127,16 @@ export default function ProfileScreen() {
     if (action.kind === "route") {
       router.push(action.path as never);
     } else if (action.kind === "alert") {
-      Alert.alert(action.title, action.body);
+      setInfoModal({ title: action.title, body: action.body });
     } else if (action.kind === "logout") {
-      Alert.alert("Log out", "Are you sure you want to log out?", [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Log out",
-          style: "destructive",
-          onPress: () => {
-            Alert.alert("Logged out", "You have been signed out of this demo.");
-            router.replace("/(tabs)" as never);
-          },
-        },
-      ]);
+      setLogoutOpen(true);
     }
+  }, []);
+
+  const confirmLogout = useCallback(() => {
+    setLogoutOpen(false);
+    setInfoModal({ title: "Logged out", body: "You have been signed out of this demo." });
+    setTimeout(() => router.replace("/(tabs)" as never), 800);
   }, []);
 
   // 67/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.
@@ -269,6 +268,47 @@ export default function ProfileScreen() {
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
       </View>
+
+      <Modal visible={!!infoModal} transparent animationType="fade" onRequestClose={() => setInfoModal(null)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setInfoModal(null)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={(e) => e.stopPropagation()}>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>{infoModal?.title}</Text>
+            <Text style={[styles.modalBody, { color: colors.mutedForeground }]}>{infoModal?.body}</Text>
+            <TouchableOpacity
+              style={[styles.modalBtn, { backgroundColor: colors.accentSoft }]}
+              onPress={() => setInfoModal(null)}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.modalBtnText}>Close</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={logoutOpen} transparent animationType="fade" onRequestClose={() => setLogoutOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setLogoutOpen(false)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={(e) => e.stopPropagation()}>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Log out</Text>
+            <Text style={[styles.modalBody, { color: colors.mutedForeground }]}>Are you sure you want to log out?</Text>
+            <View style={styles.modalRow}>
+              <TouchableOpacity
+                style={[styles.modalBtn, styles.modalBtnGhost, { borderColor: colors.border }]}
+                onPress={() => setLogoutOpen(false)}
+                activeOpacity={0.85}
+              >
+                <Text style={[styles.modalBtnText, { color: colors.foreground }]}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalBtn, { backgroundColor: "#ef4444", flex: 1 }]}
+                onPress={confirmLogout}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.modalBtnText}>Log out</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }
@@ -362,4 +402,29 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   logoutText: { color: "#ef4444", fontSize: 16, fontFamily: "Raleway_600SemiBold" },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: spacing.xl,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 380,
+    borderRadius: 20,
+    padding: spacing.xl,
+  },
+  modalTitle: { fontSize: 18, fontFamily: "Raleway_700Bold", marginBottom: spacing.sm },
+  modalBody: { fontSize: 14, lineHeight: 20, marginBottom: spacing.lg, fontFamily: "Raleway_400Regular" },
+  modalRow: { flexDirection: "row", gap: spacing.sm },
+  modalBtn: {
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalBtnGhost: { borderWidth: 1, flex: 1, backgroundColor: "transparent" },
+  modalBtnText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
 });

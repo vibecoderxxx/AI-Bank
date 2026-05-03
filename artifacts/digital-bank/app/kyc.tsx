@@ -2,7 +2,7 @@ import { spacing } from "@/constants/colors";
 import { useBankData, type KycSubmission } from "@/context/BankContext";
 import { useColors } from "@/hooks/useColors";
 import { Feather } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
+import { haptics } from "@/lib/haptics";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -58,7 +58,7 @@ export default function KycScreen() {
   const progressPct = step === "success" ? 100 : ((stepIndex + 1) / totalSteps) * 100;
 
   const goNext = () => {
-    Haptics.selectionAsync().catch(() => {});
+    haptics.tap();
     if (step === "personal") setStep("id-type");
     else if (step === "id-type") setStep("id-front");
     else if (step === "id-front") setStep(needsBack ? "id-back" : "selfie");
@@ -67,7 +67,7 @@ export default function KycScreen() {
   };
 
   const goBack = () => {
-    Haptics.selectionAsync().catch(() => {});
+    haptics.tap();
     if (step === "personal") {
       router.back();
       return;
@@ -80,7 +80,7 @@ export default function KycScreen() {
   };
 
   const pickImage = async (which: "front" | "back" | "selfie") => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptics.light();
     const useCamera = Platform.OS !== "web";
     if (useCamera) {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -111,7 +111,7 @@ export default function KycScreen() {
 
   const submit = async () => {
     setSubmitting(true);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    haptics.unlock();
     await new Promise((r) => setTimeout(r, 1400));
     submitKyc({
       fullName: fullName.trim(),
@@ -205,7 +205,7 @@ export default function KycScreen() {
                   <TouchableOpacity
                     key={t.value}
                     activeOpacity={0.85}
-                    onPress={() => { setIdType(t.value); Haptics.selectionAsync().catch(() => {}); }}
+                    onPress={() => { setIdType(t.value); haptics.tap(); }}
                     style={[styles.idOption, active && styles.idOptionActive]}
                   >
                     <View style={[styles.idIcon, active && styles.idIconActive]}>

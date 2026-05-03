@@ -4,6 +4,7 @@ import { Audio } from "expo-av";
 import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Haptics from "expo-haptics";
+import { haptics } from "@/lib/haptics";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -666,7 +667,7 @@ export default function ChatScreen() {
     if (!content && !imgUri) return;
     if (isLoading) return;
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptics.send();
     setInput("");
     setAttachedImage(null);
     setShowContacts(false);
@@ -696,7 +697,7 @@ export default function ChatScreen() {
         },
       };
       setMessages((prev) => [cardMsg, userMsg, ...prev]);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptics.moneyRequested();
       return;
     }
 
@@ -720,7 +721,7 @@ export default function ChatScreen() {
         },
       };
       setMessages((prev) => [cardMsg, userMsg, ...prev]);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      haptics.warning();
       return;
     }
 
@@ -781,7 +782,7 @@ export default function ChatScreen() {
     const target = messagesRef.current.find((m) => m.id === messageId);
     if (!target?.tikkieCard) return;
     await Clipboard.setStringAsync(target.tikkieCard.link);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    haptics.copy();
     Alert.alert("Link copied", "Share it anywhere to get paid.");
   }, []);
 
@@ -809,7 +810,7 @@ export default function ChatScreen() {
       category: "Income",
       icon: "link",
     });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    haptics.moneyReceived();
     setMessages((prev) => {
       const updated = prev.map((m) =>
         m.id === messageId && m.tikkieCard
@@ -864,7 +865,7 @@ export default function ChatScreen() {
         Alert.alert("No IBAN found", data.error || "I couldn't read an IBAN from that image.");
         return;
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptics.scanComplete();
       setAttachedImage(null);
       router.push({
         pathname: "/transfer",
@@ -1100,7 +1101,7 @@ export default function ChatScreen() {
       await recording.startAsync();
       recordingRef.current = recording;
       setIsRecording(true);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      haptics.medium();
 
       autoStopTimerRef.current = setTimeout(() => {
         if (recordingRef.current === recording) finishVoiceTurn();
@@ -1169,7 +1170,11 @@ export default function ChatScreen() {
 
     const card = target.paymentCard;
     const isRequest = card.kind === "request";
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (isRequest) {
+      haptics.moneyRequested();
+    } else {
+      haptics.moneySent();
+    }
 
     if (!isRequest) {
       addTransaction({
@@ -1208,7 +1213,7 @@ export default function ChatScreen() {
     if (target.paymentCard.kind === "request") {
       finalizePayment(messageId);
     } else {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      haptics.buttonPress();
       setFaceIdMessageId(messageId);
     }
   }, [finalizePayment]);

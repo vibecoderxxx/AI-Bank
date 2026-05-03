@@ -2,7 +2,7 @@ import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { LinearGradient } from "expo-linear-gradient";
-import * as Haptics from "expo-haptics";
+import { haptics } from "@/lib/haptics";
 import { router } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
@@ -64,7 +64,7 @@ export default function TikkieScreen() {
 
   const handleKey = (k: { value: string; type: string }) => {
     if (k.type === "blank") return;
-    Haptics.selectionAsync();
+    haptics.keypad();
     if (k.type === "del") {
       setAmount((p) => (p.length <= 1 ? "0" : p.slice(0, -1)));
       return;
@@ -79,7 +79,7 @@ export default function TikkieScreen() {
   const handleCreate = () => {
     if (!canCreate) return;
     const t = createTikkie({ amount: numAmount, note });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    haptics.moneyRequested();
     setCreated(t);
     setAmount("0");
     setNote("");
@@ -97,7 +97,7 @@ export default function TikkieScreen() {
 
   const handleCopy = async (link: string) => {
     await Clipboard.setStringAsync(link);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    haptics.copy();
   };
 
   const simulatePaid = (t: Tikkie) => {
@@ -110,7 +110,7 @@ export default function TikkieScreen() {
       category: "Income",
       icon: "arrow-down-left",
     });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    haptics.moneyReceived();
   };
 
   const handleDelete = (t: Tikkie) => {

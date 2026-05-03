@@ -1,6 +1,7 @@
 import { spacing } from "@/constants/colors";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { haptics } from "@/lib/haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -222,9 +223,18 @@ export default function HomeScreen() {
   const firstName = data.accountName.split(" ")[0] || "there";
 
   const handleAction = (id: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (id === "send" || id === "topup") router.push("/transfer");
-    else if (id === "receive") router.push("/request-money");
+    if (id === "send") {
+      haptics.send();
+      router.push("/transfer");
+    } else if (id === "topup") {
+      haptics.medium();
+      router.push("/transfer");
+    } else if (id === "receive") {
+      haptics.moneyRequested();
+      router.push("/request-money");
+    } else {
+      haptics.tap();
+    }
   };
 
   return (

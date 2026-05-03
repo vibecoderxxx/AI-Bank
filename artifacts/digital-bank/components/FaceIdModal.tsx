@@ -1,6 +1,6 @@
 import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
+import { haptics } from "@/lib/haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -74,11 +74,11 @@ export default function FaceIdModal({
     // Phase progression: scanning -> verifying -> success
     const t1 = setTimeout(() => {
       setPhase("verifying");
-      Haptics.selectionAsync();
+      haptics.tap();
     }, 1400);
     const t2 = setTimeout(() => {
       setPhase("success");
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptics.unlock();
       Animated.spring(checkScale, {
         toValue: 1,
         friction: 5,

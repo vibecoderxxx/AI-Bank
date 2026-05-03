@@ -1,6 +1,6 @@
 import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
+import { haptics } from "@/lib/haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -57,7 +57,7 @@ export default function RequestMoneyScreen() {
 
   const handleKey = (key: { value: string; type: string }) => {
     if (key.type === "blank") return;
-    Haptics.selectionAsync();
+    haptics.keypad();
     if (key.type === "del") {
       setAmount((prev) => (prev.length <= 1 ? "0" : prev.slice(0, -1)));
       return;
@@ -85,7 +85,7 @@ export default function RequestMoneyScreen() {
       Alert.alert("No Recipient", "Please choose someone to request from.");
       return;
     }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    haptics.moneyRequested();
     Alert.alert(
       "Request sent",
       `€${numAmount.toFixed(2)} requested from ${beneficiary.name}. They'll get a notification${note ? ` with the note: "${note}"` : ""}.`,
@@ -123,7 +123,7 @@ export default function RequestMoneyScreen() {
               return (
                 <TouchableOpacity
                   key={b.id}
-                  onPress={() => { setSelectedId(b.id); Haptics.selectionAsync(); }}
+                  onPress={() => { setSelectedId(b.id); haptics.tap(); }}
                   style={styles.beneCol}
                   activeOpacity={0.8}
                 >
@@ -137,7 +137,7 @@ export default function RequestMoneyScreen() {
             <TouchableOpacity
               style={styles.beneCol}
               activeOpacity={0.8}
-              onPress={() => { Haptics.selectionAsync(); router.push("/add-beneficiary"); }}
+              onPress={() => { haptics.tap(); router.push("/add-beneficiary"); }}
             >
               <View style={styles.benePlus}>
                 <Feather name="plus" size={20} color="rgba(255,255,255,0.8)" />

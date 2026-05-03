@@ -1,6 +1,7 @@
 import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { haptics } from "@/lib/haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
 import {
@@ -202,12 +203,12 @@ export default function CardsScreen() {
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
   const toggleFreeze = (id: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    haptics.cardLock();
     setCards((prev) => prev.map((c) => (c.id === id ? { ...c, frozen: !c.frozen } : c)));
   };
 
   const updateCard = (id: string, patch: Partial<CardModel>) => {
-    Haptics.selectionAsync();
+    haptics.toggle();
     setCards((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   };
 
@@ -224,12 +225,12 @@ export default function CardsScreen() {
   };
 
   const handleLimits = (card: CardModel) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptics.light();
     setLimitsCardId(card.id);
   };
 
   const handleChangePin = (card: CardModel) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptics.light();
     setNewPin("");
     setConfirmPin("");
     setPinError(null);
@@ -237,10 +238,10 @@ export default function CardsScreen() {
   };
 
   const submitNewPin = () => {
-    if (!/^\d{4}$/.test(newPin)) { setPinError("PIN must be 4 digits"); return; }
-    if (newPin !== confirmPin) { setPinError("PINs do not match"); return; }
+    if (!/^\d{4}$/.test(newPin)) { setPinError("PIN must be 4 digits"); haptics.error(); return; }
+    if (newPin !== confirmPin) { setPinError("PINs do not match"); haptics.error(); return; }
     if (pinCardId) updateCard(pinCardId, { pin: newPin });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    haptics.success();
     setPinCardId(null);
   };
 
@@ -255,7 +256,7 @@ export default function CardsScreen() {
     const idx = Math.round(e.nativeEvent.contentOffset.x / snap);
     if (idx !== activeIdx) {
       setActiveIdx(idx);
-      Haptics.selectionAsync();
+      haptics.cardSwipe();
     }
   };
 

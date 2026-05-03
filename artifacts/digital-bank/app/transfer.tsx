@@ -6,7 +6,7 @@ import {
   getListTransactionsQueryKey,
   useCreateTransfer,
 } from "@workspace/api-client-react";
-import * as Haptics from "expo-haptics";
+import { haptics } from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -83,7 +83,7 @@ export default function TransferScreen() {
   }, [data.transactions]);
 
   const handleSelectRecent = (r: { iban: string; name: string }) => {
-    Haptics.selectionAsync();
+    haptics.tap();
     setRecipientIban(formatIban(r.iban));
     setRecipientName(r.name);
   };
@@ -100,7 +100,7 @@ export default function TransferScreen() {
 
   const handleKey = (key: { value: string; type: string }) => {
     if (key.type === "blank") return;
-    Haptics.selectionAsync();
+    haptics.keypad();
     if (key.type === "del") {
       setAmount((prev) => (prev.length <= 1 ? "0" : prev.slice(0, -1)));
       return;
@@ -129,10 +129,11 @@ export default function TransferScreen() {
       return;
     }
     if (numAmount > data.balance) {
+      haptics.error();
       Alert.alert("Insufficient Balance", "You don't have enough balance for this transfer.");
       return;
     }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    haptics.buttonPress();
     setFaceVisible(true);
   };
 
@@ -157,12 +158,14 @@ export default function TransferScreen() {
         queryClient.invalidateQueries({ queryKey: getListTransactionsQueryKey() }),
       ]);
       await refreshData();
+      haptics.moneySent();
       Alert.alert(
         "Sent successfully",
         `€${numAmount.toFixed(2)} sent to ${recipientName || "recipient"}.`,
         [{ text: "Done", onPress: () => router.back() }],
       );
     } catch (e) {
+      haptics.error();
       const msg = e instanceof Error ? e.message : "Could not complete the transfer.";
       Alert.alert("Transfer failed", msg.replace(/^HTTP \d+[^:]*:\s*/, ""));
     } finally {

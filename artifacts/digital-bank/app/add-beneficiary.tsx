@@ -1,6 +1,6 @@
 import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
+import { haptics } from "@/lib/haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -40,10 +40,11 @@ export default function AddBeneficiaryScreen() {
 
   const handleSave = () => {
     if (!canSave) {
+      haptics.error();
       Alert.alert("Missing info", "Please enter a name, valid IBAN, and pick a bank.");
       return;
     }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    haptics.success();
     Alert.alert("Beneficiary added", `${name.trim()} has been saved.`, [
       { text: "Done", onPress: () => router.back() },
     ]);
@@ -95,7 +96,7 @@ export default function AddBeneficiaryScreen() {
               {COLORS.map((c, i) => (
                 <TouchableOpacity
                   key={c}
-                  onPress={() => { setColorIdx(i); Haptics.selectionAsync(); }}
+                  onPress={() => { setColorIdx(i); haptics.tap(); }}
                   style={[
                     styles.colorDot,
                     { backgroundColor: c },
@@ -143,7 +144,7 @@ export default function AddBeneficiaryScreen() {
                 return (
                   <TouchableOpacity
                     key={b}
-                    onPress={() => { setBank(b); Haptics.selectionAsync(); }}
+                    onPress={() => { setBank(b); haptics.tap(); }}
                     style={[styles.bankChip, active && styles.bankChipActive]}
                     activeOpacity={0.8}
                   >

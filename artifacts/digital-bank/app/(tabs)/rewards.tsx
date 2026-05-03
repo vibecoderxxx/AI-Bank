@@ -219,7 +219,7 @@ export default function RewardsScreen() {
               <Text style={[styles.offerTitle, { color: colors.foreground }]}>{offer.title}</Text>
               <Text style={[styles.offerDesc, { color: colors.mutedForeground }]}>{offer.desc}</Text>
               <View style={[styles.offerPtsRow, { borderTopColor: colors.border }]}>
-                <Feather name="star" size={12} color={colors.accentSoft} />
+                <Feather name="star" size={12} color={colors.mutedForeground} />
                 <Text style={[styles.offerPts, { color: colors.accentSoft }]}>{offer.points} pts</Text>
               </View>
               {redeeming === offer.id && (

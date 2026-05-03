@@ -46,7 +46,7 @@ const BRAND_STYLES: Record<CardTx["brand"], { bg: string; render: () => React.Re
   spotify: { bg: "#ffffff", render: () => <FontAwesome name="spotify" size={22} color="#1db954" /> },
   netflix: { bg: "#ffffff", render: () => <Text style={{ color: "#e50914", fontFamily: "Raleway_700Bold", fontSize: 18 }}>N</Text> },
   amazon:  { bg: "#ffffff", render: () => <FontAwesome name="amazon"  size={20} color="#ff9900" /> },
-  deposit: { bg: "rgba(189,31,184,0.18)", render: () => <Feather name="arrow-down-left" size={20} color="#BD1FB8" /> },
+  deposit: { bg: "rgba(255,255,255,0.10)", render: () => <Feather name="arrow-down-left" size={20} color="#ffffff" /> },
 };
 
 function formatMoney(value: number) {

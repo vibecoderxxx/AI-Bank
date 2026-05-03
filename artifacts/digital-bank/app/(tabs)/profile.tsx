@@ -142,7 +142,7 @@ export default function ProfileScreen() {
                 activeOpacity={0.7}
               >
                 <View style={[styles.menuIcon, { backgroundColor: colors.secondary }]}>
-                  <Feather name={item.icon as any} size={18} color={colors.accentSoft} />
+                  <Feather name={item.icon as any} size={18} color={colors.foreground} />
                 </View>
                 <View style={styles.menuInfo}>
                   <Text style={[styles.menuLabel, { color: colors.foreground }]}>{item.label}</Text>

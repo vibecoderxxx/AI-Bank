@@ -123,13 +123,13 @@ function AskAiPill() {
               pointerEvents="none"
               style={[styles.sparkDot, { top: -3, right: -5, opacity: dot1Op, transform: [{ scale: dot1Scale }] }]}
             >
-              <Ionicons name="sparkles" size={7} color="#d048cb" />
+              <Ionicons name="sparkles" size={7} color="rgba(255,255,255,0.85)" />
             </Animated.View>
             <Animated.View
               pointerEvents="none"
               style={[styles.sparkDot, { bottom: -2, left: -4, opacity: dot2Op, transform: [{ scale: dot2Scale }] }]}
             >
-              <Ionicons name="sparkles" size={6} color="#BD1FB8" />
+              <Ionicons name="sparkles" size={6} color="rgba(255,255,255,0.7)" />
             </Animated.View>
           </View>
           <Text style={styles.askAiText}>Ask AI Assistant</Text>

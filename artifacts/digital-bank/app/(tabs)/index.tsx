@@ -115,6 +115,12 @@ function AskAiPill() {
           </Animated.View>
         )}
         <View style={styles.askAiInner}>
+          <LinearGradient
+            colors={["#6B099C", "#BD1FB8"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
           <View style={styles.sparkWrap}>
             <Animated.View style={{ transform: [{ scale: sparkScale }, { rotate: sparkRot }], opacity: sparkOp }}>
               <Ionicons name="sparkles" size={14} color="#fff" />
@@ -452,6 +458,7 @@ const styles = StyleSheet.create({
     borderRadius: 20.5,
     paddingHorizontal: spacing.lg - 1.5,
     paddingVertical: spacing.sm - 1.5,
+    overflow: "hidden",
   },
   askAiText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
   sparkWrap: { width: 16, height: 16, alignItems: "center", justifyContent: "center" },

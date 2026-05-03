@@ -8,10 +8,11 @@ import {
 } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -68,6 +69,24 @@ export default function TransferScreen() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [faceVisible, setFaceVisible] = useState(false);
   const wasScanned = !!params.iban;
+
+  const recentRecipients = useMemo(() => {
+    const seen = new Map<string, { iban: string; name: string }>();
+    for (const tx of data.transactions) {
+      if (tx.type !== "debit") continue;
+      const iban = normalizeIban(tx.counterpartyIban || "");
+      if (!iban || seen.has(iban)) continue;
+      seen.set(iban, { iban, name: tx.counterpartyName || "Recipient" });
+      if (seen.size >= 8) break;
+    }
+    return Array.from(seen.values());
+  }, [data.transactions]);
+
+  const handleSelectRecent = (r: { iban: string; name: string }) => {
+    Haptics.selectionAsync();
+    setRecipientIban(formatIban(r.iban));
+    setRecipientName(r.name);
+  };
 
   useEffect(() => {
     if (params.iban) {
@@ -181,6 +200,38 @@ export default function TransferScreen() {
         </View>
       ) : (
         <View style={styles.recipientSection}>
+          {recentRecipients.length > 0 && (
+            <View style={styles.recentsWrap}>
+              <Text style={styles.fieldLabel}>Recent</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.recentsRow}
+              >
+                {recentRecipients.map((r) => {
+                  const last4 = r.iban.slice(-4);
+                  const initial = (r.name || "?").trim().charAt(0).toUpperCase();
+                  const active = normalizeIban(recipientIban) === r.iban;
+                  return (
+                    <TouchableOpacity
+                      key={r.iban}
+                      style={[styles.recentChip, active && styles.recentChipActive]}
+                      onPress={() => handleSelectRecent(r)}
+                      activeOpacity={0.75}
+                    >
+                      <View style={styles.recentAvatar}>
+                        <Text style={styles.recentAvatarText}>{initial}</Text>
+                      </View>
+                      <Text style={styles.recentName} numberOfLines={1}>
+                        {r.name}
+                      </Text>
+                      <Text style={styles.recentIban}>•••• {last4}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
           <Text style={styles.fieldLabel}>Recipient IBAN</Text>
           <TextInput
             value={recipientIban}
@@ -347,6 +398,53 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sendBtnText: { color: "#0a0612", fontSize: 15, fontFamily: "Raleway_600SemiBold" },
+
+  recentsWrap: {
+    marginBottom: spacing.sm,
+    gap: spacing.xs,
+  },
+  recentsRow: {
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+    paddingRight: spacing.sm,
+  },
+  recentChip: {
+    width: 96,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    alignItems: "center",
+    gap: 6,
+  },
+  recentChipActive: {
+    borderColor: "rgba(189,31,184,0.6)",
+    backgroundColor: "rgba(189,31,184,0.12)",
+  },
+  recentAvatar: {
+    width: 36, height: 36, borderRadius: 18,
+    backgroundColor: "rgba(189,31,184,0.35)",
+    alignItems: "center", justifyContent: "center",
+  },
+  recentAvatarText: {
+    color: "#fff",
+    fontSize: 14,
+    fontFamily: "Raleway_700Bold",
+  },
+  recentName: {
+    color: "#fff",
+    fontSize: 12,
+    fontFamily: "Raleway_600SemiBold",
+    maxWidth: 84,
+    textAlign: "center",
+  },
+  recentIban: {
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 10,
+    fontFamily: "Raleway_500Medium",
+  },
 
   scannedCard: {
     flexDirection: "row",

@@ -477,7 +477,7 @@ function StepSuccess({
         <SuccessRow icon="smartphone" label="Mobile verified" />
         <SuccessRow icon="credit-card" label="ID verified" />
         <SuccessRow icon="user-check" label="Selfie matched" />
-        <SuccessRow icon="gift" label="€6,820 demo balance ready" />
+        <SuccessRow icon="gift" label="Demo balance & recent activity ready" />
 
         {error && <Text style={[styles.error, { marginTop: spacing.md }]}>{error}</Text>}
 

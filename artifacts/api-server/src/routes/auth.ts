@@ -5,6 +5,7 @@ import { SignupBody, LoginBody } from "@workspace/api-zod";
 import { generateIban, generateSessionToken, hashPassword, verifyPassword } from "../lib/auth";
 import { requireAuth } from "../middlewares/requireAuth";
 import { toAccount, SEED_BALANCE_CENTS } from "./bank-helpers";
+import { seedDemoActivityForUser } from "./demo-seed";
 
 const router: IRouter = Router();
 
@@ -55,10 +56,25 @@ router.post("/signup", async (req, res) => {
       return;
     }
 
+    // Seed demo activity (transactions over the past two weeks). Re-read the
+    // user afterwards so the returned balance reflects the seeded delta.
+    let finalUser = inserted;
+    try {
+      await seedDemoActivityForUser(inserted);
+      const refreshed = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, inserted.id))
+        .limit(1);
+      if (refreshed[0]) finalUser = refreshed[0];
+    } catch (err) {
+      req.log.warn({ err, userId: inserted.id }, "demo activity seeding failed");
+    }
+
     const token = generateSessionToken();
     await db.insert(sessions).values({ token, userId: inserted.id });
 
-    res.status(201).json({ token, user: toAccount(inserted) });
+    res.status(201).json({ token, user: toAccount(finalUser) });
   } catch (err) {
     req.log.error({ err }, "signup failed");
     res.status(500).json({ error: "Could not create account" });

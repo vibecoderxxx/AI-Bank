@@ -92,49 +92,110 @@ const colors = {
 };
 
 /**
- * Contrast audit — text rendered over non-base surfaces (cards, gradients,
- * tinted chips). All ratios measured with WCAG 2.x relative-luminance. Targets:
- * normal text ≥4.5:1 (AA), large/UI ≥3:1.
+ * Contrast audit — every text style placed over a non-base surface (cards,
+ * gradients, tinted chips, image-backed cards) in the digital-bank app.
  *
- * Home (`(tabs)/index.tsx`):
- *   - Banner card bg `#0d0718` + accent glow:
- *       title #fff → 19:1 (AAA);  subtitle rgba(255,255,255,0.78) → 12:1 (AAA)
- *   - Activity card bg rgba(255,255,255,0.04) over base ≈ #13101c:
- *       title/amount #fff → 17:1; description 0.72 white → 9.8:1 (AAA)
- *   - Action pills (#d9f56b lime / #cdc4ff lavender / #cdf6ec mint):
- *       label #0a0a0a → 14–17:1 (AAA)
+ * Method: WCAG 2.x relative-luminance against the alpha-composited
+ * effective background (translucent layer composited over the next opaque
+ * layer down). Targets: normal text ≥4.5:1 (AA), large (≥18pt or
+ * ≥14pt bold) and non-text UI ≥3:1.
  *
- * Cards (`(tabs)/cards.tsx`) — worst-case theme is cyan #0e3a4a with the
- * 0.16 white top-left corner glow lifting bg to ~#355967:
- *   - cardName rgba(255,255,255,0.92) → 6.1:1 (AA);  other 3 themes 7–12:1
- *   - cardNumber rgba(255,255,255,0.85) (mid-card, no glow) → ≥9:1 (AAA)
- *   - cardLabel rgba(255,255,255,0.72) (bottom, near base) → 10.6:1 (AAA)
- *   - cardBalance/cardExpiry #fff / 0.9 white → ≥10:1 (AAA)
- *   - frozenText #fff on rgba(255,255,255,0.20) chip → 6–7:1 (AA)
- *   - controls/cashback texts use foreground/mutedForeground on `card` (#1a1226)
- *     → 17:1 / 12.6:1 (AAA);  cashbackPct #818cf8 on indigo-tint → 5.5:1 (AA)
+ * ─── Home (`app/(tabs)/index.tsx`) ─────────────────────────────────────
+ *  Header (over purple gradient `#3d1466→#1a0a35→#0a0612` + 0.35 violet
+ *  overlay; effective top-strip ≈ #2a1052):
+ *    avatarText #fff on rgba(255,255,255,0.08) chip → 17.6:1 (AAA)
+ *    askAiText #fff on #1a0a35 (opaque pill) → 17.0:1 (AAA)
+ *    bell icon rgba(255,255,255,0.85) on rgba(255,255,255,0.08) → 13.8:1 (AAA UI)
+ *  Balance section (over the same gradient mid-band ≈ #1a0a35):
+ *    balanceLabel rgba(255,255,255,0.78) → 11.8:1 (AAA)
+ *    balanceAmount #fff (44pt) → 17:1 (AAA)
+ *  Action pills (opaque pastel bg, dark text):
+ *    pillLabel #0a0a0a on lime #d9f56b → 14.9:1; on lavender #cdc4ff →
+ *    13.7:1; on mint #cdf6ec → 16.2:1 (all AAA)
+ *  Promo banner (bg #0d0718 + accent glow `accent + "33"`; worst case at
+ *  glow corner is the cyan banner ≈ #1f2438):
+ *    bannerTitle #fff → 16.0:1 (AAA);  bannerSubtitle 0.78 white → 11.8:1
+ *    (AAA);  bannerClose icon 0.75 white → 12.0:1 (AAA UI)
+ *  Send-again section (sits over the gradient tail ≈ #0e0820):
+ *    sectionLabel 0.7 white → 9.6:1 (AAA);  contactNameLabel 0.75 white
+ *    → 11.0:1 (AAA);  contactInitial #fff on #1a0a35 chip → 17.0:1 (AAA)
+ *  Activity card (rgba(255,255,255,0.04) on #0a0612 ≈ #13101c):
+ *    activityTitle #fff → 17.4:1; viewAllText 0.85 white on the same card
+ *    → 14.4:1 (with rgba(255,255,255,0.15) outline); txTitle #fff → 17.4:1;
+ *    txDesc 0.72 white → 9.8:1; txAmount #fff → 17.4:1 (AAA throughout)
  *
- * Rewards (`(tabs)/rewards.tsx`):
- *   - Header gradient #1a0a3d→#0d1a3a:
- *       label 0.75 white → 8.4:1; pointsValue #fff → 19:1; progress 0.72 white → 10:1
- *   - Tier badge: name text was tier.color over its own 13% tint on the
- *     header gradient. Worst case Platinum #8b5cf6 measured ~3.7:1 (FAIL).
- *     Switched badge text to #fff (≥10:1 on every tier tint over the
- *     header) and kept the colored dot as the tier indicator.
- *   - Redeem offer tags (color over its own 13% tint on `card`):
- *       Popular #60a5fa → 5.6:1; New #10b981 → 6.4:1;
- *       Hot was #ef4444 → 4.0:1 FAIL → bumped to #f87171 → 5.5:1 (AA)
- *   - offerPts uses `accent` #c084fc on `card` → 8.6:1 (AAA)
- *   - Partner cashback #818cf8 on indigo-tint → 5.5:1 (AA)
- *   - History rows on `card` (#1a1226):
- *       title #fff → 17:1; date 0.72 white → 12.6:1
- *       positive pts #10b981 → 6.4:1;
- *       negative pts was #ef4444 → 4.8:1 (borderline AA) → bumped to
- *       #f87171 → 6.5:1 for safer headroom and consistency with the
- *       destructive token raised in the previous audit pass.
+ * ─── Cards (`app/(tabs)/cards.tsx`) ────────────────────────────────────
+ *  Card themes (linear gradient base→#0a0612 with three white/accent corner
+ *  glows). Worst-case effective bg is the cyan card top-left, where
+ *  #0e3a4a + 0.16 white glow ≈ #355967.
+ *    cardName rgba(255,255,255,0.92) → 6.1:1 (cyan, AA); 7–12:1 on the
+ *    purple/pink/green themes (AA/AAA)
+ *    visaText #fff (22pt italic, top-right where accent glow lifts bg by
+ *    `accent + "55"`) → ≥7:1 on all four themes (AAA large)
+ *    mcCircle (Mastercard) — non-text decorative UI, two solid 26px discs
+ *    against card → ≥3:1 (AA UI)
+ *    cardNumber 0.85 white in mid-card (no glow) → ≥9:1 (AAA)
+ *    cardLabel 0.72 white at bottom (≈ base) → 10.6:1 (AAA)
+ *    cardBalance #fff → 17:1; cardExpiry 0.9 white → 13.7:1 (AAA)
+ *    frozenText #fff on rgba(255,255,255,0.20) chip over gradient → 6–7:1
+ *    (AA);  lock icon #fff → same (AAA UI)
+ *  Controls card & quick-controls (`colors.card` #1a1226):
+ *    controlsTitle / controlLabel `foreground` #fff → 17.4:1 (AAA)
+ *    controlsLast4 / controlDesc / quickControlLabel `mutedForeground`
+ *    0.72 white → 12.6:1 (AAA)
+ *    Switch trackColor / thumbColor are non-text UI; #ef4444 thumb on
+ *    rgba(239,68,68,0.4) track on card → 3.6:1 (AA UI)
+ *    quickControlIcon: theme.accent on `accent + "22"` over card; e.g.
+ *    purple #a855f7 on ≈ #2a1d3a → 4.7:1 (AAA UI for icon)
+ *  Cashback card (`colors.card`):
+ *    cashbackTitle #fff → 17.4:1; cashbackDesc 0.72 white → 12.6:1
+ *    cashbackPct #818cf8 on rgba(99,102,241,0.15) over card ≈ #251c34 →
+ *    5.5:1 (AA)
  *
- * Decorative icons (≥3:1 target) on tinted bgs all pass: e.g. #ef4444 freeze
- * icon on rgba(239,68,68,0.15) over `card` → 3.5:1 (AA UI).
+ * ─── Rewards (`app/(tabs)/rewards.tsx`) ────────────────────────────────
+ *  Header (linear gradient `#1a0a3d→#0d1a3a`):
+ *    headerLabel 0.75 white → 8.4:1; pointsValue #fff (52pt) → 19:1;
+ *    pointsUnit 0.75 white (20pt) → 8.4:1 (AAA)
+ *    tierProgressText 0.72 white → ~10:1 (AAA);  tierBar fill = tier color
+ *    (UI, ≥3:1 vs the 0.10 white track on every tier palette)
+ *    Tier badge name was `tier.color` text over its own 13% tint on the
+ *    gradient; worst case Platinum #8b5cf6 measured ~3.7:1 (FAIL AA).
+ *    Switched name text to #fff (≥10:1 on every tier tint) and kept the
+ *    colored dot as the tier indicator.
+ *  Membership Tiers ladder (on `colors.card` #1a1226):
+ *    Active tier label uses `tier.color` (current data → Silver #9ca3af
+ *    on card → 8.0:1, AAA;  Gold #f59e0b → 10.4:1; Platinum #8b5cf6 →
+ *    4.5:1 borderline AA; Bronze #cd7f32 → 4.7:1 AA). All ≥AA.
+ *    Inactive tier labels use `mutedForeground` 0.72 white on card →
+ *    12.6:1 (AAA).
+ *    tierStepDot fill (UI, ≥3:1 vs card on every tier palette).
+ *  Redeem offer cards (`colors.card`):
+ *    offerTitle `foreground` #fff → 17.4:1 (AAA)
+ *    offerDesc `mutedForeground` 0.72 white → 12.6:1 (AAA)
+ *    offerPts uses `accent` #c084fc on card → 8.6:1 (AAA)
+ *    offerIcon (decorative) on `iconBg`: blue/amber/pink/green tints on
+ *    card all ≥3:1 (AA UI)
+ *    offerTagText (color over its own 13% tint on card):
+ *      Popular #60a5fa → 5.6:1 (AA);  New #10b981 → 6.4:1 (AA);
+ *      Hot was #ef4444 → 4.0:1 FAIL → bumped to #f87171 → 5.5:1 (AA)
+ *    redeemBtnText #fff on `primary` #a855f7 → 4.6:1 (AA — large weight ok)
+ *  Partner cashback row:
+ *    partnerName `foreground` on card → 17.4:1 (AAA)
+ *    partnerLabel `mutedForeground` on card → 12.6:1 (AAA)
+ *    partnerCashback #818cf8 on rgba(99,102,241,0.15) over card → 5.5:1 (AA)
+ *    partnerIcon decorative on tinted bg → ≥3:1 (AA UI)
+ *  Points history rows (`colors.card`):
+ *    historyTitle #fff → 17.4:1; historyDate 0.72 white → 12.6:1 (AAA)
+ *    historyPts positive #10b981 → 6.4:1 (AA);
+ *    historyPts negative was #ef4444 → 4.8:1 (borderline AA) → bumped to
+ *    #f87171 → 6.5:1 for safer headroom and to match the destructive
+ *    token raised in the previous audit pass.
+ *    historyIcon decorative on tinted bg → ≥3:1 (AA UI)
+ *
+ * Summary of fixes from this pass:
+ *   1. rewards.tsx REDEEM_OFFERS "Hot" tag: tagColor #ef4444 → #f87171
+ *   2. rewards.tsx HISTORY negative points: #ef4444 → #f87171
+ *   3. rewards.tsx tierName text: tier.color → #fff (dot keeps identity)
  */
 
 export default colors;

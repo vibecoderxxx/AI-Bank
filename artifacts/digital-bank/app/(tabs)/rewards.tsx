@@ -54,7 +54,6 @@ const REDEEM_OFFERS = [
     desc: "Valid at 200+ stores",
     points: 1000,
     tag: "Hot",
-    // #ef4444 on its own 13% tint failed AA (~4.0:1). #f87171 → ~5.5:1 on tinted card.
     tagColor: "#f87171",
   },
   {
@@ -131,9 +130,6 @@ export default function RewardsScreen() {
         {/* Tier badge */}
         <View style={[styles.tierBadge, { backgroundColor: currentTier.color + "22", borderColor: currentTier.color + "44", borderWidth: 1 }]}>
           <View style={[styles.tierDot, { backgroundColor: currentTier.color }]} />
-          {/* Use white text + colored dot so contrast is AA across every tier
-              palette (Platinum #8b5cf6 on its own tint over the header
-              gradient measured ~3.7:1, below AA for 13px text). */}
           <Text style={[styles.tierName, { color: "#fff" }]}>{currentTier.name} Member</Text>
         </View>
 

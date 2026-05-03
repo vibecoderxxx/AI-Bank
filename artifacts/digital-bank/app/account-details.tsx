@@ -74,7 +74,7 @@ function CopyRow({
         hitSlop={10}
         style={({ pressed }) => [styles.copyIconBtn, pressed && { opacity: 0.6 }]}
       >
-        <Feather name={copied ? "check" : "copy"} size={18} color={copied ? "#4ade80" : "#a78bfa"} />
+        <Feather name={copied ? "check" : "copy"} size={18} color={copied ? "#4ade80" : "rgba(255,255,255,0.7)"} />
       </Pressable>
     </View>
   );
@@ -187,7 +187,7 @@ export default function AccountDetails() {
         <View style={styles.noticeCard}>
           <View style={styles.noticeRow}>
             <View style={styles.noticeIcon}>
-              <Feather name="shield" size={16} color="#a78bfa" />
+              <Feather name="shield" size={16} color="rgba(255,255,255,0.7)" />
             </View>
             <Text style={styles.noticeText}>
               Eligible deposits are protected up to a value of €100,000, or more in exceptions.{" "}
@@ -197,7 +197,7 @@ export default function AccountDetails() {
 
           <View style={[styles.noticeRow, { marginTop: spacing.lg }]}>
             <View style={styles.noticeIcon}>
-              <Feather name="clock" size={16} color="#a78bfa" />
+              <Feather name="clock" size={16} color="rgba(255,255,255,0.7)" />
             </View>
             <Text style={styles.noticeText}>
               Local transfers can be instant or take up to 2 working days, depending on the sender's bank.
@@ -206,7 +206,7 @@ export default function AccountDetails() {
 
           <View style={[styles.noticeRow, { marginTop: spacing.lg }]}>
             <View style={styles.noticeIcon}>
-              <Feather name="globe" size={16} color="#a78bfa" />
+              <Feather name="globe" size={16} color="rgba(255,255,255,0.7)" />
             </View>
             <Text style={styles.noticeText}>
               International SEPA transfers usually arrive within 1 business day at no extra cost.

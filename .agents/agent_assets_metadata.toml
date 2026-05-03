@@ -5,7 +5,7 @@ outputs = []
 id = "apF0nLzoclTItpYRAH2xO"
 uri = "file://artifacts/digital-bank/assets/images/icon.png"
 type = "image"
-title = "digital bank icon"
+title = "lulu bank app icon"
 
 [[generated]]
 id = "w7EcFUEZBlTAavGNu3dUo"
@@ -41,4 +41,4 @@ title = "diana avatar"
 id = "JGir6_DxfSJCHasn2U-s2"
 uri = "file://artifacts/digital-bank/assets/images/splash.png"
 type = "image"
-title = "digital bank splash"
+title = "lulu bank splash screen"

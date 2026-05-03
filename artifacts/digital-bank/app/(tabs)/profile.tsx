@@ -118,7 +118,7 @@ export default function ProfileScreen() {
     try {
       await Share.share({
         title: "My IBAN",
-        message: `${displayName ? `${displayName}\n` : ""}IBAN: ${ibanDisplay}\nBIC: BEBONL2A`,
+        message: `${displayName ? `${displayName}\n` : ""}IBAN: ${ibanDisplay}\nBIC: LULUNL2A`,
       });
     } catch {
       /* noop */
@@ -176,7 +176,7 @@ export default function ProfileScreen() {
           action: {
             kind: "alert",
             title: "About",
-            body: "Bebo Bank\nVersion 1.0.0\n\nAuthorised credit institution under Dutch law.",
+            body: "LULU Bank\nVersion 1.0.0\n\nAuthorised credit institution under Dutch law.",
           },
         },
       ],
@@ -196,7 +196,7 @@ export default function ProfileScreen() {
       ].join(","),
     );
     const csv = [header, ...rows].join("\n");
-    const filename = `bebo-bank-statement-${new Date().toISOString().slice(0, 10)}.csv`;
+    const filename = `lulu-bank-statement-${new Date().toISOString().slice(0, 10)}.csv`;
 
     if (Platform.OS === "web") {
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -212,7 +212,7 @@ export default function ProfileScreen() {
     } else {
       try {
         await Share.share({
-          title: "Bebo Bank statement",
+          title: "LULU Bank statement",
           message: csv,
         });
       } catch {
@@ -333,7 +333,7 @@ export default function ProfileScreen() {
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
             <View style={styles.row}>
               <Text style={[styles.rowLabel, { color: colors.mutedForeground }]}>BIC</Text>
-              <Text style={[styles.rowValueMono, { color: colors.foreground }]}>BEBONL2A</Text>
+              <Text style={[styles.rowValueMono, { color: colors.foreground }]}>LULUNL2A</Text>
             </View>
 
             <View style={[styles.cardActions, { borderTopColor: colors.border }]}>
@@ -442,7 +442,7 @@ export default function ProfileScreen() {
             <Text style={[styles.logoutText, { color: colors.destructive }]}>Log out</Text>
           </TouchableOpacity>
           <Text style={[styles.footNote, { color: colors.mutedForeground }]}>
-            Bebo Bank · v1.0.0
+            LULU Bank · v1.0.0
           </Text>
         </View>
       </ScrollView>

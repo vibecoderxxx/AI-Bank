@@ -219,8 +219,8 @@ export default function RewardsScreen() {
               <Text style={[styles.offerTitle, { color: colors.foreground }]}>{offer.title}</Text>
               <Text style={[styles.offerDesc, { color: colors.mutedForeground }]}>{offer.desc}</Text>
               <View style={[styles.offerPtsRow, { borderTopColor: colors.border }]}>
-                <Feather name="star" size={12} color={colors.accent} />
-                <Text style={[styles.offerPts, { color: colors.accent }]}>{offer.points} pts</Text>
+                <Feather name="star" size={12} color={colors.accentSoft} />
+                <Text style={[styles.offerPts, { color: colors.accentSoft }]}>{offer.points} pts</Text>
               </View>
               {redeeming === offer.id && (
                 <TouchableOpacity
@@ -240,7 +240,7 @@ export default function RewardsScreen() {
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Partner Cashback</Text>
           <TouchableOpacity>
-            <Text style={[styles.seeAll, { color: colors.accent }]}>See all</Text>
+            <Text style={[styles.seeAll, { color: colors.accentSoft }]}>See all</Text>
           </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }}>

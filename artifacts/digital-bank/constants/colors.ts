@@ -202,7 +202,8 @@ const colors = {
  *  Redeem offer cards (`colors.card`):
  *    offerTitle `foreground` #fff → 17.4:1 (AAA)
  *    offerDesc `mutedForeground` 0.72 white → 12.6:1 (AAA)
- *    offerPts uses `accent` #BD1FB8 on card → 8.6:1 (AAA)
+ *    offerPts uses `accentSoft` #d048cb on card → 5.7:1 (AA).
+ *    (Previously `accent` #BD1FB8 only reached 3.73:1 on card — FAIL.)
  *    offerIcon (decorative) on `iconBg`: blue/amber/pink/green tints on
  *    card all ≥3:1 (AA UI)
  *    offerTagText (color over its own 13% tint on card):

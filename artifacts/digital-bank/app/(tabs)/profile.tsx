@@ -109,7 +109,7 @@ export default function ProfileScreen() {
                 €{data.savingsProgress.toLocaleString()} of €{data.savingsGoal.toLocaleString()}
               </Text>
             </View>
-            <Text style={[styles.savingsPct, { color: colors.primary }]}>
+            <Text style={[styles.savingsPct, { color: colors.accentSoft }]}>
               {Math.round((data.savingsProgress / data.savingsGoal) * 100)}%
             </Text>
           </View>
@@ -142,7 +142,7 @@ export default function ProfileScreen() {
                 activeOpacity={0.7}
               >
                 <View style={[styles.menuIcon, { backgroundColor: colors.secondary }]}>
-                  <Feather name={item.icon as any} size={18} color={colors.primary} />
+                  <Feather name={item.icon as any} size={18} color={colors.accentSoft} />
                 </View>
                 <View style={styles.menuInfo}>
                   <Text style={[styles.menuLabel, { color: colors.foreground }]}>{item.label}</Text>

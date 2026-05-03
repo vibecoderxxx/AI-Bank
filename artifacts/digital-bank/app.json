@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Lulubank",
-    "slug": "lulubank",
+    "name": "Bebobank",
+    "slug": "bebobank",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "lulubank",
+    "scheme": "bebobank",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
@@ -15,10 +15,10 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.lulubank.app"
+      "bundleIdentifier": "com.bebobank.app"
     },
     "android": {
-      "package": "com.lulubank.app"
+      "package": "com.bebobank.app"
     },
     "web": {
       "favicon": "./assets/images/icon.png"

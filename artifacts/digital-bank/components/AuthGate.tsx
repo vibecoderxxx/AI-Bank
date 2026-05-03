@@ -256,7 +256,7 @@ function AuthScreen() {
             <View style={styles.brandIcon}>
               <Feather name="zap" size={20} color="#fff" />
             </View>
-            <Text style={styles.brandText}>Lulu Bank</Text>
+            <Text style={styles.brandText}>Bebo Bank</Text>
           </View>
 
           {mode === "login" ? (
@@ -470,7 +470,7 @@ function StepPhone({
           onSubmitEditing={onNext}
         />
         <Text style={styles.helperText}>
-          By continuing you agree to Lulu Bank's Terms and Privacy Policy.
+          By continuing you agree to Bebo Bank's Terms and Privacy Policy.
         </Text>
         {error && <Text style={styles.error}>{error}</Text>}
         <PrimaryButton label="Send code" onPress={onNext} busy={busy} />
@@ -658,7 +658,7 @@ function StepSuccess({
         You're all set, {firstName}!
       </Text>
       <Text style={[styles.subtitle, { textAlign: "center" }]}>
-        Your account is ready and your IBAN is being issued. Welcome to Lulu Bank.
+        Your account is ready and your IBAN is being issued. Welcome to Bebo Bank.
       </Text>
 
       <View style={[styles.card, { width: "100%", marginTop: spacing.lg }]}>

@@ -137,7 +137,7 @@ export default function ProfileScreen() {
     try {
       await Share.share({
         title: "My IBAN",
-        message: `${displayName ? `${displayName}\n` : ""}IBAN: ${ibanDisplay}\nBIC: LULUNL2A`,
+        message: `${displayName ? `${displayName}\n` : ""}IBAN: ${ibanDisplay}\nBIC: BEBONL2A`,
       });
     } catch {
       /* noop */
@@ -233,7 +233,7 @@ export default function ProfileScreen() {
           action: {
             kind: "alert",
             title: "About",
-            body: "Lulu Bank\nVersion 1.0.0\n\nMade in Europe ♥",
+            body: "Bebo Bank\nVersion 1.0.0\n\nMade in Europe ♥",
           },
           tint: "neutral",
         },
@@ -425,7 +425,7 @@ export default function ProfileScreen() {
 
           <View style={[styles.badge, { backgroundColor: "rgba(255,255,255,0.10)" }]}>
             <Feather name="star" size={11} color="#fcd34d" />
-            <Text style={[styles.badgeText, { color: "#e9d5ff" }]}>Lulu Member</Text>
+            <Text style={[styles.badgeText, { color: "#e9d5ff" }]}>Bebo Member</Text>
           </View>
         </View>
       </LinearGradient>
@@ -578,7 +578,7 @@ export default function ProfileScreen() {
           <Text style={[styles.logoutText, { color: colors.destructive }]}>Log out</Text>
         </TouchableOpacity>
         <Text style={[styles.footNote, { color: colors.mutedForeground }]}>
-          Lulu Bank · v1.0.0 · Made in Europe ♥
+          Bebo Bank · v1.0.0 · Made in Europe ♥
         </Text>
       </View>
 

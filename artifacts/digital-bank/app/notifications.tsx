@@ -70,12 +70,13 @@ const NOTIFICATIONS = [
 export default function NotificationsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  // 67/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: topPadding + 12, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+      <View style={[styles.header, { paddingTop: topPadding + spacing.md, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </TouchableOpacity>
@@ -86,6 +87,7 @@ export default function NotificationsScreen() {
       </View>
 
       <ScrollView
+        // +90 reserves room for the floating tab bar above the bottom safe-area; layout offset.
         contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: bottomPadding + 90 }}
         showsVerticalScrollIndicator={false}
       >

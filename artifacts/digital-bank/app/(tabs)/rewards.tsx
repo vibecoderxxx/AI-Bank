@@ -99,6 +99,7 @@ export default function RewardsScreen() {
   const insets = useSafeAreaInsets();
   const [redeeming, setRedeeming] = useState<string | null>(null);
 
+  // 67/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -111,6 +112,7 @@ export default function RewardsScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      // +100 reserves room for the floating tab bar above the bottom safe-area; layout offset.
       contentContainerStyle={{ paddingBottom: bottomPadding + 100 }}
       showsVerticalScrollIndicator={false}
     >
@@ -119,7 +121,7 @@ export default function RewardsScreen() {
         colors={["#1a0a3d", "#0d1a3a"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.header, { paddingTop: topPadding + 20 }]}
+        style={[styles.header, { paddingTop: topPadding + spacing.xl }]}
       >
         <Text style={styles.headerLabel}>Your Rewards</Text>
         <View style={styles.pointsRow}>
@@ -295,7 +297,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
     paddingHorizontal: spacing.xxl,
-    paddingBottom: 36,
+    paddingBottom: spacing.xxxl,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     alignItems: "center",
@@ -321,7 +323,7 @@ const styles = StyleSheet.create({
   tierTrack: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.1)", overflow: "hidden" },
   tierBar: { height: 6, borderRadius: 3 },
   card: { marginHorizontal: spacing.xl, borderRadius: 18, padding: spacing.lg, borderWidth: 1 },
-  sectionPad: { paddingHorizontal: spacing.xl, marginTop: 28 },
+  sectionPad: { paddingHorizontal: spacing.xl, marginTop: spacing.xxxl },
   sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.md },
   sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },
   seeAll: { fontSize: 13, fontFamily: "Raleway_500Medium" },

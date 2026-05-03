@@ -38,6 +38,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { data } = useBankData();
 
+  // 67/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -52,6 +53,7 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      // +90 reserves room for the floating tab bar above the bottom safe-area; layout offset.
       contentContainerStyle={{ paddingBottom: bottomPadding + 90 }}
       showsVerticalScrollIndicator={false}
     >
@@ -60,7 +62,7 @@ export default function ProfileScreen() {
         colors={[colors.gradientStart, colors.gradientEnd]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.header, { paddingTop: topPadding + 16 }]}
+        style={[styles.header, { paddingTop: topPadding + spacing.lg }]}
       >
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Feather name="arrow-left" size={22} color="rgba(255,255,255,0.9)" />
@@ -168,7 +170,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
     paddingHorizontal: spacing.xl,
-    paddingBottom: 40,
+    paddingBottom: spacing.xxxl,
     alignItems: "center",
   },
   backBtn: {
@@ -201,7 +203,7 @@ const styles = StyleSheet.create({
   verifiedText: { color: "#4ade80", fontSize: 12, fontFamily: "Raleway_500Medium" },
   statsCard: {
     marginHorizontal: spacing.xl,
-    marginTop: -24,
+    marginTop: -spacing.xxl,
     borderRadius: 20,
     padding: spacing.xl,
     flexDirection: "row",
@@ -214,7 +216,7 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 16, fontFamily: "Raleway_700Bold" },
   statLabel: { fontSize: 11, marginTop: spacing.xs, textAlign: "center" },
   statDivider: { width: 1, marginHorizontal: spacing.xs },
-  sectionPad: { paddingHorizontal: spacing.xl, marginTop: 28 },
+  sectionPad: { paddingHorizontal: spacing.xl, marginTop: spacing.xxxl },
   sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },
   savingsCard: {
     borderRadius: 16,

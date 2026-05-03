@@ -52,8 +52,8 @@ export default function RequestMoneyScreen() {
   const [selectedId, setSelectedId] = useState<string | null>("1");
   const [note, setNote] = useState("");
 
-  const topPadding = Platform.OS === "web" ? 20 : insets.top + 8;
-  const bottomPadding = Platform.OS === "web" ? 24 : insets.bottom + 8;
+  const topPadding = Platform.OS === "web" ? spacing.xl : insets.top + spacing.sm;
+  const bottomPadding = Platform.OS === "web" ? spacing.xxl : insets.bottom + spacing.sm;
 
   const handleKey = (key: { value: string; type: string }) => {
     if (key.type === "blank") return;
@@ -112,7 +112,7 @@ export default function RequestMoneyScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: bottomPadding + 20 }}
+        contentContainerStyle={{ paddingBottom: bottomPadding + spacing.xl }}
       >
         {/* Recipient picker */}
         <View style={styles.section}>
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: spacing.sm,
-    paddingHorizontal: 28,
+    paddingHorizontal: spacing.xxxl,
     marginTop: spacing.md,
   },
   helperText: {

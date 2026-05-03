@@ -5,6 +5,15 @@
  * source of truth: every screen and component imports it instead of
  * hardcoding numeric paddings, margins, or gaps.
  *
+ * Guidance for new code:
+ *   - Always import `spacing` from `@/constants/colors` and use a token
+ *     (`spacing.xs` … `spacing.xxxl`) for any `padding*`, `margin*`, or
+ *     `gap` style. Do not introduce raw numeric literals for these props.
+ *   - `0` and small negative offsets are allowed as-is.
+ *   - If a value is genuinely a layout offset (e.g. reserving space for an
+ *     absolutely-positioned element) and not a spacing token, leave a
+ *     short inline comment explaining why the raw number is intentional.
+ *
  * Each color token below carries a comment with its WCAG contrast
  * ratio against the app background (#0a0612). Targets:
  *   - normal text >= 4.5:1 (AA), >= 7:1 (AAA)

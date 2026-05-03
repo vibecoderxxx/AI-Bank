@@ -219,6 +219,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { data, balanceVisible, toggleBalanceVisibility } = useBankData();
 
+  // 56/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.
   const topPadding = Platform.OS === "web" ? 56 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -252,6 +253,7 @@ export default function HomeScreen() {
 
       <ScrollView
         style={styles.scroll}
+        // +110 reserves room for the floating tab bar above the bottom safe-area; layout offset.
         contentContainerStyle={{ paddingBottom: bottomPadding + 110 }}
         showsVerticalScrollIndicator={false}
         bounces
@@ -274,7 +276,7 @@ export default function HomeScreen() {
         }
       >
         {/* Header */}
-        <View style={[styles.header, { paddingTop: topPadding + 12 }]}>
+        <View style={[styles.header, { paddingTop: topPadding + spacing.md }]}>
           <TouchableOpacity style={styles.avatar} onPress={() => router.push("/profile")} activeOpacity={0.7}>
             <Text style={styles.avatarText}>{firstName.slice(0, 2).toUpperCase()}</Text>
           </TouchableOpacity>
@@ -547,6 +549,8 @@ const styles = StyleSheet.create({
     width: 180,
     height: 110,
   },
+  // paddingRight is a layout offset reserving room for the absolutely-positioned banner emoji,
+  // not a spacing-scale value. Keep as a raw literal.
   bannerTextWrap: { flex: 1, paddingRight: 80 },
   bannerTitle: { color: "#fff", fontSize: 16, fontFamily: "Raleway_700Bold", marginBottom: spacing.xs },
   bannerSubtitle: { color: "rgba(255,255,255,0.78)", fontSize: 12, fontFamily: "Raleway_400Regular", lineHeight: 16 },

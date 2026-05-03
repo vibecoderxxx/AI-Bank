@@ -85,8 +85,8 @@ export default function AccountDetails() {
   const { data } = useBankData();
   const [copied, setCopied] = useState<string | null>(null);
 
-  const topPad = Platform.OS === "web" ? 24 : insets.top + 8;
-  const bottomPad = Platform.OS === "web" ? 24 : insets.bottom + 16;
+  const topPad = Platform.OS === "web" ? spacing.xxl : insets.top + spacing.sm;
+  const bottomPad = Platform.OS === "web" ? spacing.xxl : insets.bottom + spacing.lg;
 
   const handleCopy = async (key: string, value: string) => {
     await Clipboard.setStringAsync(value);
@@ -116,7 +116,7 @@ export default function AccountDetails() {
         contentContainerStyle={{
           paddingHorizontal: spacing.xl,
           paddingTop: topPad,
-          paddingBottom: bottomPad + 24,
+          paddingBottom: bottomPad + spacing.xxl,
         }}
         showsVerticalScrollIndicator={false}
       >

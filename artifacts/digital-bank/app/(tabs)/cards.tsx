@@ -176,6 +176,7 @@ export default function CardsScreen() {
 
   const scrollX = useRef(new Animated.Value(0)).current;
 
+  // 67/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -198,10 +199,11 @@ export default function CardsScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      // +90 reserves room for the floating tab bar above the bottom safe-area; layout offset.
       contentContainerStyle={{ paddingBottom: bottomPadding + 90 }}
       showsVerticalScrollIndicator={false}
     >
-      <View style={[styles.header, { paddingTop: topPadding + 16 }]}>
+      <View style={[styles.header, { paddingTop: topPadding + spacing.lg }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>Cards</Text>
       </View>
 

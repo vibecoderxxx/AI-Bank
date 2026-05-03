@@ -71,7 +71,9 @@ export default function AddBeneficiaryScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingTop: (Platform.OS === "web" ? 16 : insets.top + 8),
+            paddingTop: (Platform.OS === "web" ? spacing.lg : insets.top + spacing.sm),
+            // 120px reserves room for the absolute-positioned footer + bottom safe-area;
+            // it is a layout offset, not a spacing-scale value.
             paddingBottom: insets.bottom + 120,
           }}
         >
@@ -173,7 +175,7 @@ export default function AddBeneficiaryScreen() {
         </ScrollView>
 
         {/* Save button */}
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 14 }]}>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>
           <TouchableOpacity
             style={[styles.saveBtn, !canSave && styles.saveBtnDisabled]}
             onPress={handleSave}
@@ -248,7 +250,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.08)",
     borderRadius: 14,
     paddingHorizontal: spacing.md,
-    paddingVertical: Platform.OS === "ios" ? 14 : 8,
+    paddingVertical: Platform.OS === "ios" ? spacing.md : spacing.sm,
   },
   input: {
     flex: 1,

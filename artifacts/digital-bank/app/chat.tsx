@@ -432,6 +432,7 @@ export default function ChatScreen() {
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const listRef = useRef<FlatList>(null);
 
+  // 67/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -811,7 +812,7 @@ export default function ChatScreen() {
       />
 
       {/* Header */}
-      <View style={[styles.header, { paddingTop: topPadding + 8 }]}>
+      <View style={[styles.header, { paddingTop: topPadding + spacing.sm }]}>
         <TouchableOpacity style={styles.iconBtn} onPress={() => router.back()}>
           <Feather name="chevron-left" size={22} color="rgba(255,255,255,0.85)" />
         </TouchableOpacity>
@@ -892,7 +893,7 @@ export default function ChatScreen() {
 
       {/* Input area */}
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0}>
-        <View style={[styles.inputArea, { paddingBottom: bottomPadding + 10 }]}>
+        <View style={[styles.inputArea, { paddingBottom: bottomPadding + spacing.sm }]}>
 
           {/* Contact mention suggestions */}
           {showContacts && filteredContacts.length > 0 && (
@@ -1155,7 +1156,7 @@ const styles = StyleSheet.create({
     fontFamily: "Raleway_600SemiBold",
     letterSpacing: 0.3,
   },
-  learnLink: { marginTop: 28 },
+  learnLink: { marginTop: spacing.xxxl },
   learnText: { color: "rgba(255,255,255,0.72)", fontSize: 13, fontFamily: "Raleway_400Regular" },
 
   messagesList: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, flexGrow: 1 },

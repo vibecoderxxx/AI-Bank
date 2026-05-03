@@ -54,8 +54,8 @@ export default function TransferScreen() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [faceVisible, setFaceVisible] = useState(false);
 
-  const topPadding = Platform.OS === "web" ? 20 : insets.top + 8;
-  const bottomPadding = Platform.OS === "web" ? 24 : insets.bottom + 8;
+  const topPadding = Platform.OS === "web" ? spacing.xl : insets.top + spacing.sm;
+  const bottomPadding = Platform.OS === "web" ? spacing.xxl : insets.bottom + spacing.sm;
 
   const handleKey = (key: { value: string; type: string }) => {
     if (key.type === "blank") return;

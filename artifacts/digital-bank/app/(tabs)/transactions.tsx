@@ -96,8 +96,9 @@ export default function InsightsScreen() {
   const { width } = useWindowDimensions();
   const { balanceVisible, toggleBalanceVisibility } = useBankData();
 
-  const topPadding = Platform.OS === "web" ? 20 : insets.top + 4;
-  const bottomPadding = Platform.OS === "web" ? 84 + 24 : insets.bottom + 84;
+  // The +84 in bottomPadding reserves room for the floating tab bar above the safe-area; layout offset.
+  const topPadding = Platform.OS === "web" ? spacing.xl : insets.top + spacing.xs;
+  const bottomPadding = Platform.OS === "web" ? 84 + spacing.xxl : insets.bottom + 84;
 
   const totalSpent = CATEGORIES.reduce((s, c) => s + c.value, 0);
   const chartCardW = Math.min(width, 440) - 32;

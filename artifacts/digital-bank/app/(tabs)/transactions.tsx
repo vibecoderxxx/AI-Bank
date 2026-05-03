@@ -161,8 +161,8 @@ export default function InsightsScreen() {
             const pct = (c.value / totalSpent) * 100;
             return (
               <View key={c.name} style={styles.catRow}>
-                <View style={[styles.catIcon, { backgroundColor: c.color + "22" }]}>
-                  <Feather name={c.icon} size={15} color={c.color} />
+                <View style={styles.catIcon}>
+                  <Feather name={c.icon} size={15} color="#ffffff" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={styles.catTopRow}>
@@ -282,6 +282,8 @@ const styles = StyleSheet.create({
   catIcon: {
     width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.06)",
   },
   catTopRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.xs },
   catName: { color: "#fff", fontSize: 13, fontFamily: "Raleway_500Medium" },

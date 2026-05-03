@@ -5,11 +5,12 @@ import {
   Raleway_700Bold,
   useFonts,
 } from "@expo-google-fonts/raleway";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setBaseUrl } from "@workspace/api-client-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, router, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -24,8 +25,26 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authed, setAuthed] = useState(false);
+  const segments = useSegments();
+
+  useEffect(() => {
+    AsyncStorage.getItem("authenticated")
+      .then((v) => setAuthed(v === "1"))
+      .finally(() => setAuthChecked(true));
+  }, []);
+
+  useEffect(() => {
+    if (!authChecked) return;
+    const onLogin = segments[0] === "login";
+    if (!authed && !onLogin) router.replace("/login" as never);
+    else if (authed && onLogin) router.replace("/(tabs)" as never);
+  }, [authChecked, authed, segments]);
+
   return (
     <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="login" options={{ headerShown: false, animation: "fade" }} />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="transfer" options={{ headerShown: false }} />
       <Stack.Screen name="request-money" options={{ headerShown: false }} />

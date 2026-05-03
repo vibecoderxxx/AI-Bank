@@ -1,5 +1,6 @@
 import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -8,6 +9,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -21,6 +23,7 @@ import { useColors } from "@/hooks/useColors";
 type MenuAction =
   | { kind: "route"; path: string }
   | { kind: "alert"; title: string; body: string }
+  | { kind: "statement" }
   | { kind: "logout" };
 
 type MenuEntry = {
@@ -89,8 +92,8 @@ export default function ProfileScreen() {
         {
           icon: "bar-chart-2",
           label: "Statements",
-          desc: "Monthly reports",
-          action: { kind: "route", path: "/(tabs)/transactions" },
+          desc: "Download CSV of recent activity",
+          action: { kind: "statement" },
         },
         {
           icon: "file-text",
@@ -133,20 +136,60 @@ export default function ProfileScreen() {
     },
   ];
 
+  const downloadStatement = useCallback(async () => {
+    const header = "Date,Type,Title,Description,Category,Amount (EUR)";
+    const rows = data.transactions.map((t) =>
+      [
+        new Date(t.date).toISOString().slice(0, 10),
+        t.type,
+        `"${t.title.replace(/"/g, '""')}"`,
+        `"${t.description.replace(/"/g, '""')}"`,
+        t.category,
+        t.amount.toFixed(2),
+      ].join(","),
+    );
+    const csv = [header, ...rows].join("\n");
+    const filename = `digital-bank-statement-${new Date().toISOString().slice(0, 10)}.csv`;
+
+    if (Platform.OS === "web") {
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+      setInfoModal({ title: "Statement downloaded", body: `${data.transactions.length} transactions exported as ${filename}.` });
+    } else {
+      try {
+        await Share.share({
+          title: "Digital Bank Statement",
+          message: csv,
+        });
+      } catch {
+        setInfoModal({ title: "Statement", body: "We couldn't share right now. Please try again." });
+      }
+    }
+  }, [data.transactions]);
+
   const handleAction = useCallback((action: MenuAction) => {
     if (action.kind === "route") {
       router.push(action.path as never);
     } else if (action.kind === "alert") {
       setInfoModal({ title: action.title, body: action.body });
+    } else if (action.kind === "statement") {
+      downloadStatement();
     } else if (action.kind === "logout") {
       setLogoutOpen(true);
     }
-  }, []);
+  }, [downloadStatement]);
 
-  const confirmLogout = useCallback(() => {
+  const confirmLogout = useCallback(async () => {
     setLogoutOpen(false);
-    setInfoModal({ title: "Logged out", body: "You have been signed out of this demo." });
-    setTimeout(() => router.replace("/(tabs)" as never), 800);
+    await AsyncStorage.removeItem("authenticated");
+    router.replace("/login" as never);
   }, []);
 
   // 67/34 are raw web fallbacks emulating iOS safe-area insets, not spacing-scale tokens.

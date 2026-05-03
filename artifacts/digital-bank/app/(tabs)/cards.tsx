@@ -16,6 +16,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -184,6 +185,13 @@ export default function CardsScreen() {
   );
   const [activeIdx, setActiveIdx] = useState(0);
   const [limitsCardId, setLimitsCardId] = useState<string | null>(null);
+  const [pinCardId, setPinCardId] = useState<string | null>(null);
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [replaceCardId, setReplaceCardId] = useState<string | null>(null);
+  const [replaceReason, setReplaceReason] = useState<"lost" | "stolen" | "damaged" | "expired">("damaged");
+  const [orderedCards, setOrderedCards] = useState<Set<string>>(new Set());
 
   const screenW = Dimensions.get("window").width;
   const cardWidth = Math.min(screenW, 440) - 56;
@@ -230,6 +238,38 @@ export default function CardsScreen() {
   const handleLimits = (card: CardModel) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setLimitsCardId(card.id);
+  };
+
+  const handleChangePin = (card: CardModel) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setNewPin("");
+    setConfirmPin("");
+    setPinError(null);
+    setPinCardId(card.id);
+  };
+
+  const submitNewPin = () => {
+    if (!/^\d{4}$/.test(newPin)) { setPinError("PIN must be 4 digits"); return; }
+    if (newPin !== confirmPin) { setPinError("PINs do not match"); return; }
+    if (pinCardId) updateCard(pinCardId, { pin: newPin });
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setPinCardId(null);
+  };
+
+  const handleReplace = (card: CardModel) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setReplaceReason("damaged");
+    setReplaceCardId(card.id);
+  };
+
+  const confirmReplace = () => {
+    if (!replaceCardId) return;
+    setOrderedCards((prev) => new Set(prev).add(replaceCardId));
+    if (replaceReason === "lost" || replaceReason === "stolen") {
+      setCards((prev) => prev.map((c) => (c.id === replaceCardId ? { ...c, frozen: true } : c)));
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setReplaceCardId(null);
   };
 
   const limitsCard = cards.find((c) => c.id === limitsCardId) ?? null;
@@ -364,18 +404,27 @@ export default function CardsScreen() {
           <View style={styles.quickControls}>
             {([
               { icon: "eye-off", label: "View PIN", onPress: () => handleViewPin(activeCard), active: true },
+              { icon: "key", label: "Change PIN", onPress: () => handleChangePin(activeCard), active: true },
               { icon: "globe", label: "Online Pay", onPress: () => handleToggleOnlinePay(activeCard), active: activeCard.onlinePay },
               { icon: "map-pin", label: "Overseas", onPress: () => handleToggleOverseas(activeCard), active: activeCard.overseas },
               { icon: "settings", label: "Limits", onPress: () => handleLimits(activeCard), active: true },
+              { icon: "refresh-ccw", label: "Replace", onPress: () => handleReplace(activeCard), active: true },
             ] as const).map((ctrl) => (
               <TouchableOpacity key={ctrl.label} style={styles.quickControlItem} onPress={ctrl.onPress} activeOpacity={0.7}>
                 <View style={[styles.quickControlIcon, { backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.06)", opacity: ctrl.active ? 1 : 0.45 }]}>
                   <Feather name={ctrl.icon as any} size={18} color="#ffffff" />
                 </View>
-                <Text style={[styles.quickControlLabel, { color: colors.mutedForeground }]}>{ctrl.label}</Text>
+                <Text style={[styles.quickControlLabel, { color: colors.mutedForeground }]} numberOfLines={1}>{ctrl.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
+
+          {orderedCards.has(activeCard.id) && (
+            <View style={styles.orderedBanner}>
+              <Feather name="package" size={14} color="#10b981" />
+              <Text style={styles.orderedText}>New card ordered — arrives in 3–5 business days</Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -429,6 +478,83 @@ export default function CardsScreen() {
             );
           })}
           <TouchableOpacity style={styles.modalCancel} onPress={closeLimits} activeOpacity={0.7}>
+            <Text style={[styles.modalCancelText, { color: colors.mutedForeground }]}>Cancel</Text>
+          </TouchableOpacity>
+        </Pressable>
+      </Pressable>
+    </Modal>
+
+    <Modal visible={pinCardId !== null} transparent animationType="fade" onRequestClose={() => setPinCardId(null)}>
+      <Pressable style={styles.modalBackdrop} onPress={() => setPinCardId(null)}>
+        <Pressable style={[styles.modalSheet, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={(e) => e.stopPropagation()}>
+          <Text style={[styles.modalTitle, { color: colors.foreground }]}>Change PIN</Text>
+          <Text style={[styles.modalSubtitle, { color: colors.mutedForeground }]}>
+            Set a new 4-digit PIN. Don't reuse a date of birth or 1234.
+          </Text>
+          <Text style={styles.pinFieldLabel}>New PIN</Text>
+          <TextInput
+            style={styles.pinInput}
+            value={newPin}
+            onChangeText={(t) => { setNewPin(t.replace(/\D/g, "").slice(0, 4)); setPinError(null); }}
+            keyboardType="number-pad"
+            secureTextEntry
+            maxLength={4}
+            placeholder="••••"
+            placeholderTextColor="rgba(255,255,255,0.25)"
+          />
+          <Text style={styles.pinFieldLabel}>Confirm new PIN</Text>
+          <TextInput
+            style={styles.pinInput}
+            value={confirmPin}
+            onChangeText={(t) => { setConfirmPin(t.replace(/\D/g, "").slice(0, 4)); setPinError(null); }}
+            keyboardType="number-pad"
+            secureTextEntry
+            maxLength={4}
+            placeholder="••••"
+            placeholderTextColor="rgba(255,255,255,0.25)"
+          />
+          {pinError && <Text style={styles.pinError}>{pinError}</Text>}
+          <TouchableOpacity style={styles.primaryAction} onPress={submitNewPin} activeOpacity={0.85}>
+            <Text style={styles.primaryActionText}>Save PIN</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.modalCancel} onPress={() => setPinCardId(null)} activeOpacity={0.7}>
+            <Text style={[styles.modalCancelText, { color: colors.mutedForeground }]}>Cancel</Text>
+          </TouchableOpacity>
+        </Pressable>
+      </Pressable>
+    </Modal>
+
+    <Modal visible={replaceCardId !== null} transparent animationType="fade" onRequestClose={() => setReplaceCardId(null)}>
+      <Pressable style={styles.modalBackdrop} onPress={() => setReplaceCardId(null)}>
+        <Pressable style={[styles.modalSheet, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={(e) => e.stopPropagation()}>
+          <Text style={[styles.modalTitle, { color: colors.foreground }]}>Replace Card</Text>
+          <Text style={[styles.modalSubtitle, { color: colors.mutedForeground }]}>
+            Why do you need a new card? Lost or stolen cards are frozen immediately.
+          </Text>
+          <View style={styles.reasonRow}>
+            {(["damaged", "lost", "stolen", "expired"] as const).map((r) => {
+              const active = replaceReason === r;
+              return (
+                <TouchableOpacity
+                  key={r}
+                  onPress={() => setReplaceReason(r)}
+                  style={[styles.reasonChip, active && styles.reasonChipActive]}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.reasonChipText, active && styles.reasonChipTextActive]}>
+                    {r[0].toUpperCase() + r.slice(1)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <Text style={[styles.modalSubtitle, { color: colors.mutedForeground }]}>
+            Ships free to your address on file. Arrives in 3–5 business days.
+          </Text>
+          <TouchableOpacity style={styles.primaryAction} onPress={confirmReplace} activeOpacity={0.85}>
+            <Text style={styles.primaryActionText}>Order replacement</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.modalCancel} onPress={() => setReplaceCardId(null)} activeOpacity={0.7}>
             <Text style={[styles.modalCancelText, { color: colors.mutedForeground }]}>Cancel</Text>
           </TouchableOpacity>
         </Pressable>
@@ -539,10 +665,22 @@ const styles = StyleSheet.create({
   controlIcon: { width: 42, height: 42, borderRadius: 11, justifyContent: "center", alignItems: "center" },
   controlLabel: { fontSize: 14, fontFamily: "Raleway_500Medium" },
   controlDesc: { fontSize: 12, marginTop: spacing.xs },
-  quickControls: { flexDirection: "row", justifyContent: "space-around" },
-  quickControlItem: { alignItems: "center", gap: spacing.sm },
+  quickControls: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.md },
+  quickControlItem: { alignItems: "center", gap: spacing.sm, width: "31%" },
   quickControlIcon: { width: 46, height: 46, borderRadius: 13, justifyContent: "center", alignItems: "center" },
-  quickControlLabel: { fontSize: 11 },
+  quickControlLabel: { fontSize: 11, textAlign: "center" },
+  orderedBanner: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.lg, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: "rgba(16,185,129,0.12)", borderRadius: 10 },
+  orderedText: { color: "#10b981", fontSize: 12, fontFamily: "Raleway_500Medium", flex: 1 },
+  pinInput: { backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 12, paddingHorizontal: spacing.md, paddingVertical: spacing.md, color: "#fff", fontSize: 18, fontFamily: "Raleway_600SemiBold", letterSpacing: 8, textAlign: "center", marginTop: spacing.sm },
+  pinError: { color: "#ef4444", fontSize: 12, fontFamily: "Raleway_500Medium", marginTop: spacing.sm, textAlign: "center" },
+  pinFieldLabel: { color: "rgba(255,255,255,0.65)", fontSize: 12, fontFamily: "Raleway_500Medium", marginTop: spacing.md, textTransform: "uppercase", letterSpacing: 0.6 },
+  reasonRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.md },
+  reasonChip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 999, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", backgroundColor: "rgba(255,255,255,0.04)" },
+  reasonChipActive: { backgroundColor: "rgba(189,31,184,0.2)", borderColor: "#BD1FB8" },
+  reasonChipText: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontFamily: "Raleway_500Medium" },
+  reasonChipTextActive: { color: "#fff" },
+  primaryAction: { backgroundColor: "#BD1FB8", borderRadius: 12, paddingVertical: spacing.md, alignItems: "center", marginTop: spacing.md },
+  primaryActionText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
 
   sectionPad: { paddingHorizontal: spacing.xl, marginTop: spacing.xl },
   sectionTitle: { fontSize: 18, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },

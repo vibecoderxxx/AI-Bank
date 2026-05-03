@@ -1,0 +1,31 @@
+kind = "slides"
+previewPath = "/lulu-pitch-deck/"
+title = "LULU Bank — Pitch Deck"
+version = "1.0.0"
+id = "artifacts/lulu-pitch-deck"
+router = "path"
+
+[[integratedSkills]]
+name = "slides"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/lulu-pitch-deck/" ]
+localPort = 20071
+
+[services.development]
+run = "pnpm --filter @workspace/lulu-pitch-deck run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/lulu-pitch-deck", "run", "build" ]
+publicDir = "artifacts/lulu-pitch-deck/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20071"
+BASE_PATH = "/lulu-pitch-deck/"

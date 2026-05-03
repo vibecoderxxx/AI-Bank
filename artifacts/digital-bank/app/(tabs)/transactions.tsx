@@ -1,10 +1,8 @@
-import { Feather, FontAwesome, Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
+import { Feather, FontAwesome } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useState } from "react";
+import React from "react";
 import {
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,63 +11,16 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, G } from "react-native-svg";
 
 import { useBankData } from "@/context/BankContext";
 
-const RANGES = ["1W", "1M", "3M", "6M", "1Y"] as const;
-type Range = (typeof RANGES)[number];
-
-const SPEND_DATA: Record<Range, { label: string; value: number }[]> = {
-  "1W": [
-    { label: "M", value: 42 },
-    { label: "T", value: 86 },
-    { label: "W", value: 28 },
-    { label: "T", value: 124 },
-    { label: "F", value: 64 },
-    { label: "S", value: 168 },
-    { label: "S", value: 92 },
-  ],
-  "1M": [
-    { label: "W1", value: 320 },
-    { label: "W2", value: 480 },
-    { label: "W3", value: 265 },
-    { label: "W4", value: 540 },
-  ],
-  "3M": [
-    { label: "Feb", value: 1240 },
-    { label: "Mar", value: 1680 },
-    { label: "Apr", value: 1420 },
-  ],
-  "6M": [
-    { label: "Nov", value: 1180 },
-    { label: "Dec", value: 1640 },
-    { label: "Jan", value: 1320 },
-    { label: "Feb", value: 1240 },
-    { label: "Mar", value: 1680 },
-    { label: "Apr", value: 1420 },
-  ],
-  "1Y": [
-    { label: "May", value: 1100 },
-    { label: "Jun", value: 1420 },
-    { label: "Jul", value: 1380 },
-    { label: "Aug", value: 1260 },
-    { label: "Sep", value: 1490 },
-    { label: "Oct", value: 1370 },
-    { label: "Nov", value: 1180 },
-    { label: "Dec", value: 1640 },
-    { label: "Jan", value: 1320 },
-    { label: "Feb", value: 1240 },
-    { label: "Mar", value: 1680 },
-    { label: "Apr", value: 1420 },
-  ],
-};
-
 const CATEGORIES = [
-  { name: "Food & Drink", value: 482, color: "#a855f7", icon: "coffee" as const },
-  { name: "Shopping",     value: 364, color: "#ec4899", icon: "shopping-bag" as const },
-  { name: "Transport",    value: 218, color: "#22d3ee", icon: "navigation" as const },
-  { name: "Bills",        value: 356, color: "#fbbf24", icon: "file-text" as const },
+  { name: "Food & Drinks",    value: 482, color: "#a855f7", icon: "coffee" as const },
+  { name: "Shopping",         value: 364, color: "#ec4899", icon: "shopping-bag" as const },
+  { name: "Transport",        value: 218, color: "#22d3ee", icon: "navigation" as const },
+  { name: "Bills",            value: 256, color: "#fbbf24", icon: "file-text" as const },
+  { name: "Entertainment",    value: 180, color: "#84cc16", icon: "film" as const },
 ];
 
 interface CardTx {
@@ -103,88 +54,55 @@ function formatMoney(value: number) {
   return abs.toLocaleString("en-EU", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
-function SpendingChart({ range, width: chartW }: { range: Range; width: number }) {
-  const series = SPEND_DATA[range];
-  const max = Math.max(...series.map((d) => d.value));
-  const chartH = 160;
-  const padX = 4;
-  const innerW = chartW - padX * 2;
-  const gap = series.length > 8 ? 4 : 8;
-  const barW = (innerW - gap * (series.length - 1)) / series.length;
-  const peakIdx = series.reduce((acc, d, i) => (d.value > series[acc].value ? i : acc), 0);
+function DonutChart({ size, data, total }: { size: number; data: typeof CATEGORIES; total: number }) {
+  const stroke = 28;
+  const r = (size - stroke) / 2;
+  const cx = size / 2;
+  const cy = size / 2;
+  const C = 2 * Math.PI * r;
 
+  let acc = 0;
   return (
-    <View>
-      <Svg width={chartW} height={chartH}>
-        <Defs>
-          <SvgGradient id="barFill" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#c084fc" />
-            <Stop offset="1" stopColor="#7c3aed" />
-          </SvgGradient>
-          <SvgGradient id="barPeak" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#f0abfc" />
-            <Stop offset="1" stopColor="#ec4899" />
-          </SvgGradient>
-          <SvgGradient id="barDim" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="rgba(168,85,247,0.18)" />
-            <Stop offset="1" stopColor="rgba(168,85,247,0.05)" />
-          </SvgGradient>
-        </Defs>
-
-        {series.map((d, i) => {
-          const h = Math.max(6, (d.value / max) * (chartH - 8));
-          const x = padX + i * (barW + gap);
-          const y = chartH - h;
-          const isPeak = i === peakIdx;
+    <Svg width={size} height={size}>
+      {/* track */}
+      <Circle cx={cx} cy={cy} r={r} stroke="rgba(255,255,255,0.05)" strokeWidth={stroke} fill="none" />
+      <G rotation={-90} origin={`${cx}, ${cy}`}>
+        {data.map((d) => {
+          const len = (d.value / total) * C;
+          const dash = `${len} ${C - len}`;
+          const offset = -acc;
+          acc += len;
           return (
-            <React.Fragment key={`${d.label}-${i}`}>
-              <Rect
-                x={x}
-                y={4}
-                width={barW}
-                height={chartH - 8}
-                rx={barW / 2}
-                fill="url(#barDim)"
-                opacity={0.35}
-              />
-              <Rect
-                x={x}
-                y={y}
-                width={barW}
-                height={h}
-                rx={Math.min(barW / 2, 10)}
-                fill={isPeak ? "url(#barPeak)" : "url(#barFill)"}
-              />
-            </React.Fragment>
+            <Circle
+              key={d.name}
+              cx={cx}
+              cy={cy}
+              r={r}
+              stroke={d.color}
+              strokeWidth={stroke}
+              strokeDasharray={dash}
+              strokeDashoffset={offset}
+              strokeLinecap="butt"
+              fill="none"
+            />
           );
         })}
-      </Svg>
-      <View style={[styles.chartLabels, { paddingHorizontal: padX }]}>
-        {series.map((d, i) => (
-          <Text
-            key={`l-${d.label}-${i}`}
-            style={[styles.chartLabel, i === peakIdx && styles.chartLabelActive]}
-          >
-            {d.label}
-          </Text>
-        ))}
-      </View>
-    </View>
+      </G>
+    </Svg>
   );
 }
 
 export default function InsightsScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { data, balanceVisible, toggleBalanceVisibility } = useBankData();
-  const [range, setRange] = useState<Range>("6M");
+  const { balanceVisible, toggleBalanceVisibility } = useBankData();
 
   const topPadding = Platform.OS === "web" ? 20 : insets.top + 4;
   const bottomPadding = Platform.OS === "web" ? 84 + 24 : insets.bottom + 84;
 
   const totalSpent = CATEGORIES.reduce((s, c) => s + c.value, 0);
   const chartCardW = Math.min(width, 440) - 32;
-  const chartInnerW = chartCardW - 36;
+  const donutSize = Math.min(chartCardW - 80, 240);
 
   return (
     <View style={styles.root}>
@@ -200,43 +118,39 @@ export default function InsightsScreen() {
         contentContainerStyle={{ paddingBottom: bottomPadding, paddingTop: topPadding }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Spending chart card */}
+        {/* Expenses Structure card */}
         <View style={styles.chartCard}>
-          <View style={styles.chartHeader}>
-            <View>
-              <Text style={styles.chartLabelTop}>Spending this month</Text>
-              <View style={styles.chartTotalRow}>
-                <Text style={styles.chartTotal}>
-                  {balanceVisible ? `€${totalSpent.toLocaleString("en-EU", { minimumFractionDigits: 0 })}` : "€••••"}
-                </Text>
-                <TouchableOpacity onPress={toggleBalanceVisibility} hitSlop={6}>
-                  <Feather name={balanceVisible ? "eye" : "eye-off"} size={13} color="rgba(255,255,255,0.5)" />
-                </TouchableOpacity>
+          <View style={styles.chartTopRow}>
+            <Text style={styles.chartCardTitle}>Expenses Structure</Text>
+            <TouchableOpacity hitSlop={8}>
+              <Feather name="more-vertical" size={18} color="rgba(255,255,255,0.55)" />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.chartDivider} />
+
+          <Text style={styles.chartLabelTop}>This month</Text>
+          <View style={styles.chartTotalRow}>
+            <Text style={styles.chartCurrency}>EUR</Text>
+            <Text style={styles.chartTotal}>
+              {balanceVisible ? totalSpent.toLocaleString("en-EU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "••••.••"}
+            </Text>
+            <TouchableOpacity onPress={toggleBalanceVisibility} hitSlop={6}>
+              <Feather name={balanceVisible ? "eye" : "eye-off"} size={14} color="rgba(255,255,255,0.5)" />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.donutWrap}>
+            <DonutChart size={donutSize} data={CATEGORIES} total={totalSpent} />
+          </View>
+
+          <View style={styles.legendWrap}>
+            {CATEGORIES.map((c) => (
+              <View key={c.name} style={styles.legendItem}>
+                <View style={[styles.legendDot, { backgroundColor: c.color }]} />
+                <Text style={styles.legendText}>{c.name}</Text>
               </View>
-            </View>
-            <View style={styles.deltaPill}>
-              <Feather name="trending-down" size={12} color="#4ade80" />
-              <Text style={styles.deltaText}>12% vs Mar</Text>
-            </View>
-          </View>
-
-          <View style={styles.rangeRow}>
-            {RANGES.map((r) => (
-              <Pressable
-                key={r}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setRange(r);
-                }}
-                style={[styles.rangeBtn, range === r && styles.rangeBtnActive]}
-              >
-                <Text style={[styles.rangeBtnText, range === r && styles.rangeBtnTextActive]}>{r}</Text>
-              </Pressable>
             ))}
-          </View>
-
-          <View style={{ marginTop: 8 }}>
-            <SpendingChart range={range} width={chartInnerW} />
           </View>
         </View>
 
@@ -329,38 +243,29 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 18,
   },
-  chartHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  chartLabelTop: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: "Raleway_500Medium", letterSpacing: 0.5 },
-  chartTotalRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
-  chartTotal: { color: "#fff", fontSize: 28, fontFamily: "Raleway_700Bold", letterSpacing: -0.5 },
-  deltaPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "rgba(74,222,128,0.10)",
-    borderWidth: 1,
-    borderColor: "rgba(74,222,128,0.22)",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 10,
+  chartTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  chartCardTitle: { color: "#fff", fontSize: 17, fontFamily: "Raleway_700Bold", letterSpacing: -0.3 },
+  chartDivider: {
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    marginTop: 14,
+    marginBottom: 14,
   },
-  deltaText: { color: "#4ade80", fontSize: 11, fontFamily: "Raleway_600SemiBold" },
-  rangeRow: {
+  chartLabelTop: { color: "rgba(255,255,255,0.55)", fontSize: 12, fontFamily: "Raleway_500Medium" },
+  chartTotalRow: { flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 4 },
+  chartCurrency: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
+  chartTotal: { color: "#fff", fontSize: 26, fontFamily: "Raleway_700Bold", letterSpacing: -0.5 },
+  donutWrap: { alignItems: "center", justifyContent: "center", marginTop: 18, marginBottom: 18 },
+  legendWrap: {
     flexDirection: "row",
-    backgroundColor: "rgba(255,255,255,0.04)",
-    borderRadius: 12,
-    padding: 4,
-    marginTop: 16,
-    marginBottom: 6,
-    gap: 2,
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 14,
+    rowGap: 10,
   },
-  rangeBtn: { flex: 1, paddingVertical: 7, alignItems: "center", borderRadius: 9 },
-  rangeBtnActive: { backgroundColor: "rgba(168,85,247,0.25)" },
-  rangeBtnText: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: "Raleway_600SemiBold" },
-  rangeBtnTextActive: { color: "#fff" },
-  chartLabels: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
-  chartLabel: { flex: 1, textAlign: "center", color: "rgba(255,255,255,0.4)", fontSize: 10, fontFamily: "Raleway_500Medium" },
-  chartLabelActive: { color: "#f0abfc", fontFamily: "Raleway_700Bold" },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 7 },
+  legendDot: { width: 12, height: 12, borderRadius: 3 },
+  legendText: { color: "rgba(255,255,255,0.85)", fontSize: 12, fontFamily: "Raleway_500Medium" },
 
   /* Category breakdown */
   categoryCard: {

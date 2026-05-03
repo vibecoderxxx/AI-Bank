@@ -15,6 +15,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle, G } from "react-native-svg";
 
 type Direction = "all" | "sent" | "received";
 type Range = "all" | "7d" | "30d" | "90d";
@@ -80,90 +81,134 @@ function formatFullTimestamp(iso: string): string {
   });
 }
 
-function shortDate(d: Date): string {
-  return d.toLocaleDateString("en-EU", { day: "numeric", month: "short" });
-}
+const DONUT_COLORS = [
+  "#BD1FB8",
+  "#7c3aed",
+  "#22c55e",
+  "#f59e0b",
+  "#06b6d4",
+  "#ef4444",
+];
+const DONUT_OTHER_COLOR = "rgba(255,255,255,0.25)";
 
 function ActivityChart({ items, range }: { items: Transaction[]; range: Range }) {
-  const days = range === "7d" ? 7 : range === "90d" ? 90 : 30;
+  const rangeLabel =
+    range === "7d" ? "Last 7 days" :
+    range === "30d" ? "Last 30 days" :
+    range === "90d" ? "Last 90 days" : "All time";
 
-  const { buckets, totalReceived, totalSent } = useMemo(() => {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    start.setDate(start.getDate() - (days - 1));
-    const arr: { date: Date; received: number; sent: number }[] = [];
-    for (let i = 0; i < days; i++) {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i);
-      arr.push({ date: d, received: 0, sent: 0 });
-    }
-    let r = 0;
-    let s = 0;
+  const { slices, total } = useMemo(() => {
+    const byName = new Map<string, number>();
+    let totalSent = 0;
     for (const tx of items) {
-      const t = new Date(tx.date).getTime();
-      const idx = Math.floor((t - start.getTime()) / 86_400_000);
-      if (idx < 0 || idx >= days) continue;
-      if (tx.type === "credit") {
-        arr[idx].received += tx.amount;
-        r += tx.amount;
-      } else {
-        const v = Math.abs(tx.amount);
-        arr[idx].sent += v;
-        s += v;
-      }
+      if (tx.type !== "debit") continue;
+      const v = Math.abs(tx.amount);
+      const key = (tx.counterpartyName || "Other").trim() || "Other";
+      byName.set(key, (byName.get(key) ?? 0) + v);
+      totalSent += v;
     }
-    return { buckets: arr, totalReceived: r, totalSent: s };
-  }, [items, days]);
+    const sorted = [...byName.entries()].sort((a, b) => b[1] - a[1]);
+    const top = sorted.slice(0, 5);
+    const rest = sorted.slice(5);
+    const restSum = rest.reduce((s, [, v]) => s + v, 0);
+    const out: { name: string; value: number; color: string }[] = top.map(
+      ([name, value], i) => ({ name, value, color: DONUT_COLORS[i] }),
+    );
+    if (restSum > 0) {
+      out.push({ name: "Other", value: restSum, color: DONUT_OTHER_COLOR });
+    }
+    return { slices: out, total: totalSent };
+  }, [items]);
 
-  const max = Math.max(1, ...buckets.map((b) => Math.max(b.received, b.sent)));
-  const halfH = 56;
+  // Geometry
+  const size = 140;
+  const stroke = 18;
+  const radius = (size - stroke) / 2;
+  const cx = size / 2;
+  const cy = size / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  // Build cumulative offsets for each slice.
+  let cumulative = 0;
+  const arcs = slices.map((s) => {
+    const fraction = total > 0 ? s.value / total : 0;
+    const dash = fraction * circumference;
+    const arc = {
+      ...s,
+      fraction,
+      dash,
+      offset: cumulative,
+    };
+    cumulative += dash;
+    return arc;
+  });
 
   return (
     <View style={chartStyles.card}>
       <View style={chartStyles.headerRow}>
         <View>
-          <Text style={chartStyles.title}>Income vs Spending</Text>
-          <Text style={chartStyles.sub}>Last {days} days</Text>
-        </View>
-        <View style={{ alignItems: "flex-end" }}>
-          <View style={chartStyles.legendItem}>
-            <View style={[chartStyles.legendDot, { backgroundColor: "#22c55e" }]} />
-            <Text style={chartStyles.legendIncome}>+€{formatAmount(totalReceived)}</Text>
-          </View>
-          <View style={chartStyles.legendItem}>
-            <View style={[chartStyles.legendDot, { backgroundColor: "#ef4444" }]} />
-            <Text style={chartStyles.legendSpend}>−€{formatAmount(totalSent)}</Text>
-          </View>
+          <Text style={chartStyles.title}>Spending breakdown</Text>
+          <Text style={chartStyles.sub}>{rangeLabel}</Text>
         </View>
       </View>
 
-      <View style={chartStyles.plot}>
-        {buckets.map((b, i) => {
-          const upH = (b.received / max) * halfH;
-          const dnH = (b.sent / max) * halfH;
-          return (
-            <View key={i} style={chartStyles.col}>
-              <View style={[chartStyles.halfTop, { height: halfH }]}>
-                {upH > 0 && <View style={[chartStyles.barUp, { height: Math.max(2, upH) }]} />}
-              </View>
-              <View style={chartStyles.axisLine} />
-              <View style={[chartStyles.halfBot, { height: halfH }]}>
-                {dnH > 0 && <View style={[chartStyles.barDn, { height: Math.max(2, dnH) }]} />}
-              </View>
+      {total === 0 ? (
+        <View style={chartStyles.empty}>
+          <Feather name="pie-chart" size={20} color="rgba(255,255,255,0.4)" />
+          <Text style={chartStyles.emptyText}>No spending in this period</Text>
+        </View>
+      ) : (
+        <View style={chartStyles.donutRow}>
+          <View style={{ width: size, height: size }}>
+            <Svg width={size} height={size}>
+              {/* track */}
+              <Circle
+                cx={cx}
+                cy={cy}
+                r={radius}
+                stroke="rgba(255,255,255,0.06)"
+                strokeWidth={stroke}
+                fill="none"
+              />
+              {/* slices, rotated -90° so they start at 12 o'clock */}
+              <G rotation={-90} origin={`${cx}, ${cy}`}>
+                {arcs.map((a, i) => (
+                  <Circle
+                    key={i}
+                    cx={cx}
+                    cy={cy}
+                    r={radius}
+                    stroke={a.color}
+                    strokeWidth={stroke}
+                    fill="none"
+                    strokeDasharray={`${a.dash} ${circumference - a.dash}`}
+                    strokeDashoffset={-a.offset}
+                    strokeLinecap="butt"
+                  />
+                ))}
+              </G>
+            </Svg>
+            <View style={chartStyles.donutCenter} pointerEvents="none">
+              <Text style={chartStyles.donutCenterLabel}>Spent</Text>
+              <Text style={chartStyles.donutCenterValue}>€{formatAmount(total)}</Text>
             </View>
-          );
-        })}
-      </View>
+          </View>
 
-      <View style={chartStyles.xAxisRow}>
-        <Text style={chartStyles.xLabel}>{shortDate(buckets[0].date)}</Text>
-        {days >= 14 && (
-          <Text style={chartStyles.xLabel}>
-            {shortDate(buckets[Math.floor(days / 2)].date)}
-          </Text>
-        )}
-        <Text style={chartStyles.xLabel}>{shortDate(buckets[days - 1].date)}</Text>
-      </View>
+          <View style={chartStyles.legendCol}>
+            {arcs.map((a, i) => (
+              <View key={i} style={chartStyles.legendRow}>
+                <View style={[chartStyles.legendSwatch, { backgroundColor: a.color }]} />
+                <Text style={chartStyles.legendName} numberOfLines={1}>
+                  {a.name}
+                </Text>
+                <Text style={chartStyles.legendPct}>
+                  {Math.round(a.fraction * 100)}%
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -760,69 +805,63 @@ const chartStyles = StyleSheet.create({
     fontFamily: "Raleway_500Medium",
     marginTop: 2,
   },
-  legendItem: {
+  donutRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: spacing.lg,
+  },
+  donutCenter: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  donutCenterLabel: {
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 10,
+    fontFamily: "Raleway_500Medium",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+  },
+  donutCenterValue: {
+    color: "#fff",
+    fontSize: 18,
+    fontFamily: "Raleway_700Bold",
+    letterSpacing: -0.3,
     marginTop: 2,
   },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
-  legendIncome: {
-    color: "#22c55e",
+  legendCol: {
+    flex: 1,
+    gap: 8,
+  },
+  legendRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  legendSwatch: {
+    width: 10,
+    height: 10,
+    borderRadius: 3,
+  },
+  legendName: {
+    flex: 1,
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 12,
+    fontFamily: "Raleway_500Medium",
+  },
+  legendPct: {
+    color: "#fff",
     fontSize: 12,
     fontFamily: "Raleway_700Bold",
   },
-  legendSpend: {
-    color: "#ef4444",
+  empty: {
+    alignItems: "center",
+    paddingVertical: spacing.lg,
+    gap: spacing.xs,
+  },
+  emptyText: {
+    color: "rgba(255,255,255,0.55)",
     fontSize: 12,
-    fontFamily: "Raleway_700Bold",
-  },
-  plot: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 2,
-    marginTop: spacing.xs,
-  },
-  col: { flex: 1, alignItems: "center" },
-  halfTop: {
-    width: "100%",
-    justifyContent: "flex-end",
-    alignItems: "center",
-  },
-  halfBot: {
-    width: "100%",
-    justifyContent: "flex-start",
-    alignItems: "center",
-  },
-  axisLine: {
-    width: "100%",
-    height: 1,
-    backgroundColor: "rgba(255,255,255,0.12)",
-  },
-  barUp: {
-    width: "70%",
-    minWidth: 4,
-    maxWidth: 12,
-    borderTopLeftRadius: 3,
-    borderTopRightRadius: 3,
-    backgroundColor: "#22c55e",
-  },
-  barDn: {
-    width: "70%",
-    minWidth: 4,
-    maxWidth: 12,
-    borderBottomLeftRadius: 3,
-    borderBottomRightRadius: 3,
-    backgroundColor: "#ef4444",
-  },
-  xAxisRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: spacing.sm,
-  },
-  xLabel: {
-    color: "rgba(255,255,255,0.5)",
-    fontSize: 10,
     fontFamily: "Raleway_500Medium",
   },
 });

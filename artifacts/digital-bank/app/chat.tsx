@@ -1166,20 +1166,6 @@ export default function ChatScreen() {
         <View style={styles.headerActions}>
           <TouchableOpacity
             style={styles.iconBtn}
-            onPress={async () => {
-              Haptics.selectionAsync();
-              setHistoryVisible(true);
-              setLoadingHistory(true);
-              const list = await listConversations();
-              setConversations(list);
-              setLoadingHistory(false);
-            }}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Feather name="clock" size={16} color="rgba(255,255,255,0.7)" />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.iconBtn}
             onPress={() => {
               Haptics.selectionAsync();
               setMessages([]);
@@ -1190,7 +1176,7 @@ export default function ChatScreen() {
             }}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Feather name="edit" size={15} color="rgba(255,255,255,0.7)" />
+            <Feather name="refresh-cw" size={15} color="rgba(255,255,255,0.7)" />
           </TouchableOpacity>
         </View>
       </View>

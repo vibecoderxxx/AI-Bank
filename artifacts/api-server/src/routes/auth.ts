@@ -18,6 +18,29 @@ const authLimiter = rateLimit({
   message: { error: "Too many attempts, please try again later" },
 });
 
+// Lightweight existence check used by the mobile signup flow so we can
+// route returning users straight to the login step instead of waiting
+// for the final signUp() call to fail with "Email already in use".
+router.post("/check-phone", authLimiter, async (req, res) => {
+  const body = req.body as { email?: unknown };
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!email) {
+    res.status(400).json({ error: "Email is required" });
+    return;
+  }
+  try {
+    const rows = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    res.json({ exists: rows.length > 0 });
+  } catch (err) {
+    req.log.error({ err }, "check-phone failed");
+    res.status(500).json({ error: "Could not check phone" });
+  }
+});
+
 router.post("/signup", authLimiter, async (req, res) => {
   const parsed = SignupBody.safeParse(req.body);
   if (!parsed.success) {

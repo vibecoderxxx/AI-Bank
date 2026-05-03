@@ -22,6 +22,37 @@ import { useAuth } from "@/context/AuthContext";
 type Mode = "login" | "signup";
 type Step = "phone" | "otp" | "docs" | "selfie" | "success";
 
+const OTP_LENGTH = 6;
+
+function deriveCredentials(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  return {
+    digits,
+    email: `${digits}@phone.lumen.local`,
+    password: `Lumen_${digits}_v1!`,
+  };
+}
+
+function getApiBase(): string {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  return domain ? `https://${domain}` : "";
+}
+
+async function checkPhoneExists(email: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${getApiBase()}/api/auth/check-phone`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { exists?: boolean };
+    return Boolean(data.exists);
+  } catch {
+    return false;
+  }
+}
+
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
 
@@ -85,16 +116,33 @@ function AuthScreen() {
     }
   };
 
-  const goNext = () => {
+  const goNext = async () => {
     setError(null);
     if (step === "phone") {
       if (!name.trim()) return setError("Please enter your full name.");
       const digits = phone.replace(/\D/g, "");
       if (digits.length < 8) return setError("Please enter a valid mobile number.");
-      // pretend to send code
+
+      // Check if this number already has an account; if so, send the user
+      // to the login step pre-filled instead of failing later in signup.
+      setBusy(true);
+      try {
+        const { email: derivedEmail, password: derivedPassword } = deriveCredentials(phone);
+        const exists = await checkPhoneExists(derivedEmail);
+        if (exists) {
+          setEmail(derivedEmail);
+          setPassword(derivedPassword);
+          setMode("login");
+          setError("This number is already registered. We've signed you back in.");
+          return;
+        }
+      } finally {
+        setBusy(false);
+      }
+
       setStep("otp");
     } else if (step === "otp") {
-      if (!/^\d{4,6}$/.test(otp)) return setError("Enter the 4–6 digit code we sent you.");
+      if (!/^\d{6}$/.test(otp)) return setError("Enter the 6-digit code we sent you.");
       setStep("docs");
     } else if (step === "docs") {
       if (!docOk) return setError("Please upload your ID to continue.");
@@ -109,14 +157,12 @@ function AuthScreen() {
     setError(null);
     setBusy(true);
     try {
-      const digits = phone.replace(/\D/g, "");
       // Derive credentials from the phone flow so the backend (which
       // still wants email + password) is happy, while keeping the
-      // user-facing flow purely mobile-first.
-      const derivedEmail = `${digits}@phone.lumen.local`;
-      // Stable derivation so the same mobile number can sign back in later.
-      // Intentionally does NOT depend on the OTP (which is ephemeral).
-      const derivedPassword = `Lumen_${digits}_v1!`;
+      // user-facing flow purely mobile-first. Stable derivation so the
+      // same mobile number can sign back in later — intentionally does
+      // NOT depend on the OTP (which is ephemeral).
+      const { email: derivedEmail, password: derivedPassword } = deriveCredentials(phone);
       await signUp(derivedEmail, derivedPassword, name.trim());
       // AuthGate will swap to <children/> automatically once token is set.
     } catch (e) {
@@ -210,6 +256,7 @@ function AuthScreen() {
                   onNext={goNext}
                   onBackToLogin={() => switchMode("login")}
                   error={error}
+                  busy={busy}
                 />
               )}
 
@@ -310,11 +357,11 @@ function LoginView({
 /* ----- Signup steps ----- */
 
 function StepPhone({
-  name, phone, onName, onPhone, onNext, onBackToLogin, error,
+  name, phone, onName, onPhone, onNext, onBackToLogin, error, busy,
 }: {
   name: string; phone: string;
   onName: (v: string) => void; onPhone: (v: string) => void;
-  onNext: () => void; onBackToLogin: () => void; error: string | null;
+  onNext: () => void; onBackToLogin: () => void; error: string | null; busy: boolean;
 }) {
   return (
     <View>
@@ -338,7 +385,7 @@ function StepPhone({
           autoCorrect={false}
         />
         {error && <Text style={styles.error}>{error}</Text>}
-        <PrimaryButton label="Send code" onPress={onNext} />
+        <PrimaryButton label="Send code" onPress={onNext} busy={busy} />
       </View>
 
       <TouchableOpacity style={styles.toggleBtn} onPress={onBackToLogin} activeOpacity={0.7}>
@@ -357,6 +404,18 @@ function StepOtp({
   onOtp: (v: string) => void; onResend: () => void;
   onNext: () => void; onBack: () => void; error: string | null;
 }) {
+  const inputRef = useRef<TextInput>(null);
+  const focusInput = () => inputRef.current?.focus();
+
+  // Auto-focus on mount so the keyboard pops up immediately.
+  useEffect(() => {
+    const t = setTimeout(focusInput, 200);
+    return () => clearTimeout(t);
+  }, []);
+
+  const cells = Array.from({ length: OTP_LENGTH }, (_, i) => otp[i] ?? "");
+  const focusedIndex = Math.min(otp.length, OTP_LENGTH - 1);
+
   return (
     <View>
       <BackChip onPress={onBack} />
@@ -366,16 +425,51 @@ function StepOtp({
       </Text>
 
       <View style={styles.card}>
-        <Field
-          label="One-time code"
+        <Text style={styles.fieldLabel}>One-time code</Text>
+
+        <TouchableOpacity activeOpacity={1} onPress={focusInput}>
+          <View style={otpStyles.row}>
+            {cells.map((digit, i) => {
+              const filled = digit !== "";
+              const isActive = i === focusedIndex && otp.length < OTP_LENGTH;
+              return (
+                <View
+                  key={i}
+                  style={[
+                    otpStyles.cell,
+                    filled && otpStyles.cellFilled,
+                    isActive && otpStyles.cellActive,
+                  ]}
+                >
+                  <Text style={otpStyles.cellText}>{digit}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </TouchableOpacity>
+
+        <TextInput
+          ref={inputRef}
           value={otp}
-          onChangeText={(v) => onOtp(v.replace(/\D/g, "").slice(0, 6))}
-          placeholder="123456"
+          onChangeText={(v) => {
+            const cleaned = v.replace(/\D/g, "").slice(0, OTP_LENGTH);
+            onOtp(cleaned);
+            if (cleaned.length === OTP_LENGTH) {
+              // Auto-submit when all 6 digits entered.
+              setTimeout(onNext, 80);
+            }
+          }}
           keyboardType="number-pad"
-          maxLength={6}
+          maxLength={OTP_LENGTH}
+          autoFocus
+          textContentType="oneTimeCode"
+          autoComplete="sms-otp"
+          style={otpStyles.hiddenInput}
+          caretHidden
         />
+
         {error && <Text style={styles.error}>{error}</Text>}
-        <PrimaryButton label="Verify" onPress={onNext} />
+        <PrimaryButton label="Verify" onPress={onNext} disabled={otp.length !== OTP_LENGTH} />
         <TouchableOpacity onPress={onResend} style={{ alignSelf: "center", marginTop: spacing.sm }}>
           <Text style={styles.linkText}>Didn't get it? Resend code</Text>
         </TouchableOpacity>
@@ -688,4 +782,44 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   successRowLabel: { color: "#fff", fontSize: 14, fontFamily: "Raleway_500Medium" },
+});
+
+const otpStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginVertical: spacing.sm,
+  },
+  cell: {
+    flex: 1,
+    aspectRatio: 1,
+    maxWidth: 52,
+    minHeight: 52,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cellFilled: {
+    backgroundColor: 'rgba(189,31,184,0.18)',
+    borderColor: 'rgba(189,31,184,0.55)',
+  },
+  cellActive: {
+    borderColor: '#fff',
+    backgroundColor: 'rgba(255,255,255,0.10)',
+  },
+  cellText: {
+    color: '#fff',
+    fontSize: 22,
+    fontFamily: 'Raleway_700Bold',
+  },
+  hiddenInput: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+  },
 });

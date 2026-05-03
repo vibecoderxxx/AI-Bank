@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
 import {
+  Alert,
   Animated,
   Dimensions,
   NativeScrollEvent,
@@ -38,6 +39,10 @@ interface CardModel {
   balance: number;
   type: "visa" | "mastercard";
   frozen: boolean;
+  pin: string;
+  onlinePay: boolean;
+  overseas: boolean;
+  dailyLimit: number;
 }
 
 function BankCard({
@@ -166,7 +171,15 @@ export default function CardsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data, balanceVisible } = useBankData();
-  const [cards, setCards] = useState(data.cards as CardModel[]);
+  const [cards, setCards] = useState<CardModel[]>(() =>
+    data.cards.map((c, i) => ({
+      ...c,
+      pin: (c as Partial<CardModel>).pin ?? ["4192", "8073"][i % 2],
+      onlinePay: (c as Partial<CardModel>).onlinePay ?? true,
+      overseas: (c as Partial<CardModel>).overseas ?? false,
+      dailyLimit: (c as Partial<CardModel>).dailyLimit ?? 2500,
+    })),
+  );
   const [activeIdx, setActiveIdx] = useState(0);
 
   const screenW = Dimensions.get("window").width;
@@ -183,6 +196,46 @@ export default function CardsScreen() {
   const toggleFreeze = (id: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setCards((prev) => prev.map((c) => (c.id === id ? { ...c, frozen: !c.frozen } : c)));
+  };
+
+  const updateCard = (id: string, patch: Partial<CardModel>) => {
+    Haptics.selectionAsync();
+    setCards((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  };
+
+  const handleViewPin = (card: CardModel) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(
+      `${card.name} PIN`,
+      `Your 4-digit PIN is ${card.pin}.\n\nKeep it private — we'll never ask for it.`,
+      [{ text: "Got it" }],
+    );
+  };
+
+  const handleToggleOnlinePay = (card: CardModel) => {
+    const next = !card.onlinePay;
+    updateCard(card.id, { onlinePay: next });
+    Alert.alert("Online Payments", next ? "Online payments enabled." : "Online payments disabled.");
+  };
+
+  const handleToggleOverseas = (card: CardModel) => {
+    const next = !card.overseas;
+    updateCard(card.id, { overseas: next });
+    Alert.alert("Overseas Spending", next ? "Overseas spending enabled." : "Overseas spending disabled.");
+  };
+
+  const handleLimits = (card: CardModel) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(
+      "Daily Spending Limit",
+      `Current limit: €${card.dailyLimit.toLocaleString("en-EU")}\n\nChoose a new daily limit:`,
+      [
+        { text: "€1,000", onPress: () => updateCard(card.id, { dailyLimit: 1000 }) },
+        { text: "€2,500", onPress: () => updateCard(card.id, { dailyLimit: 2500 }) },
+        { text: "€5,000", onPress: () => updateCard(card.id, { dailyLimit: 5000 }) },
+        { text: "Cancel", style: "cancel" },
+      ],
+    );
   };
 
   const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -307,14 +360,14 @@ export default function CardsScreen() {
           </View>
 
           <View style={styles.quickControls}>
-            {[
-              { icon: "eye-off", label: "View PIN" },
-              { icon: "globe", label: "Online Pay" },
-              { icon: "map-pin", label: "Overseas" },
-              { icon: "settings", label: "Limits" },
-            ].map((ctrl) => (
-              <TouchableOpacity key={ctrl.label} style={styles.quickControlItem}>
-                <View style={[styles.quickControlIcon, { backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.06)" }]}>
+            {([
+              { icon: "eye-off", label: "View PIN", onPress: () => handleViewPin(activeCard), active: true },
+              { icon: "globe", label: "Online Pay", onPress: () => handleToggleOnlinePay(activeCard), active: activeCard.onlinePay },
+              { icon: "map-pin", label: "Overseas", onPress: () => handleToggleOverseas(activeCard), active: activeCard.overseas },
+              { icon: "settings", label: "Limits", onPress: () => handleLimits(activeCard), active: true },
+            ] as const).map((ctrl) => (
+              <TouchableOpacity key={ctrl.label} style={styles.quickControlItem} onPress={ctrl.onPress} activeOpacity={0.7}>
+                <View style={[styles.quickControlIcon, { backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.06)", opacity: ctrl.active ? 1 : 0.45 }]}>
                   <Feather name={ctrl.icon as any} size={18} color="#ffffff" />
                 </View>
                 <Text style={[styles.quickControlLabel, { color: colors.mutedForeground }]}>{ctrl.label}</Text>

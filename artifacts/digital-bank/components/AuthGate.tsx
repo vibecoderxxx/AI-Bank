@@ -77,9 +77,9 @@ function AuthScreen() {
 
   const [mode, setMode] = useState<Mode>("signup");
 
-  // login fields
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  // login fields (phone + OTP)
+  const [loginStep, setLoginStep] = useState<"phone" | "otp">("phone");
+  const [loginOtp, setLoginOtp] = useState("");
 
   // signup fields
   const [step, setStep] = useState<Step>("phone");
@@ -98,17 +98,41 @@ function AuthScreen() {
     setError(null);
     setMode(m);
     if (m === "signup") setStep("phone");
+    if (m === "login") {
+      setLoginStep("phone");
+      setLoginOtp("");
+    }
+  };
+
+  const sendLoginCode = async () => {
+    setError(null);
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 8) return setError("Please enter a valid mobile number.");
+    setBusy(true);
+    try {
+      const { email: derivedEmail } = deriveCredentials(phone);
+      const exists = await checkPhoneExists(derivedEmail);
+      if (!exists) {
+        setError("No account found for this number. Please sign up.");
+        return;
+      }
+      setLoginOtp("");
+      setLoginStep("otp");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const submitLogin = async () => {
     setError(null);
-    if (!email.trim() || !password) {
-      setError("Please enter your email and password.");
+    if (!/^\d{6}$/.test(loginOtp)) {
+      setError("Enter the 6-digit code we sent you.");
       return;
     }
     setBusy(true);
     try {
-      await signIn(email.trim(), password);
+      const { email: derivedEmail, password: derivedPassword } = deriveCredentials(phone);
+      await signIn(derivedEmail, derivedPassword);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not sign in");
     } finally {
@@ -124,16 +148,16 @@ function AuthScreen() {
       if (digits.length < 8) return setError("Please enter a valid mobile number.");
 
       // Check if this number already has an account; if so, send the user
-      // to the login step pre-filled instead of failing later in signup.
+      // straight to the login OTP step instead of failing later in signup.
       setBusy(true);
       try {
-        const { email: derivedEmail, password: derivedPassword } = deriveCredentials(phone);
+        const { email: derivedEmail } = deriveCredentials(phone);
         const exists = await checkPhoneExists(derivedEmail);
         if (exists) {
-          setEmail(derivedEmail);
-          setPassword(derivedPassword);
+          setLoginOtp("");
+          setLoginStep("otp");
           setMode("login");
-          setError("This number is already registered. We've signed you back in.");
+          setError("This number is already registered. Enter the code to sign in.");
           return;
         }
       } finally {
@@ -222,11 +246,18 @@ function AuthScreen() {
 
           {mode === "login" ? (
             <LoginView
-              email={email}
-              password={password}
-              onEmail={setEmail}
-              onPassword={setPassword}
+              step={loginStep}
+              phone={phone}
+              otp={loginOtp}
+              onPhone={setPhone}
+              onOtp={setLoginOtp}
+              onSendCode={sendLoginCode}
               onSubmit={submitLogin}
+              onBack={() => {
+                setError(null);
+                setLoginStep("phone");
+              }}
+              onResend={() => setLoginOtp("")}
               busy={busy}
               error={error}
               onSwitch={() => switchMode("signup")}
@@ -310,46 +341,60 @@ function AuthScreen() {
   );
 }
 
-/* ----- Login view (returning users) ----- */
+/* ----- Login view (returning users): phone + OTP ----- */
 
 function LoginView({
-  email, password, onEmail, onPassword, onSubmit, busy, error, onSwitch,
+  step, phone, otp, onPhone, onOtp, onSendCode, onSubmit, onBack, onResend,
+  busy, error, onSwitch,
 }: {
-  email: string; password: string;
-  onEmail: (v: string) => void; onPassword: (v: string) => void;
-  onSubmit: () => void; busy: boolean; error: string | null; onSwitch: () => void;
+  step: "phone" | "otp";
+  phone: string; otp: string;
+  onPhone: (v: string) => void; onOtp: (v: string) => void;
+  onSendCode: () => void; onSubmit: () => void;
+  onBack: () => void; onResend: () => void;
+  busy: boolean; error: string | null; onSwitch: () => void;
 }) {
   return (
     <View>
-      <Text style={styles.title}>Welcome back</Text>
-      <Text style={styles.subtitle}>Sign in to access your accounts and transfers.</Text>
+      {step === "phone" ? (
+        <>
+          <Text style={styles.title}>Welcome back</Text>
+          <Text style={styles.subtitle}>
+            Enter your mobile number and we'll text you a code to sign in.
+          </Text>
 
-      <View style={styles.card}>
-        <Field
-          label="Email"
-          value={email}
-          onChangeText={onEmail}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        <Field
-          label="Password"
-          value={password}
-          onChangeText={onPassword}
-          placeholder="Your password"
-          secureTextEntry
-        />
-        {error && <Text style={styles.error}>{error}</Text>}
-        <PrimaryButton label="Sign in" onPress={onSubmit} busy={busy} />
-      </View>
+          <View style={styles.card}>
+            <Field
+              label="Mobile number"
+              value={phone}
+              onChangeText={onPhone}
+              placeholder="+31 6 1234 5678"
+              keyboardType="phone-pad"
+              autoCorrect={false}
+            />
+            {error && <Text style={styles.error}>{error}</Text>}
+            <PrimaryButton label="Send code" onPress={onSendCode} busy={busy} />
+          </View>
 
-      <TouchableOpacity style={styles.toggleBtn} onPress={onSwitch} activeOpacity={0.7}>
-        <Text style={styles.toggleText}>
-          New here? <Text style={styles.toggleAccent}>Create an account</Text>
-        </Text>
-      </TouchableOpacity>
+          <TouchableOpacity style={styles.toggleBtn} onPress={onSwitch} activeOpacity={0.7}>
+            <Text style={styles.toggleText}>
+              New here? <Text style={styles.toggleAccent}>Create an account</Text>
+            </Text>
+          </TouchableOpacity>
+        </>
+      ) : (
+        <StepOtp
+          phone={phone}
+          otp={otp}
+          onOtp={onOtp}
+          onResend={onResend}
+          onNext={onSubmit}
+          onBack={onBack}
+          error={error}
+          ctaLabel="Sign in"
+          busy={busy}
+        />
+      )}
     </View>
   );
 }
@@ -398,11 +443,12 @@ function StepPhone({
 }
 
 function StepOtp({
-  phone, otp, onOtp, onResend, onNext, onBack, error,
+  phone, otp, onOtp, onResend, onNext, onBack, error, ctaLabel, busy,
 }: {
   phone: string; otp: string;
   onOtp: (v: string) => void; onResend: () => void;
   onNext: () => void; onBack: () => void; error: string | null;
+  ctaLabel?: string; busy?: boolean;
 }) {
   const inputRef = useRef<TextInput>(null);
   const focusInput = () => inputRef.current?.focus();
@@ -469,7 +515,12 @@ function StepOtp({
         />
 
         {error && <Text style={styles.error}>{error}</Text>}
-        <PrimaryButton label="Verify" onPress={onNext} disabled={otp.length !== OTP_LENGTH} />
+        <PrimaryButton
+          label={ctaLabel ?? "Verify"}
+          onPress={onNext}
+          disabled={otp.length !== OTP_LENGTH}
+          busy={busy}
+        />
         <TouchableOpacity onPress={onResend} style={{ alignSelf: "center", marginTop: spacing.sm }}>
           <Text style={styles.linkText}>Didn't get it? Resend code</Text>
         </TouchableOpacity>

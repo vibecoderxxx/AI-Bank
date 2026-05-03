@@ -189,9 +189,6 @@ export default function CardsScreen() {
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
-  const [replaceCardId, setReplaceCardId] = useState<string | null>(null);
-  const [replaceReason, setReplaceReason] = useState<"lost" | "stolen" | "damaged" | "expired">("damaged");
-  const [orderedCards, setOrderedCards] = useState<Set<string>>(new Set());
 
   const screenW = Dimensions.get("window").width;
   const cardWidth = Math.min(screenW, 440) - 56;
@@ -212,15 +209,6 @@ export default function CardsScreen() {
   const updateCard = (id: string, patch: Partial<CardModel>) => {
     Haptics.selectionAsync();
     setCards((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-  };
-
-  const handleViewPin = (card: CardModel) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert(
-      `${card.name} PIN`,
-      `Your 4-digit PIN is ${card.pin}.\n\nKeep it private — we'll never ask for it.`,
-      [{ text: "Got it" }],
-    );
   };
 
   const handleToggleOnlinePay = (card: CardModel) => {
@@ -254,22 +242,6 @@ export default function CardsScreen() {
     if (pinCardId) updateCard(pinCardId, { pin: newPin });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setPinCardId(null);
-  };
-
-  const handleReplace = (card: CardModel) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setReplaceReason("damaged");
-    setReplaceCardId(card.id);
-  };
-
-  const confirmReplace = () => {
-    if (!replaceCardId) return;
-    setOrderedCards((prev) => new Set(prev).add(replaceCardId));
-    if (replaceReason === "lost" || replaceReason === "stolen") {
-      setCards((prev) => prev.map((c) => (c.id === replaceCardId ? { ...c, frozen: true } : c)));
-    }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setReplaceCardId(null);
   };
 
   const limitsCard = cards.find((c) => c.id === limitsCardId) ?? null;
@@ -403,12 +375,10 @@ export default function CardsScreen() {
 
           <View style={styles.quickControls}>
             {([
-              { icon: "eye-off", label: "View PIN", onPress: () => handleViewPin(activeCard), active: true },
               { icon: "key", label: "Change PIN", onPress: () => handleChangePin(activeCard), active: true },
               { icon: "globe", label: "Online Pay", onPress: () => handleToggleOnlinePay(activeCard), active: activeCard.onlinePay },
               { icon: "map-pin", label: "Overseas", onPress: () => handleToggleOverseas(activeCard), active: activeCard.overseas },
               { icon: "settings", label: "Limits", onPress: () => handleLimits(activeCard), active: true },
-              { icon: "refresh-ccw", label: "Replace", onPress: () => handleReplace(activeCard), active: true },
             ] as const).map((ctrl) => (
               <TouchableOpacity key={ctrl.label} style={styles.quickControlItem} onPress={ctrl.onPress} activeOpacity={0.7}>
                 <View style={[styles.quickControlIcon, { backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.06)", opacity: ctrl.active ? 1 : 0.45 }]}>
@@ -419,12 +389,6 @@ export default function CardsScreen() {
             ))}
           </View>
 
-          {orderedCards.has(activeCard.id) && (
-            <View style={styles.orderedBanner}>
-              <Feather name="package" size={14} color="#10b981" />
-              <Text style={styles.orderedText}>New card ordered — arrives in 3–5 business days</Text>
-            </View>
-          )}
         </View>
       </View>
 
@@ -524,42 +488,6 @@ export default function CardsScreen() {
       </Pressable>
     </Modal>
 
-    <Modal visible={replaceCardId !== null} transparent animationType="fade" onRequestClose={() => setReplaceCardId(null)}>
-      <Pressable style={styles.modalBackdrop} onPress={() => setReplaceCardId(null)}>
-        <Pressable style={[styles.modalSheet, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={(e) => e.stopPropagation()}>
-          <Text style={[styles.modalTitle, { color: colors.foreground }]}>Replace Card</Text>
-          <Text style={[styles.modalSubtitle, { color: colors.mutedForeground }]}>
-            Why do you need a new card? Lost or stolen cards are frozen immediately.
-          </Text>
-          <View style={styles.reasonRow}>
-            {(["damaged", "lost", "stolen", "expired"] as const).map((r) => {
-              const active = replaceReason === r;
-              return (
-                <TouchableOpacity
-                  key={r}
-                  onPress={() => setReplaceReason(r)}
-                  style={[styles.reasonChip, active && styles.reasonChipActive]}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.reasonChipText, active && styles.reasonChipTextActive]}>
-                    {r[0].toUpperCase() + r.slice(1)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          <Text style={[styles.modalSubtitle, { color: colors.mutedForeground }]}>
-            Ships free to your address on file. Arrives in 3–5 business days.
-          </Text>
-          <TouchableOpacity style={styles.primaryAction} onPress={confirmReplace} activeOpacity={0.85}>
-            <Text style={styles.primaryActionText}>Order replacement</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.modalCancel} onPress={() => setReplaceCardId(null)} activeOpacity={0.7}>
-            <Text style={[styles.modalCancelText, { color: colors.mutedForeground }]}>Cancel</Text>
-          </TouchableOpacity>
-        </Pressable>
-      </Pressable>
-    </Modal>
     </>
   );
 }
@@ -666,7 +594,7 @@ const styles = StyleSheet.create({
   controlLabel: { fontSize: 14, fontFamily: "Raleway_500Medium" },
   controlDesc: { fontSize: 12, marginTop: spacing.xs },
   quickControls: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.md },
-  quickControlItem: { alignItems: "center", gap: spacing.sm, width: "31%" },
+  quickControlItem: { alignItems: "center", gap: spacing.sm, width: "23%" },
   quickControlIcon: { width: 46, height: 46, borderRadius: 13, justifyContent: "center", alignItems: "center" },
   quickControlLabel: { fontSize: 11, textAlign: "center" },
   orderedBanner: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.lg, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: "rgba(16,185,129,0.12)", borderRadius: 10 },

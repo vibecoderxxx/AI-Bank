@@ -26,21 +26,22 @@ const queryClient = new QueryClient();
 
 function RootLayoutNav() {
   const [authChecked, setAuthChecked] = useState(false);
-  const [authed, setAuthed] = useState(false);
   const segments = useSegments();
 
   useEffect(() => {
-    AsyncStorage.getItem("authenticated")
-      .then((v) => setAuthed(v === "1"))
-      .finally(() => setAuthChecked(true));
-  }, []);
+    let cancelled = false;
+    AsyncStorage.getItem("authenticated").then((v) => {
+      if (cancelled) return;
+      const authed = v === "1";
+      const onLogin = segments[0] === "login";
+      if (!authed && !onLogin) router.replace("/login" as never);
+      else if (authed && onLogin) router.replace("/(tabs)" as never);
+      setAuthChecked(true);
+    });
+    return () => { cancelled = true; };
+  }, [segments]);
 
-  useEffect(() => {
-    if (!authChecked) return;
-    const onLogin = segments[0] === "login";
-    if (!authed && !onLogin) router.replace("/login" as never);
-    else if (authed && onLogin) router.replace("/(tabs)" as never);
-  }, [authChecked, authed, segments]);
+  if (!authChecked) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

@@ -172,20 +172,24 @@ export default function RequestMoneyScreen() {
 
         {/* Keypad */}
         <View style={styles.keypad}>
-          {KEYPAD.map((k, idx) => (
-            <TouchableOpacity
-              key={idx}
-              style={styles.keyBtn}
-              activeOpacity={0.6}
-              onPress={() => handleKey(k)}
-              disabled={k.type === "blank"}
-            >
-              {k.type === "del" ? (
-                <Feather name="delete" size={22} color="rgba(255,255,255,0.85)" />
+          {KEYPAD.map((key, idx) => (
+            <View key={`${key.label}-${idx}`} style={styles.keyCell}>
+              {key.type === "blank" ? (
+                <View style={styles.keyBtnBlank} />
               ) : (
-                <Text style={styles.keyText}>{k.label}</Text>
+                <TouchableOpacity
+                  style={styles.keyBtn}
+                  onPress={() => handleKey(key)}
+                  activeOpacity={0.65}
+                >
+                  {key.type === "del" ? (
+                    <Feather name="delete" size={22} color="rgba(255,255,255,0.85)" />
+                  ) : (
+                    <Text style={styles.keyText}>{key.label}</Text>
+                  )}
+                </TouchableOpacity>
               )}
-            </TouchableOpacity>
+            </View>
           ))}
         </View>
 
@@ -290,16 +294,23 @@ const styles = StyleSheet.create({
   keypad: {
     flexDirection: "row",
     flexWrap: "wrap",
-    paddingHorizontal: spacing.xxxl,
+    paddingHorizontal: spacing.md,
     marginBottom: spacing.lg,
   },
-  keyBtn: {
+  keyCell: {
     width: "33.33%",
-    height: 56,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  keyBtn: {
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "rgba(255,255,255,0.05)",
     justifyContent: "center",
     alignItems: "center",
   },
-  keyText: { color: "#fff", fontSize: 24, fontFamily: "Raleway_500Medium" },
+  keyBtnBlank: { height: 64 },
+  keyText: { color: "#fff", fontSize: 26, fontFamily: "Raleway_500Medium" },
 
   requestBtn: {
     marginHorizontal: spacing.xl,

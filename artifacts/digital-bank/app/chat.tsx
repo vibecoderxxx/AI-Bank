@@ -973,10 +973,14 @@ export default function ChatScreen() {
   };
 
   const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recordingStartedAtRef = useRef<number>(0);
   // Safety cap only — recording is ended when the user taps the stop button.
   // We intentionally do NOT auto-stop on silence so the user can pause while
   // speaking without losing the turn.
   const MAX_RECORDING_MS = 120_000;
+  // Minimum useful audio length. Whisper returns empty text for very short
+  // clips, which surfaces as a confusing 400 from /voice-reply.
+  const MIN_RECORDING_MS = 800;
 
   const finishVoiceTurn = useCallback(async () => {
     const recording = recordingRef.current;
@@ -986,13 +990,35 @@ export default function ChatScreen() {
       clearTimeout(autoStopTimerRef.current);
       autoStopTimerRef.current = null;
     }
+    const durationMs = Date.now() - (recordingStartedAtRef.current || Date.now());
     setIsRecording(false);
+
+    if (durationMs < MIN_RECORDING_MS) {
+      // Too short to transcribe — discard cleanly without bothering the server.
+      try { await recording.stopAndUnloadAsync(); } catch {}
+      try {
+        await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
+      } catch {}
+      Alert.alert("Hold to speak", "Tap Mic, speak your question, then tap Stop. The recording was too short to understand.");
+      return;
+    }
+
     setIsTranscribing(true);
     try {
       await recording.stopAndUnloadAsync();
       await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
       const uri = recording.getURI();
       if (!uri) throw new Error("No URI");
+
+      // Detect actual container from the recording URI so the server uses
+      // the right extension when handing the file to Whisper.
+      const lowerUri = uri.toLowerCase();
+      let mimeType = "audio/m4a";
+      if (lowerUri.endsWith(".webm")) mimeType = "audio/webm";
+      else if (lowerUri.endsWith(".mp4")) mimeType = "audio/mp4";
+      else if (lowerUri.endsWith(".caf")) mimeType = "audio/x-caf";
+      else if (lowerUri.endsWith(".wav")) mimeType = "audio/wav";
+      else if (lowerUri.endsWith(".3gp")) mimeType = "audio/3gpp";
 
       const base64 = await FileSystem.readAsStringAsync(uri, {
         encoding: FileSystem.EncodingType.Base64,
@@ -1009,9 +1035,18 @@ export default function ChatScreen() {
       const res = await fetch(`${BASE_URL}/api/openai/voice-reply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId, audio: base64, mimeType: "audio/m4a" }),
+        body: JSON.stringify({ conversationId, audio: base64, mimeType }),
       });
-      if (!res.ok) throw new Error("voice-reply failed");
+      if (!res.ok) {
+        let serverMsg = "";
+        try {
+          const errBody = (await res.json()) as { error?: string };
+          serverMsg = errBody?.error || "";
+        } catch {}
+        // Drop placeholder before showing the alert.
+        setMessages((prev) => prev.filter((m) => m.id !== placeholderId));
+        throw new Error(serverMsg || "voice-reply failed");
+      }
       const data = (await res.json()) as { userText?: string; replyText?: string; audio?: string };
 
       setMessages((prev) => {
@@ -1044,9 +1079,14 @@ export default function ChatScreen() {
       }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch {
+    } catch (err) {
       setMessages((prev) => prev.filter((m) => m.content !== "…"));
-      Alert.alert("Voice reply failed", "Could not get a response. Please try again.");
+      const msg = err instanceof Error ? err.message : "";
+      const friendly =
+        msg === "Could not transcribe audio"
+          ? "I couldn't make out what you said. Please try again in a quieter spot or speak a little closer to the mic."
+          : "Could not get a response. Please check your connection and try again.";
+      Alert.alert("Voice reply failed", friendly);
     } finally {
       setIsTranscribing(false);
       setIsLoading(false);
@@ -1075,6 +1115,7 @@ export default function ChatScreen() {
 
       await recording.startAsync();
       recordingRef.current = recording;
+      recordingStartedAtRef.current = Date.now();
       setIsRecording(true);
       haptics.medium();
 

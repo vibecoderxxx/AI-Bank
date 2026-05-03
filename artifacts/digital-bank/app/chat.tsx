@@ -975,18 +975,24 @@ export default function ChatScreen() {
   const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recordingStartedAtRef = useRef<number>(0);
   const silenceStartRef = useRef<number | null>(null);
-  const speechSeenRef = useRef(false);
+  const speechMsRef = useRef(0);
+  const lastMeteringAtRef = useRef<number>(0);
   // Safety cap — recording also ends when the user taps stop or after a
   // sustained silence following detected speech.
   const MAX_RECORDING_MS = 120_000;
   // Minimum useful audio length. Whisper returns empty text for very short
   // clips, which surfaces as a confusing 400 from /voice-reply.
   const MIN_RECORDING_MS = 800;
-  // Silence-based auto-stop: end the turn when the user has clearly stopped
-  // talking. Threshold is loose enough to ignore mid-sentence pauses but
-  // tight enough that an end-of-thought silence ends the recording.
-  const SILENCE_DB_THRESHOLD = -42; // dBFS — below this we consider it silent
+  // Silence-based auto-stop tuning. Don't even consider auto-stopping
+  // until the user has had time to start talking AND we've actually
+  // observed enough voice to be confident a sentence is in progress —
+  // early metering frames on iOS can spuriously read near 0 dBFS while
+  // the audio pipeline warms up, so we require a cumulative voice window
+  // before arming the silence countdown.
+  const SILENCE_DB_THRESHOLD = -38; // dBFS — voice clearly above this
   const SILENCE_HOLD_MS = 1800;     // hold quiet this long after speech to stop
+  const SILENCE_ARM_AFTER_MS = 1500; // don't auto-stop in the first 1.5s
+  const SPEECH_REQUIRED_MS = 400;    // need this much real voice first
 
   const finishVoiceTurn = useCallback(async () => {
     const recording = recordingRef.current;
@@ -1124,22 +1130,39 @@ export default function ChatScreen() {
       recording.setProgressUpdateInterval(150);
 
       silenceStartRef.current = null;
-      speechSeenRef.current = false;
+      speechMsRef.current = 0;
+      lastMeteringAtRef.current = 0;
 
       recording.setOnRecordingStatusUpdate((status) => {
         if (!status.isRecording) return;
         if (recordingRef.current !== recording) return;
         const m = (status as unknown as { metering?: number }).metering;
         if (typeof m !== "number") return;
-        const elapsed = Date.now() - (recordingStartedAtRef.current || Date.now());
+        const startedAt = recordingStartedAtRef.current;
+        if (!startedAt) return; // ignore frames before start time is recorded
+        const now = Date.now();
+        const elapsed = now - startedAt;
+
+        // Always-on voice accumulator: count cumulative ms of frames
+        // that read above the voice threshold.
         if (m > SILENCE_DB_THRESHOLD) {
-          // Voice present.
-          speechSeenRef.current = true;
+          if (lastMeteringAtRef.current > 0) {
+            const dt = now - lastMeteringAtRef.current;
+            if (dt > 0 && dt < 600) speechMsRef.current += dt;
+          }
+        }
+        lastMeteringAtRef.current = now;
+
+        // Don't even think about auto-stopping until the recording is
+        // old enough AND we've actually heard the user talk for a while.
+        if (elapsed < SILENCE_ARM_AFTER_MS) return;
+        if (elapsed < MIN_RECORDING_MS) return;
+        if (speechMsRef.current < SPEECH_REQUIRED_MS) return;
+
+        if (m > SILENCE_DB_THRESHOLD) {
+          // Voice present — reset silence timer.
           silenceStartRef.current = null;
-        } else if (speechSeenRef.current && elapsed >= MIN_RECORDING_MS) {
-          // Silence after we've seen real speech and the clip is long
-          // enough to be useful.
-          const now = Date.now();
+        } else {
           if (silenceStartRef.current == null) {
             silenceStartRef.current = now;
           } else if (now - silenceStartRef.current >= SILENCE_HOLD_MS) {

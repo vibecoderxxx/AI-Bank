@@ -299,11 +299,7 @@ export default function HomeScreen() {
           </Text>
 
           {/* Action pills */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.pillRow}
-          >
+          <View style={styles.pillRow}>
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => handleAction("send")}
@@ -336,7 +332,7 @@ export default function HomeScreen() {
               </View>
               <Text style={styles.pillLabel}>DETAILS</Text>
             </TouchableOpacity>
-          </ScrollView>
+          </View>
         </View>
 
         {/* Promo banner carousel */}
@@ -481,14 +477,15 @@ const styles = StyleSheet.create({
   balanceLabel: { color: "rgba(255,255,255,0.65)", fontSize: 13, fontFamily: "Raleway_500Medium" },
   balanceAmount: { color: "#fff", fontSize: 44, fontFamily: "Raleway_700Bold", letterSpacing: -1.2, marginBottom: 22 },
 
-  pillRow: { flexDirection: "row", gap: 8, paddingRight: 16, marginTop: 6 },
+  pillRow: { flexDirection: "row", gap: 8, marginTop: 6 },
   pillBtn: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 7,
-    paddingVertical: 6,
-    paddingLeft: 6,
-    paddingRight: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
     borderRadius: 999,
   },
   pillIcon: {

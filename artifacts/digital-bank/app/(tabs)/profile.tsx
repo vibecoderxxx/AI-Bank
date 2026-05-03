@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -12,6 +13,7 @@ import {
   Share,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -24,6 +26,7 @@ type MenuAction =
   | { kind: "route"; path: string }
   | { kind: "alert"; title: string; body: string }
   | { kind: "statement" }
+  | { kind: "editProfile" }
   | { kind: "logout" };
 
 type MenuEntry = {
@@ -36,9 +39,38 @@ type MenuEntry = {
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { data } = useBankData();
+  const { data, updateProfile } = useBankData();
   const [infoModal, setInfoModal] = useState<{ title: string; body: string } | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editAddress, setEditAddress] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const openEdit = useCallback(() => {
+    setEditName(data.accountName);
+    setEditEmail(data.email);
+    setEditPhone(data.phone);
+    setEditAddress(data.address);
+    setEditError(null);
+    setEditOpen(true);
+  }, [data.accountName, data.email, data.phone, data.address]);
+
+  const saveEdit = useCallback(() => {
+    const name = editName.trim();
+    const email = editEmail.trim();
+    const phone = editPhone.trim();
+    const address = editAddress.trim();
+    if (!name) { setEditError("Name can't be empty."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setEditError("Please enter a valid email address."); return; }
+    if (phone.replace(/\D/g, "").length < 6) { setEditError("Please enter a valid phone number."); return; }
+    if (!address) { setEditError("Address can't be empty."); return; }
+    updateProfile({ accountName: name, email, phone, address });
+    setEditOpen(false);
+    setInfoModal({ title: "Profile updated", body: "Your personal information has been saved." });
+  }, [editName, editEmail, editPhone, editAddress, updateProfile]);
 
   const kycLabel =
     data.kycStatus === "verified" ? "Verified" :
@@ -51,12 +83,8 @@ export default function ProfileScreen() {
         {
           icon: "user",
           label: "Personal Information",
-          desc: "Name, phone, email",
-          action: {
-            kind: "alert",
-            title: "Personal Information",
-            body: `Name: ${data.accountName}\nEmail: ${data.email}\nPhone: ${data.phone}\nAddress: ${data.address}`,
-          },
+          desc: "Name, phone, email, address",
+          action: { kind: "editProfile" },
         },
         {
           icon: "user-check",
@@ -181,10 +209,12 @@ export default function ProfileScreen() {
       setInfoModal({ title: action.title, body: action.body });
     } else if (action.kind === "statement") {
       downloadStatement();
+    } else if (action.kind === "editProfile") {
+      openEdit();
     } else if (action.kind === "logout") {
       setLogoutOpen(true);
     }
-  }, [downloadStatement]);
+  }, [downloadStatement, openEdit]);
 
   const confirmLogout = useCallback(async () => {
     setLogoutOpen(false);
@@ -350,6 +380,77 @@ export default function ProfileScreen() {
         </Pressable>
       </Modal>
 
+      <Modal visible={editOpen} transparent animationType="fade" onRequestClose={() => setEditOpen(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setEditOpen(false)}>
+            <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={(e) => e.stopPropagation()}>
+              <Text style={[styles.modalTitle, { color: colors.foreground }]}>Personal Information</Text>
+
+              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Full name</Text>
+              <TextInput
+                value={editName}
+                onChangeText={setEditName}
+                placeholder="Your full name"
+                placeholderTextColor={colors.mutedForeground}
+                style={[styles.fieldInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.secondary }]}
+                autoCapitalize="words"
+              />
+
+              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Email</Text>
+              <TextInput
+                value={editEmail}
+                onChangeText={setEditEmail}
+                placeholder="you@example.com"
+                placeholderTextColor={colors.mutedForeground}
+                style={[styles.fieldInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.secondary }]}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+
+              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Phone</Text>
+              <TextInput
+                value={editPhone}
+                onChangeText={setEditPhone}
+                placeholder="+31 6 1234 5678"
+                placeholderTextColor={colors.mutedForeground}
+                style={[styles.fieldInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.secondary }]}
+                keyboardType="phone-pad"
+              />
+
+              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Address</Text>
+              <TextInput
+                value={editAddress}
+                onChangeText={setEditAddress}
+                placeholder="Street, postal code, city"
+                placeholderTextColor={colors.mutedForeground}
+                style={[styles.fieldInput, styles.fieldInputMulti, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.secondary }]}
+                multiline
+              />
+
+              {editError ? <Text style={styles.fieldError}>{editError}</Text> : null}
+
+              <View style={styles.modalRow}>
+                <TouchableOpacity
+                  style={[styles.modalBtn, styles.modalBtnGhost, { borderColor: colors.border }]}
+                  onPress={() => setEditOpen(false)}
+                  activeOpacity={0.85}
+                >
+                  <Text style={[styles.modalBtnText, { color: colors.foreground }]}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modalBtn, { backgroundColor: colors.accentSoft, flex: 1 }]}
+                  onPress={saveEdit}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.modalBtnText}>Save changes</Text>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </Pressable>
+        </KeyboardAvoidingView>
+      </Modal>
+
       <Modal visible={logoutOpen} transparent animationType="fade" onRequestClose={() => setLogoutOpen(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setLogoutOpen(false)}>
           <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={(e) => e.stopPropagation()}>
@@ -492,4 +593,15 @@ const styles = StyleSheet.create({
   },
   modalBtnGhost: { borderWidth: 1, flex: 1, backgroundColor: "transparent" },
   modalBtnText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
+  fieldLabel: { fontSize: 12, fontFamily: "Raleway_500Medium", marginBottom: spacing.xs, marginTop: spacing.sm },
+  fieldInput: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    fontSize: 14,
+    fontFamily: "Raleway_400Regular",
+  },
+  fieldInputMulti: { minHeight: 60, textAlignVertical: "top" },
+  fieldError: { color: "#ef4444", fontSize: 12, marginTop: spacing.sm, fontFamily: "Raleway_500Medium" },
 });

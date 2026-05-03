@@ -77,6 +77,7 @@ interface BankContextType {
   markTikkiePaid: (id: string, paidBy?: string) => void;
   deleteTikkie: (id: string) => void;
   submitKyc: (submission: KycSubmission) => void;
+  updateProfile: (patch: Partial<Pick<BankData, "accountName" | "email" | "phone" | "address">>) => void;
 }
 
 const defaultData: BankData = {
@@ -206,6 +207,7 @@ const BankContext = createContext<BankContextType>({
   markTikkiePaid: () => {},
   deleteTikkie: () => {},
   submitKyc: () => {},
+  updateProfile: () => {},
 });
 
 export function BankProvider({ children }: { children: React.ReactNode }) {
@@ -325,6 +327,14 @@ export function BankProvider({ children }: { children: React.ReactNode }) {
     await loadData();
   }, []);
 
+  const updateProfile: BankContextType["updateProfile"] = useCallback((patch) => {
+    setData((prev) => {
+      const updated: BankData = { ...prev, ...patch };
+      saveData(updated);
+      return updated;
+    });
+  }, []);
+
   const submitKyc: BankContextType["submitKyc"] = useCallback((submission) => {
     setData((prev) => {
       const updated: BankData = {
@@ -340,7 +350,7 @@ export function BankProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <BankContext.Provider value={{ data, balanceVisible, toggleBalanceVisibility, addTransaction, refreshData, tikkies, createTikkie, markTikkiePaid, deleteTikkie, submitKyc }}>
+    <BankContext.Provider value={{ data, balanceVisible, toggleBalanceVisibility, addTransaction, refreshData, tikkies, createTikkie, markTikkiePaid, deleteTikkie, submitKyc, updateProfile }}>
       {children}
     </BankContext.Provider>
   );

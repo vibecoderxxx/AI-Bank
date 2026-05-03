@@ -19,7 +19,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useBankData } from "@/context/BankContext";
 
 const ACCOUNT = {
-  bankName: "Lumen Bank UAB",
+  bankName: "Lulu Bank UAB",
   bankAddress: "Karl-Liebknecht-Str. 32, 10178 Berlin, Germany",
   bic: "LUMNNL2AXXX",
   correspondentBic: "CHASDEFX",

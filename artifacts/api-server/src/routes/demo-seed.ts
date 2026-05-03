@@ -11,8 +11,8 @@ interface SystemPersonaSpec {
 }
 
 const SYSTEM_PERSONAS: SystemPersonaSpec[] = [
-  { slug: "lumen-welcome",   name: "Lumen Welcome Bonus" },
-  { slug: "lumen-demo-co",   name: "Lumen Demo Co. Salary" },
+  { slug: "lumen-welcome",   name: "Lulu Welcome Bonus" },
+  { slug: "lumen-demo-co",   name: "Lulu Demo Co. Salary" },
   { slug: "albert-heijn",    name: "Albert Heijn" },
   { slug: "spotify",         name: "Spotify" },
   { slug: "ns-rail",         name: "NS Dutch Railways" },
@@ -56,6 +56,12 @@ async function getOrCreatePersona(spec: SystemPersonaSpec): Promise<User> {
   const email = `${spec.slug}@${SYSTEM_EMAIL_DOMAIN}`;
   const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (existing[0]) {
+    // Backfill the display name in case the persona was seeded under an
+    // older brand. Cheap, idempotent, and keeps history rows fresh.
+    if (existing[0].name !== spec.name) {
+      await db.update(users).set({ name: spec.name }).where(eq(users.id, existing[0].id));
+      existing[0].name = spec.name;
+    }
     personaCache.set(spec.slug, existing[0]);
     return existing[0];
   }

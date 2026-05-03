@@ -172,7 +172,7 @@ export default function ProfileScreen() {
           action: {
             kind: "alert",
             title: "About",
-            body: "Lumen Bank\nVersion 1.0.0\n\nMade in Europe ♥",
+            body: "Lulu Bank\nVersion 1.0.0\n\nMade in Europe ♥",
           },
         },
       ],

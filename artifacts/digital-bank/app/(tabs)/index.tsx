@@ -225,7 +225,6 @@ export default function HomeScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (id === "send" || id === "topup") router.push("/transfer");
     else if (id === "receive") router.push("/request-money");
-    else if (id === "tikkie") router.push("/tikkie");
   };
 
   return (
@@ -321,17 +320,6 @@ export default function HomeScreen() {
                 <Feather name="arrow-down" size={16} color="#ffffff" />
               </View>
               <Text style={[styles.pillLabel, styles.pillLabelNeutral]}>REQUEST</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => handleAction("tikkie")}
-              style={[styles.pillBtn, styles.pillBtnNeutral]}
-            >
-              <View style={styles.pillIcon}>
-                <Feather name="link" size={14} color="#ffffff" />
-              </View>
-              <Text style={[styles.pillLabel, styles.pillLabelNeutral]}>TIKKIE</Text>
             </TouchableOpacity>
 
             <TouchableOpacity

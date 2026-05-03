@@ -1,6 +1,7 @@
 import { spacing } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { Audio } from "expo-av";
+import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
@@ -18,12 +19,14 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import QRCode from "react-native-qrcode-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
@@ -99,12 +102,21 @@ interface PaymentCardData {
   status: "pending" | "confirmed" | "cancelled";
 }
 
+interface TikkieCardData {
+  tikkieId: string;
+  amount: number;
+  note: string;
+  link: string;
+  status: "open" | "paid" | "expired";
+}
+
 interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
   imageUri?: string;
   paymentCard?: PaymentCardData;
+  tikkieCard?: TikkieCardData;
 }
 
 interface Contact {
@@ -131,6 +143,38 @@ function parseRequestIntent(text: string): { contact: Contact; amount: number; r
   const base = parsePaymentIntent(text);
   if (!base) return null;
   return base;
+}
+
+function parseTikkieIntent(text: string): { amount: number; note: string } | null {
+  const tikkieRe = /\b(?:tikkie|payment\s+link|pay(?:ment)?\s+request|share(?:\s+a)?\s+link|request\s+link)\b/i;
+  if (!tikkieRe.test(text)) return null;
+
+  const amountPatterns: RegExp[] = [
+    /(?:€|eur|euros?)\s*(\d+(?:[.,]\d{1,2})?)/i,
+    /(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur|euros?)\b/i,
+    /\b(?:for|of|amount|worth)\s+(\d+(?:[.,]\d{1,2})?)/i,
+    /\btikkie\s+(?:for\s+|of\s+)?(\d+(?:[.,]\d{1,2})?)/i,
+  ];
+  let amount: number | null = null;
+  for (const re of amountPatterns) {
+    const m = text.match(re);
+    if (m) {
+      const v = parseFloat(m[1].replace(",", "."));
+      if (!isNaN(v) && v > 0 && v < 1_000_000) { amount = v; break; }
+    }
+  }
+  if (amount === null) return null;
+
+  let note = "Payment request";
+  const noteRe = /\b(?:for|reference|ref|memo|note|about)[:\s]+([A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 '\-]{1,40})/i;
+  const m = text.match(noteRe);
+  if (m) {
+    const r = m[1].trim().replace(/\s+(to|the|please|pls|thanks|thx)$/i, "").trim();
+    if (r && r.length >= 2 && r.length <= 40 && !/^\d+([.,]\d+)?$/.test(r)) {
+      note = r.charAt(0).toUpperCase() + r.slice(1);
+    }
+  }
+  return { amount, note };
 }
 
 function parsePaymentIntent(text: string): { contact: Contact; amount: number; reference?: string } | null {
@@ -188,8 +232,8 @@ const SUGGESTIONS: Array<{
   width: `${number}%`;
 }> = [
   { label: "Pay €25 to @Marco for dinner", dot: "#ec4899", width: "82%" },
-  { label: "Show my latest transfers",     dot: "#22d3ee", width: "62%" },
-  { label: "Request €40 from @Emma",       dot: "#BD1FB8", width: "70%" },
+  { label: "Create a tikkie for €30 for pizza", dot: "#BD1FB8", width: "78%" },
+  { label: "Request €40 from @Emma",       dot: "#22d3ee", width: "70%" },
   { label: "Snap a receipt and pay",       dot: "#10b981", width: "58%" },
   { label: "What can you do?",             dot: "#f59e0b", width: "48%" },
 ];
@@ -409,17 +453,95 @@ function MarkdownText({
   );
 }
 
+function TikkieCard({
+  data,
+  onCopy,
+  onShare,
+  onMarkPaid,
+}: {
+  data: TikkieCardData;
+  onCopy: () => void;
+  onShare: () => void;
+  onMarkPaid: () => void;
+}) {
+  const paid = data.status === "paid";
+  return (
+    <View style={styles.tkCard}>
+      <View style={styles.tkHeaderRow}>
+        <Text style={styles.tkHeaderTitle}>Payment Link</Text>
+        <View style={styles.tkTypePill}>
+          <Feather name="link" size={10} color="rgba(255,255,255,0.85)" />
+          <Text style={styles.tkTypePillText}>Tikkie</Text>
+        </View>
+      </View>
+
+      <Text style={styles.tkAmountBig}>
+        €{data.amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+      </Text>
+      <Text style={styles.tkNote}>{data.note}</Text>
+
+      <View style={styles.tkQrWrap}>
+        <View style={styles.tkQrInner}>
+          <QRCode value={data.link} size={132} backgroundColor="#ffffff" color="#1a0428" />
+        </View>
+        <Text style={styles.tkLink} numberOfLines={1}>{data.link}</Text>
+      </View>
+
+      {paid ? (
+        <View style={styles.tkPaidBadge}>
+          <View style={[styles.payStatusIcon, { backgroundColor: "rgba(16,185,129,0.2)" }]}>
+            <Feather name="check" size={14} color="#10b981" />
+          </View>
+          <Text style={[styles.payStatusText, { color: "#10b981" }]}>Paid · Credited to your account</Text>
+        </View>
+      ) : (
+        <View style={styles.tkActionsRow}>
+          <TouchableOpacity onPress={onCopy} activeOpacity={0.7} style={styles.tkSecondaryBtn} hitSlop={6}>
+            <Feather name="copy" size={13} color="rgba(255,255,255,0.85)" />
+            <Text style={styles.tkSecondaryText}>Copy</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={onMarkPaid} activeOpacity={0.7} style={styles.tkSecondaryBtn} hitSlop={6}>
+            <Feather name="check-circle" size={13} color="rgba(255,255,255,0.85)" />
+            <Text style={styles.tkSecondaryText}>Mark paid</Text>
+          </TouchableOpacity>
+          <View style={{ flex: 1 }} />
+          <TouchableOpacity onPress={onShare} activeOpacity={0.85}>
+            <LinearGradient
+              colors={["#6B099C", "#BD1FB8", "#d048cb"]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={styles.payApproveBorder}
+            >
+              <View style={styles.payApproveInner}>
+                <Text style={styles.payApproveText}>Share link</Text>
+              </View>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  );
+}
+
 function ChatBubble({
   message,
   onConfirmPayment,
   onCancelPayment,
+  onTikkieCopy,
+  onTikkieShare,
+  onTikkieMarkPaid,
 }: {
   message: Message;
   onConfirmPayment: (id: string) => void;
   onCancelPayment: (id: string) => void;
+  onTikkieCopy: (id: string) => void;
+  onTikkieShare: (id: string) => void;
+  onTikkieMarkPaid: (id: string) => void;
 }) {
   const isUser = message.role === "user";
   const hasPayCard = !!message.paymentCard;
+  const hasTikkieCard = !!message.tikkieCard;
+  const hasCard = hasPayCard || hasTikkieCard;
 
   return (
     <View style={[styles.bubbleWrapper, isUser ? styles.bubbleRight : styles.bubbleLeft]}>
@@ -432,13 +554,13 @@ function ChatBubble({
         style={[
           styles.bubble,
           isUser ? styles.userBubble : styles.botBubble,
-          hasPayCard && styles.bubblePayWrap,
+          hasCard && styles.bubblePayWrap,
         ]}
       >
         {message.imageUri && (
           <Image source={{ uri: message.imageUri }} style={styles.bubbleImage} resizeMode="cover" />
         )}
-        {!!message.content && !hasPayCard && (
+        {!!message.content && !hasCard && (
           isUser ? (
             <Text style={[styles.bubbleText, styles.userBubbleText]}>
               {message.content}
@@ -455,6 +577,14 @@ function ChatBubble({
             data={message.paymentCard!}
             onConfirm={() => onConfirmPayment(message.id)}
             onCancel={() => onCancelPayment(message.id)}
+          />
+        )}
+        {hasTikkieCard && (
+          <TikkieCard
+            data={message.tikkieCard!}
+            onCopy={() => onTikkieCopy(message.id)}
+            onShare={() => onTikkieShare(message.id)}
+            onMarkPaid={() => onTikkieMarkPaid(message.id)}
           />
         )}
       </View>
@@ -477,6 +607,7 @@ export default function ChatScreen() {
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [scanningIban, setScanningIban] = useState(false);
+  const { addTransaction, createTikkie, markTikkiePaid } = useBankData();
   const inputRef = useRef<TextInput>(null);
   const recordingRef = useRef<Audio.Recording | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -519,6 +650,26 @@ export default function ChatScreen() {
       content: messageContent,
       imageUri: imgUri || undefined,
     };
+
+    const tikkieIntent = !imgUri ? parseTikkieIntent(messageContent) : null;
+    if (tikkieIntent) {
+      const tikkie = createTikkie({ amount: tikkieIntent.amount, note: tikkieIntent.note });
+      const cardMsg: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: "",
+        tikkieCard: {
+          tikkieId: tikkie.id,
+          amount: tikkie.amount,
+          note: tikkie.note,
+          link: tikkie.link,
+          status: "open",
+        },
+      };
+      setMessages((prev) => [cardMsg, userMsg, ...prev]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      return;
+    }
 
     const requestIntent = !imgUri ? parseRequestIntent(messageContent) : null;
     const intent = !imgUri && !requestIntent ? parsePaymentIntent(messageContent) : null;
@@ -594,7 +745,55 @@ export default function ChatScreen() {
     } finally {
       setIsLoading(false);
     }
-  }, [input, isLoading, attachedImage]);
+  }, [input, isLoading, attachedImage, createTikkie]);
+
+  const handleTikkieCopy = useCallback(async (messageId: string) => {
+    const target = messagesRef.current.find((m) => m.id === messageId);
+    if (!target?.tikkieCard) return;
+    await Clipboard.setStringAsync(target.tikkieCard.link);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Alert.alert("Link copied", "Share it anywhere to get paid.");
+  }, []);
+
+  const handleTikkieShare = useCallback(async (messageId: string) => {
+    const target = messagesRef.current.find((m) => m.id === messageId);
+    if (!target?.tikkieCard) return;
+    const c = target.tikkieCard;
+    try {
+      await Share.share({
+        message: `${c.note} — €${c.amount.toFixed(2)}\nPay me here: ${c.link}`,
+      });
+    } catch {}
+  }, []);
+
+  const handleTikkieMarkPaid = useCallback((messageId: string) => {
+    const target = messagesRef.current.find((m) => m.id === messageId);
+    if (!target?.tikkieCard || target.tikkieCard.status !== "open") return;
+    const c = target.tikkieCard;
+    markTikkiePaid(c.tikkieId);
+    addTransaction({
+      type: "credit",
+      title: c.note,
+      description: "Tikkie payment",
+      amount: c.amount,
+      category: "Income",
+      icon: "link",
+    });
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setMessages((prev) => {
+      const updated = prev.map((m) =>
+        m.id === messageId && m.tikkieCard
+          ? { ...m, tikkieCard: { ...m.tikkieCard, status: "paid" as const } }
+          : m
+      );
+      const followUp: Message = {
+        id: Date.now().toString() + "-tkok",
+        role: "assistant",
+        content: `Nice — €${c.amount.toFixed(2)} for "${c.note}" credited to your account.`,
+      };
+      return [followUp, ...updated];
+    });
+  }, [markTikkiePaid, addTransaction]);
 
   const openConversation = useCallback(async (conv: ConversationSummary) => {
     setHistoryVisible(false);
@@ -833,7 +1032,6 @@ export default function ChatScreen() {
     c.name.toLowerCase().includes(contactQuery.toLowerCase())
   );
 
-  const { addTransaction } = useBankData();
   const messagesRef = useRef<Message[]>([]);
   const processedPaymentsRef = useRef<Set<string>>(new Set());
 
@@ -927,9 +1125,12 @@ export default function ChatScreen() {
         message={item}
         onConfirmPayment={handleConfirmPayment}
         onCancelPayment={handleCancelPayment}
+        onTikkieCopy={handleTikkieCopy}
+        onTikkieShare={handleTikkieShare}
+        onTikkieMarkPaid={handleTikkieMarkPaid}
       />
     ),
-    [handleConfirmPayment, handleCancelPayment]
+    [handleConfirmPayment, handleCancelPayment, handleTikkieCopy, handleTikkieShare, handleTikkieMarkPaid]
   );
   const keyExtractor = useCallback((item: Message) => item.id, []);
   const isEmpty = messages.length === 0 && !isLoading;
@@ -1783,6 +1984,104 @@ const styles = StyleSheet.create({
     fontFamily: "Raleway_700Bold",
   },
   payStatusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.08)",
+  },
+  tkCard: {
+    width: 300,
+    borderRadius: 22,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+    backgroundColor: "rgba(15,8,30,0.92)",
+    borderWidth: 1,
+    borderColor: "rgba(189,31,184,0.35)",
+  },
+  tkHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: spacing.sm,
+  },
+  tkHeaderTitle: {
+    color: "rgba(255,255,255,0.92)",
+    fontSize: 13,
+    fontFamily: "Raleway_600SemiBold",
+    letterSpacing: 0.3,
+  },
+  tkTypePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderRadius: 999,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  tkTypePillText: {
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 10,
+    fontFamily: "Raleway_600SemiBold",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  tkAmountBig: {
+    color: "#fff",
+    fontSize: 34,
+    lineHeight: 38,
+    fontFamily: "Raleway_700Bold",
+    marginTop: spacing.xs,
+  },
+  tkNote: {
+    color: "rgba(255,255,255,0.65)",
+    fontSize: 12,
+    fontFamily: "Raleway_500Medium",
+    marginTop: 2,
+    marginBottom: spacing.md,
+  },
+  tkQrWrap: {
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderRadius: 16,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+  },
+  tkQrInner: {
+    backgroundColor: "#fff",
+    padding: 10,
+    borderRadius: 12,
+  },
+  tkLink: {
+    color: "rgba(255,255,255,0.7)",
+    fontSize: 11,
+    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+    maxWidth: 240,
+  },
+  tkActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.08)",
+  },
+  tkSecondaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  tkSecondaryText: {
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 12,
+    fontFamily: "Raleway_600SemiBold",
+  },
+  tkPaidBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,

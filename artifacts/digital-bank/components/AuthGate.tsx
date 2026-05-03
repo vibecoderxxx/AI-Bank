@@ -44,7 +44,7 @@ function AuthScreen() {
   const insets = useSafeAreaInsets();
   const { signIn, signUp } = useAuth();
 
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>("signup");
 
   // login fields
   const [email, setEmail] = useState("");

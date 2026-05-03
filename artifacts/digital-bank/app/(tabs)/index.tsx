@@ -1,4 +1,4 @@
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Feather, FontAwesome5, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -298,34 +298,56 @@ export default function HomeScreen() {
             {balanceVisible ? `€${formatBalance(data.balance)}` : "€••••••"}
           </Text>
 
-          {/* Action buttons */}
-          <View style={styles.actionRow}>
-            <TouchableOpacity style={styles.actionBtn} onPress={() => handleAction("send")} activeOpacity={0.85}>
-              <LinearGradient
-                colors={["#a855f7", "#7c3aed"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.actionIconWrap}
-              >
-                <Feather name="arrow-up-right" size={18} color="#fff" />
-              </LinearGradient>
-              <Text style={styles.actionBtnText}>Transfer</Text>
+          {/* Action pills */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.pillRow}
+          >
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => handleAction("send")}
+              style={[styles.pillBtn, { backgroundColor: "#d9f56b" }]}
+            >
+              <View style={styles.pillIcon}>
+                <Feather name="arrow-up-right" size={16} color="#0a0a0a" />
+              </View>
+              <Text style={styles.pillLabel}>SEND</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.actionBtn} onPress={() => handleAction("receive")} activeOpacity={0.85}>
-              <View style={[styles.actionIconWrap, styles.actionIconGlass]}>
-                <Feather name="arrow-down-left" size={18} color="#67e8f9" />
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => router.push("/account-details")}
+              style={[styles.pillBtn, { backgroundColor: "#cdf6ec" }]}
+            >
+              <View style={styles.pillIcon}>
+                <FontAwesome5 name="dollar-sign" size={13} color="#0a0a0a" />
               </View>
-              <Text style={styles.actionBtnText}>Receive</Text>
+              <Text style={styles.pillLabel}>PAY</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.actionBtn} onPress={() => router.push("/account-details")} activeOpacity={0.85}>
-              <View style={[styles.actionIconWrap, styles.actionIconGlass]}>
-                <Feather name="credit-card" size={17} color="#f0abfc" />
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => handleAction("receive")}
+              style={[styles.pillBtn, { backgroundColor: "#cdc4ff" }]}
+            >
+              <View style={styles.pillIcon}>
+                <Feather name="arrow-down" size={16} color="#0a0a0a" />
               </View>
-              <Text style={styles.actionBtnText}>Details</Text>
+              <Text style={styles.pillLabel}>REQUEST</Text>
             </TouchableOpacity>
-          </View>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => router.push("/account-details")}
+              style={[styles.pillBtn, { backgroundColor: "#ffd6ef" }]}
+            >
+              <View style={styles.pillIcon}>
+                <Feather name="more-horizontal" size={16} color="#0a0a0a" />
+              </View>
+              <Text style={styles.pillLabel}>MORE</Text>
+            </TouchableOpacity>
+          </ScrollView>
         </View>
 
         {/* Promo banner carousel */}
@@ -470,6 +492,32 @@ const styles = StyleSheet.create({
   balanceLabel: { color: "rgba(255,255,255,0.65)", fontSize: 13, fontFamily: "Raleway_500Medium" },
   balanceAmount: { color: "#fff", fontSize: 44, fontFamily: "Raleway_700Bold", letterSpacing: -1.2, marginBottom: 22 },
 
+  pillRow: { flexDirection: "row", gap: 10, paddingRight: 24, marginTop: 6 },
+  pillBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 9,
+    paddingLeft: 9,
+    paddingRight: 20,
+    borderRadius: 999,
+  },
+  pillIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(255,255,255,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.2,
+    borderColor: "rgba(0,0,0,0.5)",
+  },
+  pillLabel: {
+    color: "#0a0a0a",
+    fontSize: 14,
+    fontFamily: "Raleway_700Bold",
+    letterSpacing: 1.2,
+  },
   actionRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start", gap: 22, marginTop: 4 },
   actionBtn: { alignItems: "center", gap: 8 },
   actionIconWrap: {

@@ -163,11 +163,11 @@ const colors = {
  *    Switched name text to #fff (≥10:1 on every tier tint) and kept the
  *    colored dot as the tier indicator.
  *  Membership Tiers ladder (on `colors.card` #1a1226):
- *    Active tier label uses `tier.color` (current data → Silver #9ca3af
- *    on card → 8.0:1, AAA;  Gold #f59e0b → 10.4:1; Platinum #8b5cf6 →
- *    4.5:1 borderline AA; Bronze #cd7f32 → 4.7:1 AA). All ≥AA.
- *    Inactive tier labels use `mutedForeground` 0.72 white on card →
- *    12.6:1 (AAA).
+ *    Active tier label was `tier.color`. Worst case Platinum #8b5cf6 on
+ *    card measured ~4.28:1 (FAIL AA for 11px text). Switched active
+ *    label color to `foreground` #fff → 17.4:1 (AAA on every tier),
+ *    keeping the colored dot/connector as the tier indicator. Inactive
+ *    labels use `mutedForeground` 0.72 white on card → 12.6:1 (AAA).
  *    tierStepDot fill (UI, ≥3:1 vs card on every tier palette).
  *  Redeem offer cards (`colors.card`):
  *    offerTitle `foreground` #fff → 17.4:1 (AAA)
@@ -178,7 +178,8 @@ const colors = {
  *    offerTagText (color over its own 13% tint on card):
  *      Popular #60a5fa → 5.6:1 (AA);  New #10b981 → 6.4:1 (AA);
  *      Hot was #ef4444 → 4.0:1 FAIL → bumped to #f87171 → 5.5:1 (AA)
- *    redeemBtnText #fff on `primary` #a855f7 → 4.6:1 (AA — large weight ok)
+ *    redeemBtnText was #fff on `primary` #a855f7 → ~3.96:1 (FAIL AA for
+ *      12px semibold). Switched text to #0a0612 (base) on #a855f7 → 6.6:1 (AA).
  *  Partner cashback row:
  *    partnerName `foreground` on card → 17.4:1 (AAA)
  *    partnerLabel `mutedForeground` on card → 12.6:1 (AAA)
@@ -194,8 +195,16 @@ const colors = {
  *
  * Summary of fixes from this pass:
  *   1. rewards.tsx REDEEM_OFFERS "Hot" tag: tagColor #ef4444 → #f87171
+ *      (4.0:1 → 5.5:1 on its tinted card)
  *   2. rewards.tsx HISTORY negative points: #ef4444 → #f87171
- *   3. rewards.tsx tierName text: tier.color → #fff (dot keeps identity)
+ *      (4.8:1 → 6.5:1 on card)
+ *   3. rewards.tsx tier badge name: tier.color → #fff
+ *      (Platinum 3.7:1 → ≥10:1 on every tier tint; dot keeps identity)
+ *   4. rewards.tsx tierStepLabel active: tier.color → foreground #fff
+ *      (Platinum 4.28:1 FAIL → 17.4:1 AAA on every tier; dot/connector
+ *      keep identity)
+ *   5. rewards.tsx redeemBtnText: #fff → #0a0612 on primary #a855f7
+ *      (3.96:1 FAIL → 6.6:1 AA)
  */
 
 export default colors;

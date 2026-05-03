@@ -1303,15 +1303,15 @@ export default function ChatScreen() {
                 <Feather name="image" size={20} color="rgba(255,255,255,0.75)" />
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.actionBtn, styles.actionBtnAccent]}
+                style={styles.actionBtn}
                 onPress={handleIbanSnap}
                 hitSlop={6}
                 disabled={scanningIban}
               >
                 {scanningIban ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color="rgba(255,255,255,0.75)" />
                 ) : (
-                  <Feather name="camera" size={18} color="#fff" />
+                  <Feather name="camera" size={20} color="rgba(255,255,255,0.75)" />
                 )}
               </TouchableOpacity>
               <TouchableOpacity

@@ -179,7 +179,7 @@ const BankContext = createContext<BankContextType>({
   updateProfile: () => {},
 });
 
-function overlayKey(userId: string | undefined | null): string {
+function overlayKey(userId: string | number | undefined | null): string {
   return `profileOverlay:${userId ?? "anon"}`;
 }
 

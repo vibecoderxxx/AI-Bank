@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, lt } from "drizzle-orm";
 import { db, sessions, users, type User } from "@workspace/db";
 
 declare global {
@@ -25,14 +25,19 @@ export async function requireAuth(
   }
   const token = match[1].trim();
   try {
+    const now = new Date();
     const rows = await db
-      .select({ user: users })
+      .select({ user: users, expiresAt: sessions.expiresAt })
       .from(sessions)
       .innerJoin(users, eq(sessions.userId, users.id))
-      .where(eq(sessions.token, token))
+      .where(and(eq(sessions.token, token), gt(sessions.expiresAt, now)))
       .limit(1);
     const row = rows[0];
     if (!row) {
+      // Lazy cleanup: delete the row if it exists but is expired.
+      await db
+        .delete(sessions)
+        .where(and(eq(sessions.token, token), lt(sessions.expiresAt, now)));
       res.status(401).json({ error: "Invalid or expired session" });
       return;
     }

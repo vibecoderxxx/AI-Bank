@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, sessions, users } from "@workspace/db";
+import rateLimit from "express-rate-limit";
+import { db, sessions, users, newSessionExpiry } from "@workspace/db";
 import { SignupBody, LoginBody } from "@workspace/api-zod";
 import { generateIban, generateSessionToken, hashPassword, verifyPassword } from "../lib/auth";
 import { requireAuth } from "../middlewares/requireAuth";
@@ -9,7 +10,15 @@ import { seedDemoActivityForUser } from "./demo-seed";
 
 const router: IRouter = Router();
 
-router.post("/signup", async (req, res) => {
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many attempts, please try again later" },
+});
+
+router.post("/signup", authLimiter, async (req, res) => {
   const parsed = SignupBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid input" });
@@ -72,7 +81,7 @@ router.post("/signup", async (req, res) => {
     }
 
     const token = generateSessionToken();
-    await db.insert(sessions).values({ token, userId: inserted.id });
+    await db.insert(sessions).values({ token, userId: inserted.id, expiresAt: newSessionExpiry() });
 
     res.status(201).json({ token, user: toAccount(finalUser) });
   } catch (err) {
@@ -81,7 +90,7 @@ router.post("/signup", async (req, res) => {
   }
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", authLimiter, async (req, res) => {
   const parsed = LoginBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid input" });
@@ -107,7 +116,7 @@ router.post("/login", async (req, res) => {
       return;
     }
     const token = generateSessionToken();
-    await db.insert(sessions).values({ token, userId: user.id });
+    await db.insert(sessions).values({ token, userId: user.id, expiresAt: newSessionExpiry() });
     res.json({ token, user: toAccount(user) });
   } catch (err) {
     req.log.error({ err }, "login failed");

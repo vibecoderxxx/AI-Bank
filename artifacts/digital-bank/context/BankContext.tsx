@@ -17,6 +17,8 @@ export interface Transaction {
   date: string;
   category: string;
   icon: string;
+  counterpartyName: string;
+  counterpartyIban: string;
 }
 
 export interface Card {
@@ -81,7 +83,10 @@ interface BankContextType {
    * Legacy no-op kept for local-only flows (Tikkie/AI assistant).
    * Real money movement now goes through useCreateTransfer + the API.
    */
-  addTransaction: (tx: Omit<Transaction, "id" | "date">) => void;
+  addTransaction: (
+    tx: Omit<Transaction, "id" | "date" | "counterpartyName" | "counterpartyIban"> &
+      Partial<Pick<Transaction, "counterpartyName" | "counterpartyIban">>,
+  ) => void;
   refreshData: () => Promise<void>;
   tikkies: Tikkie[];
   createTikkie: (input: { amount: number; note: string; expiresInDays?: number }) => Tikkie;
@@ -131,6 +136,8 @@ function mapTransaction(tx: ApiTransaction): Transaction {
     date: typeof tx.createdAt === "string" ? tx.createdAt : new Date(tx.createdAt).toISOString(),
     category: "Transfer",
     icon: isCredit ? "arrow-down-left" : "send",
+    counterpartyName: tx.counterpartyName || "",
+    counterpartyIban: tx.counterpartyIban || "",
   };
 }
 

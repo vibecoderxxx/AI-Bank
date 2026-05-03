@@ -1,112 +1,152 @@
 import { spacing } from "@/constants/colors";
-import { Feather, FontAwesome } from "@expo/vector-icons";
+import { useBankData, type Transaction } from "@/context/BankContext";
+import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import React from "react";
+import React, { useMemo, useState } from "react";
 import {
+  Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, G } from "react-native-svg";
 
-import { useBankData } from "@/context/BankContext";
+type Direction = "all" | "sent" | "received";
+type Range = "all" | "7d" | "30d" | "90d";
 
-const CATEGORIES = [
-  { name: "Food & Drink", value: 482, color: "#fb7185", icon: "coffee" as const },
-  { name: "Shopping",     value: 364, color: "#22d3ee", icon: "shopping-bag" as const },
-  { name: "Transport",    value: 218, color: "#fbbf24", icon: "navigation" as const },
-  { name: "Bills",        value: 356, color: "#a78bfa", icon: "file-text" as const },
+const DIRECTION_OPTIONS: { id: Direction; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "received", label: "Received" },
+  { id: "sent", label: "Sent" },
 ];
 
-interface CardTx {
-  id: string;
-  brand: "paypal" | "spotify" | "netflix" | "deposit" | "amazon";
-  title: string;
-  subtitle: string;
-  amount: number;
-  type: "debit" | "credit";
-}
-
-const CARD_TXS: CardTx[] = [
-  { id: "1", brand: "paypal",  title: "Paypal Deposit",          subtitle: "Debit",              amount: -39500, type: "debit"  },
-  { id: "2", brand: "spotify", title: "Spotify Subscription",    subtitle: "Debit Card Payment", amount: -39500, type: "debit"  },
-  { id: "3", brand: "netflix", title: "Netflix Inc Subscription",subtitle: "Debit Card Payment", amount: -39500, type: "debit"  },
-  { id: "4", brand: "deposit", title: "Funds Deposited",         subtitle: "Deposit",            amount:  39500, type: "credit" },
-  { id: "5", brand: "paypal",  title: "Paypal Deposit",          subtitle: "Debit",              amount: -39500, type: "debit"  },
-  { id: "6", brand: "amazon",  title: "Amazon Purchase",         subtitle: "Debit Card Payment", amount:  -8900, type: "debit"  },
+const RANGE_OPTIONS: { id: Range; label: string }[] = [
+  { id: "all", label: "Any time" },
+  { id: "7d", label: "7 days" },
+  { id: "30d", label: "30 days" },
+  { id: "90d", label: "90 days" },
 ];
 
-const BRAND_STYLES: Record<CardTx["brand"], { bg: string; render: () => React.ReactElement }> = {
-  paypal:  { bg: "#ffffff", render: () => <FontAwesome name="paypal"  size={22} color="#0070ba" /> },
-  spotify: { bg: "#ffffff", render: () => <FontAwesome name="spotify" size={22} color="#1db954" /> },
-  netflix: { bg: "#ffffff", render: () => <Text style={{ color: "#e50914", fontFamily: "Raleway_700Bold", fontSize: 18 }}>N</Text> },
-  amazon:  { bg: "#ffffff", render: () => <FontAwesome name="amazon"  size={20} color="#ff9900" /> },
-  deposit: { bg: "rgba(255,255,255,0.10)", render: () => <Feather name="arrow-down-left" size={20} color="#ffffff" /> },
-};
-
-function formatMoney(value: number) {
-  const abs = Math.abs(value);
-  return abs.toLocaleString("en-EU", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+function maskIban(iban: string): string {
+  const clean = (iban || "").replace(/\s+/g, "");
+  if (clean.length <= 8) return clean;
+  return `${clean.slice(0, 4)} •••• •••• ${clean.slice(-4)}`;
 }
 
-function DonutChart({ size, data, total }: { size: number; data: typeof CATEGORIES; total: number }) {
-  const stroke = 28;
-  const r = (size - stroke) / 2;
-  const cx = size / 2;
-  const cy = size / 2;
-  const C = 2 * Math.PI * r;
-
-  let acc = 0;
-  return (
-    <Svg width={size} height={size}>
-      <Circle cx={cx} cy={cy} r={r} stroke="rgba(255,255,255,0.05)" strokeWidth={stroke} fill="none" />
-      <G rotation={-90} origin={`${cx}, ${cy}`}>
-        {data.map((d) => {
-          const len = (d.value / total) * C;
-          const dash = `${len} ${C - len}`;
-          const offset = -acc;
-          acc += len;
-          return (
-            <Circle
-              key={d.name}
-              cx={cx}
-              cy={cy}
-              r={r}
-              stroke={d.color}
-              strokeWidth={stroke}
-              strokeDasharray={dash}
-              strokeDashoffset={offset}
-              strokeLinecap="butt"
-              fill="none"
-            />
-          );
-        })}
-      </G>
-    </Svg>
-  );
+function formatAmount(value: number): string {
+  return Math.abs(value).toLocaleString("en-EU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 }
 
-export default function InsightsScreen() {
+function formatDateGroup(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  if (sameDay) return "Today";
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday =
+    d.getFullYear() === yesterday.getFullYear() &&
+    d.getMonth() === yesterday.getMonth() &&
+    d.getDate() === yesterday.getDate();
+  if (isYesterday) return "Yesterday";
+
+  return d.toLocaleDateString("en-EU", {
+    day: "numeric",
+    month: "long",
+    year: d.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  });
+}
+
+function formatFullTimestamp(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleString("en-EU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function rangeCutoff(range: Range): number | null {
+  if (range === "all") return null;
+  const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
+  return Date.now() - days * 24 * 60 * 60 * 1000;
+}
+
+export default function TransactionsScreen() {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const { balanceVisible, toggleBalanceVisibility } = useBankData();
+  const { data } = useBankData();
 
-  // The +84 in bottomPadding reserves room for the floating tab bar above the safe-area; layout offset.
+  const [query, setQuery] = useState("");
+  const [direction, setDirection] = useState<Direction>("all");
+  const [range, setRange] = useState<Range>("all");
+  const [selected, setSelected] = useState<Transaction | null>(null);
+
   const topPadding = Platform.OS === "web" ? spacing.xl : insets.top + spacing.xs;
   const bottomPadding = Platform.OS === "web" ? 84 + spacing.xxl : insets.bottom + 84;
 
-  const totalSpent = CATEGORIES.reduce((s, c) => s + c.value, 0);
-  const chartCardW = Math.min(width, 440) - 32;
-  const donutSize = Math.min(chartCardW - 80, 240);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const cutoff = rangeCutoff(range);
+    return data.transactions.filter((tx) => {
+      if (direction === "sent" && tx.type !== "debit") return false;
+      if (direction === "received" && tx.type !== "credit") return false;
+      if (cutoff !== null && new Date(tx.date).getTime() < cutoff) return false;
+      if (q.length > 0) {
+        const hay = [
+          tx.counterpartyName,
+          tx.counterpartyIban,
+          tx.counterpartyIban.replace(/\s+/g, ""),
+          tx.description,
+          tx.title,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [data.transactions, query, direction, range]);
+
+  const grouped = useMemo(() => {
+    const groups: { label: string; items: Transaction[] }[] = [];
+    for (const tx of filtered) {
+      const label = formatDateGroup(tx.date);
+      const last = groups[groups.length - 1];
+      if (last && last.label === label) {
+        last.items.push(tx);
+      } else {
+        groups.push({ label, items: [tx] });
+      }
+    }
+    return groups;
+  }, [filtered]);
+
+  const totals = useMemo(() => {
+    let received = 0;
+    let sent = 0;
+    for (const tx of filtered) {
+      if (tx.type === "credit") received += tx.amount;
+      else sent += Math.abs(tx.amount);
+    }
+    return { received, sent, count: filtered.length };
+  }, [filtered]);
 
   return (
     <View style={styles.root}>
-      {/* Purple gradient backdrop */}
       <LinearGradient
         colors={["#4a0a6a", "#1a0428", "#0a0612"]}
         locations={[0, 0.45, 1]}
@@ -117,89 +157,221 @@ export default function InsightsScreen() {
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: bottomPadding, paddingTop: topPadding }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        {/* Expenses Structure card */}
-        <View style={styles.chartCard}>
-          <View style={styles.chartTopRow}>
-            <Text style={styles.chartCardTitle}>Expenses Structure</Text>
-            <TouchableOpacity hitSlop={8}>
-              <Feather name="more-vertical" size={18} color="rgba(255,255,255,0.72)" />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.chartDivider} />
-
-          <Text style={styles.chartLabelTop}>This month</Text>
-          <View style={styles.chartTotalRow}>
-            <Text style={styles.chartCurrency}>EUR</Text>
-            <Text style={styles.chartTotal}>
-              {balanceVisible ? totalSpent.toLocaleString("en-EU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "••••.••"}
-            </Text>
-            <TouchableOpacity onPress={toggleBalanceVisibility} hitSlop={6}>
-              <Feather name={balanceVisible ? "eye" : "eye-off"} size={14} color="rgba(255,255,255,0.72)" />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.donutWrap}>
-            <DonutChart size={donutSize} data={CATEGORIES} total={totalSpent} />
-          </View>
-
-          <View style={styles.legendWrap}>
-            {CATEGORIES.map((c) => (
-              <View key={c.name} style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: c.color }]} />
-                <Text style={styles.legendText}>{c.name}</Text>
-              </View>
-            ))}
-          </View>
+        <View style={styles.headerWrap}>
+          <Text style={styles.headerTitle}>Activity</Text>
+          <Text style={styles.headerSubtitle}>
+            {totals.count} {totals.count === 1 ? "transaction" : "transactions"}
+            {filtered.length > 0
+              ? `  ·  +€${formatAmount(totals.received)}  ·  −€${formatAmount(totals.sent)}`
+              : ""}
+          </Text>
         </View>
 
-        {/* Category breakdown */}
-        <View style={styles.categoryCard}>
-          <Text style={styles.categoryTitle}>By category</Text>
-          {CATEGORIES.map((c) => {
-            const pct = (c.value / totalSpent) * 100;
-            return (
-              <View key={c.name} style={styles.catRow}>
-                <View style={styles.catIcon}>
-                  <Feather name={c.icon} size={15} color="#ffffff" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <View style={styles.catTopRow}>
-                    <Text style={styles.catName}>{c.name}</Text>
-                    <Text style={styles.catAmt}>€{c.value}</Text>
-                  </View>
-                  <View style={styles.catBarTrack}>
-                    <View style={[styles.catBarFill, { width: `${pct}%`, backgroundColor: c.color }]} />
-                  </View>
-                </View>
-              </View>
-            );
-          })}
+        {/* Search */}
+        <View style={styles.searchWrap}>
+          <Feather name="search" size={16} color="rgba(255,255,255,0.55)" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search name, IBAN or description"
+            placeholderTextColor="rgba(255,255,255,0.45)"
+            value={query}
+            onChangeText={setQuery}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
+          />
+          {query.length > 0 && (
+            <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
+              <Feather name="x-circle" size={16} color="rgba(255,255,255,0.55)" />
+            </TouchableOpacity>
+          )}
         </View>
 
-        {/* Recent card transactions */}
-        <View style={styles.recentCard}>
-          <Text style={styles.recentTitle}>Recent Card Transactions</Text>
-          {CARD_TXS.map((tx) => {
-            const brand = BRAND_STYLES[tx.brand];
+        {/* Direction chips */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+        >
+          {DIRECTION_OPTIONS.map((opt) => {
+            const active = direction === opt.id;
             return (
-              <View key={tx.id} style={styles.txRow}>
-                <View style={[styles.txLogo, { backgroundColor: brand.bg }]}>
-                  {brand.render()}
-                </View>
-                <View style={styles.txInfo}>
-                  <Text style={styles.txTitle}>{tx.title}</Text>
-                  <Text style={styles.txSub}>{tx.subtitle}</Text>
-                </View>
-                <Text style={[styles.txAmount, tx.type === "credit" && styles.txAmountCredit]}>
-                  {tx.type === "credit" ? "+ " : "- "}€{formatMoney(tx.amount)}
+              <TouchableOpacity
+                key={opt.id}
+                style={[styles.chip, active && styles.chipActive]}
+                onPress={() => setDirection(opt.id)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  {opt.label}
                 </Text>
-              </View>
+              </TouchableOpacity>
             );
           })}
-        </View>
+        </ScrollView>
+
+        {/* Range chips */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+        >
+          {RANGE_OPTIONS.map((opt) => {
+            const active = range === opt.id;
+            return (
+              <TouchableOpacity
+                key={opt.id}
+                style={[styles.chipSm, active && styles.chipSmActive]}
+                onPress={() => setRange(opt.id)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.chipSmText, active && styles.chipSmTextActive]}>
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* List */}
+        {grouped.length === 0 ? (
+          <View style={styles.empty}>
+            <Feather name="inbox" size={28} color="rgba(255,255,255,0.4)" />
+            <Text style={styles.emptyTitle}>No transactions</Text>
+            <Text style={styles.emptySub}>
+              {query || direction !== "all" || range !== "all"
+                ? "Try clearing your filters or searching for something else."
+                : "Your transfers will show up here."}
+            </Text>
+          </View>
+        ) : (
+          grouped.map((group) => (
+            <View key={group.label} style={styles.groupWrap}>
+              <Text style={styles.groupLabel}>{group.label}</Text>
+              <View style={styles.groupCard}>
+                {group.items.map((tx, idx) => {
+                  const credit = tx.type === "credit";
+                  return (
+                    <TouchableOpacity
+                      key={tx.id}
+                      activeOpacity={0.7}
+                      onPress={() => setSelected(tx)}
+                      style={[
+                        styles.txRow,
+                        idx < group.items.length - 1 && styles.txRowBorder,
+                      ]}
+                    >
+                      <View style={[styles.txIcon, credit && styles.txIconCredit]}>
+                        <Feather
+                          name={credit ? "arrow-down-left" : "arrow-up-right"}
+                          size={16}
+                          color="#ffffff"
+                        />
+                      </View>
+                      <View style={styles.txInfo}>
+                        <Text style={styles.txTitle} numberOfLines={1}>
+                          {tx.counterpartyName || (credit ? "Incoming transfer" : "Outgoing transfer")}
+                        </Text>
+                        <Text style={styles.txSub} numberOfLines={1}>
+                          {tx.description || maskIban(tx.counterpartyIban)}
+                        </Text>
+                      </View>
+                      <Text style={[styles.txAmount, credit && styles.txAmountCredit]}>
+                        {credit ? "+" : "−"}€{formatAmount(tx.amount)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          ))
+        )}
       </ScrollView>
+
+      {/* Detail sheet */}
+      <Modal
+        visible={selected !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelected(null)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setSelected(null)}>
+          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+            {selected && (
+              <>
+                <View style={styles.sheetHandle} />
+                <View
+                  style={[
+                    styles.sheetBadge,
+                    selected.type === "credit" && styles.sheetBadgeCredit,
+                  ]}
+                >
+                  <Feather
+                    name={selected.type === "credit" ? "arrow-down-left" : "arrow-up-right"}
+                    size={22}
+                    color="#ffffff"
+                  />
+                </View>
+                <Text style={styles.sheetLabel}>
+                  {selected.type === "credit" ? "Received from" : "Sent to"}
+                </Text>
+                <Text style={styles.sheetName}>
+                  {selected.counterpartyName ||
+                    (selected.type === "credit" ? "Incoming transfer" : "Outgoing transfer")}
+                </Text>
+                <Text
+                  style={[
+                    styles.sheetAmount,
+                    selected.type === "credit" && styles.sheetAmountCredit,
+                  ]}
+                >
+                  {selected.type === "credit" ? "+" : "−"}€{formatAmount(selected.amount)}
+                </Text>
+
+                <View style={styles.sheetDivider} />
+
+                <View style={styles.sheetRow}>
+                  <Text style={styles.sheetRowLabel}>IBAN</Text>
+                  <Text style={styles.sheetRowValue} numberOfLines={1}>
+                    {selected.counterpartyIban
+                      ? maskIban(selected.counterpartyIban)
+                      : "—"}
+                  </Text>
+                </View>
+
+                <View style={styles.sheetRow}>
+                  <Text style={styles.sheetRowLabel}>Description</Text>
+                  <Text style={styles.sheetRowValue} numberOfLines={2}>
+                    {selected.description || "—"}
+                  </Text>
+                </View>
+
+                <View style={styles.sheetRow}>
+                  <Text style={styles.sheetRowLabel}>Date</Text>
+                  <Text style={styles.sheetRowValue}>
+                    {formatFullTimestamp(selected.date)}
+                  </Text>
+                </View>
+
+                <View style={styles.sheetRow}>
+                  <Text style={styles.sheetRowLabel}>Reference</Text>
+                  <Text style={styles.sheetRowValue}>#{selected.id}</Text>
+                </View>
+
+                <TouchableOpacity
+                  style={styles.sheetClose}
+                  onPress={() => setSelected(null)}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.sheetCloseText}>Close</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -209,162 +381,261 @@ const styles = StyleSheet.create({
   gradient: { position: "absolute", top: 0, left: 0, right: 0, height: 360 },
   scroll: { flex: 1 },
 
-  /* Header */
-  header: {
+  headerWrap: {
     paddingHorizontal: spacing.xl,
+    marginBottom: spacing.lg,
+  },
+  headerTitle: {
+    color: "#fff",
+    fontSize: 26,
+    fontFamily: "Raleway_700Bold",
+    letterSpacing: -0.5,
+  },
+  headerSubtitle: {
+    color: "rgba(255,255,255,0.7)",
+    fontSize: 12,
+    fontFamily: "Raleway_500Medium",
+    marginTop: spacing.xs,
+  },
+
+  searchWrap: {
+    marginHorizontal: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  avatar: {
-    width: 42, height: 42, borderRadius: 21,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    overflow: "hidden",
-  },
-  avatarImg: { width: "100%", height: "100%" },
-  welcomeBack: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontFamily: "Raleway_400Regular" },
-  welcomeName: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold", marginTop: 0 },
-  headerRight: { flexDirection: "row", gap: spacing.sm },
-  iconCircle: {
-    width: 36, height: 36, borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.06)",
-    justifyContent: "center", alignItems: "center",
-  },
-
-  /* Spending chart */
-  chartCard: {
-    marginTop: spacing.xl,
-    marginHorizontal: spacing.lg,
-    backgroundColor: "rgba(255,255,255,0.04)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
-    borderRadius: 22,
-    padding: spacing.lg,
-  },
-  chartTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  chartCardTitle: { color: "#fff", fontSize: 17, fontFamily: "Raleway_700Bold", letterSpacing: -0.3 },
-  chartDivider: {
-    height: 1,
-    backgroundColor: "rgba(255,255,255,0.06)",
-    marginTop: spacing.md,
-    marginBottom: spacing.md,
-  },
-  chartLabelTop: { color: "rgba(255,255,255,0.72)", fontSize: 12, fontFamily: "Raleway_500Medium" },
-  chartTotalRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm, marginTop: spacing.xs },
-  chartCurrency: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
-  chartTotal: { color: "#fff", fontSize: 26, fontFamily: "Raleway_700Bold", letterSpacing: -0.5 },
-  donutWrap: { alignItems: "center", justifyContent: "center", marginTop: spacing.lg, marginBottom: spacing.lg },
-  legendWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: spacing.md,
-    rowGap: spacing.sm,
-  },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 7 },
-  legendDot: { width: 12, height: 12, borderRadius: 3 },
-  legendText: { color: "rgba(255,255,255,0.85)", fontSize: 12, fontFamily: "Raleway_500Medium" },
-
-  /* Category breakdown */
-  categoryCard: {
-    marginTop: spacing.lg,
-    marginHorizontal: spacing.lg,
-    backgroundColor: "rgba(255,255,255,0.04)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
-    borderRadius: 22,
-    padding: spacing.lg,
-  },
-  categoryTitle: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },
-  catRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.md },
-  catIcon: {
-    width: 36, height: 36, borderRadius: 18,
-    alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.06)",
-  },
-  catTopRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.xs },
-  catName: { color: "#fff", fontSize: 13, fontFamily: "Raleway_500Medium" },
-  catAmt: { color: "#fff", fontSize: 13, fontFamily: "Raleway_600SemiBold" },
-  catBarTrack: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: "rgba(255,255,255,0.06)",
-    overflow: "hidden",
-  },
-  catBarFill: { height: "100%", borderRadius: 3 },
-
-  /* Credit card */
-  creditCard: {
-    backgroundColor: "rgba(255,255,255,0.04)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
-    borderRadius: 22,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.xl,
-    height: 195,
-    justifyContent: "space-between",
-  },
-  creditCardRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  cardBalRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  cardBalLabel: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontFamily: "Raleway_500Medium" },
-  cardBalAmount: { color: "#fff", fontSize: 28, fontFamily: "Raleway_700Bold", marginTop: spacing.xs, letterSpacing: -0.5 },
-  brandLogo: { alignItems: "flex-end" },
-  mcWrap: { flexDirection: "row", alignItems: "center" },
-  mcCircle: { width: 26, height: 26, borderRadius: 13 },
-  visaText: { color: "#fff", fontSize: 18, fontFamily: "Raleway_700Bold", letterSpacing: 1, fontStyle: "italic" },
-  creditCardBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
-  cardholder: { color: "#fff", fontSize: 14, fontFamily: "Raleway_500Medium" },
-  cardNumber: { color: "rgba(255,255,255,0.78)", fontSize: 13, fontFamily: "Raleway_400Regular", marginTop: spacing.xs, letterSpacing: 0.5 },
-
-  /* Action pills */
-  actionsRow: {
-    flexDirection: "row",
-    paddingHorizontal: spacing.xl,
-    marginTop: spacing.lg,
     gap: spacing.sm,
-    justifyContent: "space-between",
-  },
-  actionPill: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.xs,
     backgroundColor: "rgba(255,255,255,0.06)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
-    paddingVertical: spacing.md,
-    borderRadius: 24,
+    borderRadius: 14,
+    paddingHorizontal: spacing.md,
+    paddingVertical: Platform.OS === "ios" ? spacing.md : spacing.sm,
   },
-  actionPillText: { color: "#fff", fontSize: 12, fontFamily: "Raleway_500Medium" },
+  searchInput: {
+    flex: 1,
+    color: "#fff",
+    fontFamily: "Raleway_500Medium",
+    fontSize: 14,
+    padding: 0,
+  },
 
-  /* Recent transactions card */
-  recentCard: {
-    marginTop: spacing.xl,
-    marginHorizontal: spacing.lg,
-    backgroundColor: "rgba(255,255,255,0.03)",
+  chipsRow: {
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  chip: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+  },
+  chipActive: {
+    backgroundColor: "#ffffff",
+    borderColor: "#ffffff",
+  },
+  chipText: {
+    color: "rgba(255,255,255,0.85)",
+    fontFamily: "Raleway_600SemiBold",
+    fontSize: 12,
+    letterSpacing: 0.3,
+  },
+  chipTextActive: { color: "#0a0612" },
+
+  chipSm: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.04)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.06)",
-    borderRadius: 22,
-    padding: spacing.lg,
   },
-  recentTitle: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold", marginBottom: spacing.md },
+  chipSmActive: {
+    backgroundColor: "rgba(189,31,184,0.25)",
+    borderColor: "rgba(189,31,184,0.6)",
+  },
+  chipSmText: {
+    color: "rgba(255,255,255,0.7)",
+    fontFamily: "Raleway_500Medium",
+    fontSize: 11,
+  },
+  chipSmTextActive: { color: "#fff" },
+
+  empty: {
+    marginTop: spacing.xxxl,
+    alignItems: "center",
+    paddingHorizontal: spacing.xxl,
+    gap: spacing.sm,
+  },
+  emptyTitle: {
+    color: "#fff",
+    fontSize: 16,
+    fontFamily: "Raleway_700Bold",
+    marginTop: spacing.sm,
+  },
+  emptySub: {
+    color: "rgba(255,255,255,0.65)",
+    fontSize: 13,
+    fontFamily: "Raleway_400Regular",
+    textAlign: "center",
+    lineHeight: 18,
+  },
+
+  groupWrap: { marginTop: spacing.lg },
+  groupLabel: {
+    color: "rgba(255,255,255,0.6)",
+    fontSize: 11,
+    fontFamily: "Raleway_600SemiBold",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    paddingHorizontal: spacing.xl,
+    marginBottom: spacing.sm,
+  },
+  groupCard: {
+    marginHorizontal: spacing.lg,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.07)",
+    borderRadius: 18,
+    overflow: "hidden",
+  },
+
   txRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
     gap: spacing.md,
   },
-  txLogo: {
-    width: 42, height: 42, borderRadius: 21,
-    justifyContent: "center", alignItems: "center",
+  txRowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(255,255,255,0.06)",
+  },
+  txIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(239,68,68,0.18)",
+    borderWidth: 1,
+    borderColor: "rgba(239,68,68,0.3)",
+  },
+  txIconCredit: {
+    backgroundColor: "rgba(34,197,94,0.18)",
+    borderColor: "rgba(34,197,94,0.3)",
   },
   txInfo: { flex: 1 },
   txTitle: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
-  txSub: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontFamily: "Raleway_400Regular", marginTop: 0 },
-  txAmount: { color: "#fff", fontSize: 13, fontFamily: "Raleway_500Medium" },
+  txSub: {
+    color: "rgba(255,255,255,0.65)",
+    fontSize: 11,
+    fontFamily: "Raleway_400Regular",
+    marginTop: 2,
+  },
+  txAmount: { color: "#fff", fontSize: 14, fontFamily: "Raleway_700Bold" },
   txAmountCredit: { color: "#22c55e" },
+
+  /* Detail sheet */
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    justifyContent: "flex-end",
+  },
+  sheet: {
+    backgroundColor: "#16091f",
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxxl,
+    borderTopWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+  },
+  sheetHandle: {
+    alignSelf: "center",
+    width: 42,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    marginBottom: spacing.lg,
+  },
+  sheetBadge: {
+    alignSelf: "center",
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(239,68,68,0.18)",
+    borderWidth: 1,
+    borderColor: "rgba(239,68,68,0.3)",
+    marginBottom: spacing.md,
+  },
+  sheetBadgeCredit: {
+    backgroundColor: "rgba(34,197,94,0.18)",
+    borderColor: "rgba(34,197,94,0.3)",
+  },
+  sheetLabel: {
+    textAlign: "center",
+    color: "rgba(255,255,255,0.65)",
+    fontSize: 12,
+    fontFamily: "Raleway_500Medium",
+  },
+  sheetName: {
+    textAlign: "center",
+    color: "#fff",
+    fontSize: 18,
+    fontFamily: "Raleway_700Bold",
+    marginTop: spacing.xs,
+  },
+  sheetAmount: {
+    textAlign: "center",
+    color: "#fff",
+    fontSize: 32,
+    fontFamily: "Raleway_700Bold",
+    letterSpacing: -0.8,
+    marginTop: spacing.sm,
+  },
+  sheetAmountCredit: { color: "#22c55e" },
+  sheetDivider: {
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    marginVertical: spacing.lg,
+  },
+  sheetRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  sheetRowLabel: {
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 12,
+    fontFamily: "Raleway_500Medium",
+  },
+  sheetRowValue: {
+    color: "#fff",
+    fontSize: 13,
+    fontFamily: "Raleway_600SemiBold",
+    flex: 1,
+    textAlign: "right",
+  },
+  sheetClose: {
+    marginTop: spacing.lg,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    paddingVertical: spacing.md,
+    alignItems: "center",
+  },
+  sheetCloseText: {
+    color: "#fff",
+    fontFamily: "Raleway_600SemiBold",
+    fontSize: 14,
+  },
 });

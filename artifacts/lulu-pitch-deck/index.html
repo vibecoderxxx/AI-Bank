@@ -12,34 +12,25 @@
     <meta property="og:title" content="LULU Bank — Pitch Deck" />
     <meta
       property="og:description"
-      content="A presentation slide deck built with React and Tailwind CSS."
+      content="Banking that actually listens. A pitch deck for LULU Bank."
     />
     <meta property="og:type" content="website" />
-    <meta
-      property="og:image"
-      content="https://replit.com/public/images/opengraph.png"
-    />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@replit" />
-    <meta name="twitter:title" content="LULU Bank — Pitch Deck" />
-    <meta
-      name="twitter:description"
-      content="A presentation slide deck built with React and Tailwind CSS."
-    />
-    <meta
-      name="twitter:image"
-      content="https://replit.com/public/images/opengraph.png"
-    />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- REPLACE: Update these font links to match your chosen display + body fonts -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
+    <script>
+      // On /allslides (thumbnail/export view) skip entry animations so every
+      // element renders in its final visible state.
+      if (/\/allslides\/?$/.test(window.location.pathname)) {
+        document.documentElement.classList.add("lulu-no-anim");
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

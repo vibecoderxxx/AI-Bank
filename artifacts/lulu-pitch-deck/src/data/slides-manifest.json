@@ -1,1 +1,74 @@
-[]
+[
+  {
+    "id": "6b099c00-0000-4000-8001-000000000001",
+    "position": 1,
+    "filepath": "src/pages/slides/Title.tsx",
+    "title": "LULU Bank",
+    "description": "Title slide with brand monogram and tagline.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "6b099c00-0000-4000-8002-000000000002",
+    "position": 2,
+    "filepath": "src/pages/slides/Problem.tsx",
+    "title": "The Problem",
+    "description": "Why people dread their banking app.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "6b099c00-0000-4000-8003-000000000003",
+    "position": 3,
+    "filepath": "src/pages/slides/Pillars.tsx",
+    "title": "Three Pillars",
+    "description": "Voice-first, instant, EU-licensed.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "6b099c00-0000-4000-8004-000000000004",
+    "position": 4,
+    "filepath": "src/pages/slides/Onboarding.tsx",
+    "title": "Onboarding in 60 Seconds",
+    "description": "Mockup of welcome and signup screen.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "6b099c00-0000-4000-8005-000000000005",
+    "position": 5,
+    "filepath": "src/pages/slides/VoiceAI.tsx",
+    "title": "Voice AI Assistant",
+    "description": "Mockup of the voice chat with animated waveform.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "6b099c00-0000-4000-8006-000000000006",
+    "position": 6,
+    "filepath": "src/pages/slides/Money.tsx",
+    "title": "Money in Motion",
+    "description": "Mockup of home balance and transfer with animated counter.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "6b099c00-0000-4000-8007-000000000007",
+    "position": 7,
+    "filepath": "src/pages/slides/Brand.tsx",
+    "title": "Brand System",
+    "description": "Color palette, monogram, typography.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "6b099c00-0000-4000-8008-000000000008",
+    "position": 8,
+    "filepath": "src/pages/slides/Metrics.tsx",
+    "title": "By the Numbers",
+    "description": "Three target metrics for launch.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "6b099c00-0000-4000-8009-000000000009",
+    "position": 9,
+    "filepath": "src/pages/slides/Closing.tsx",
+    "title": "Closing",
+    "description": "Brand close with tagline and contact.",
+    "speakerNotes": ""
+  }
+]

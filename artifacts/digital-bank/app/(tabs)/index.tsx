@@ -310,34 +310,34 @@ export default function HomeScreen() {
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => handleAction("send")}
-              style={[styles.pillBtn, { backgroundColor: "#d9f56b" }]}
+              style={[styles.pillBtn, styles.pillBtnNeutral]}
             >
               <View style={styles.pillIcon}>
-                <Feather name="arrow-up-right" size={16} color="#0a0a0a" />
+                <Feather name="arrow-up-right" size={16} color="#ffffff" />
               </View>
-              <Text style={styles.pillLabel}>SEND</Text>
+              <Text style={[styles.pillLabel, styles.pillLabelNeutral]}>SEND</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => handleAction("receive")}
-              style={[styles.pillBtn, { backgroundColor: "#cdc4ff" }]}
+              style={[styles.pillBtn, styles.pillBtnNeutral]}
             >
               <View style={styles.pillIcon}>
-                <Feather name="arrow-down" size={16} color="#0a0a0a" />
+                <Feather name="arrow-down" size={16} color="#ffffff" />
               </View>
-              <Text style={styles.pillLabel}>REQUEST</Text>
+              <Text style={[styles.pillLabel, styles.pillLabelNeutral]}>REQUEST</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => router.push("/account-details")}
-              style={[styles.pillBtn, { backgroundColor: "#cdf6ec" }]}
+              style={[styles.pillBtn, styles.pillBtnNeutral]}
             >
               <View style={styles.pillIcon}>
-                <Feather name="credit-card" size={14} color="#0a0a0a" />
+                <Feather name="credit-card" size={14} color="#ffffff" />
               </View>
-              <Text style={styles.pillLabel}>DETAILS</Text>
+              <Text style={[styles.pillLabel, styles.pillLabelNeutral]}>DETAILS</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>
@@ -498,17 +498,25 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.72)",
+    backgroundColor: "rgba(255,255,255,0.12)",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.45)",
+    borderColor: "rgba(255,255,255,0.16)",
   },
   pillLabel: {
     color: "#0a0a0a",
     fontSize: 12,
     fontFamily: "Raleway_700Bold",
     letterSpacing: 0.8,
+  },
+  pillBtnNeutral: {
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+  },
+  pillLabelNeutral: {
+    color: "#ffffff",
   },
   actionRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start", gap: spacing.xxl, marginTop: spacing.xs },
   actionBtn: { alignItems: "center", gap: spacing.sm },

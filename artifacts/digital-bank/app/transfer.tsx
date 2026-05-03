@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.04)",
   },
   beneficiaryAvatarSelected: {
-    borderColor: "#a855f7",
+    borderColor: "#6B099C",
   },
   beneficiaryPhoto: { width: "100%", height: "100%" },
   beneficiaryPlus: {

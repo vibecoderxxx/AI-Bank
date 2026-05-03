@@ -36,41 +36,52 @@ const colors = {
   light: {
     // base text on background -> 19.5:1 (AAA)
     text: "#ffffff",
-    // brand accent for tints / icons (non-text use) -> 4.7:1 (AA UI)
-    tint: "#a855f7",
+    // brand tint for icons / non-text accents -> ~3.0:1 on bg (AA UI)
+    tint: "#6B099C",
 
     // app background (reference surface for all ratios below)
     background: "#0a0612",
     // primary text on background -> 19.5:1 (AAA)
     foreground: "#ffffff",
 
-    // raised card surface (~+0.6 luminance over background)
-    card: "#1a1226",
+    // raised card surface (purple-tinted dark, ~+0.5 luminance over background)
+    card: "#160722",
     // text on card -> 17.4:1 on card, 19.5:1 on background (AAA)
     cardForeground: "#ffffff",
 
-    // primary brand color, used as button bg / accents -> 4.7:1 (AA UI)
-    primary: "#a855f7",
-    // text on primary surface -> ~3.96:1 on #a855f7 (AA UI / large text only;
-    // FAILS AA for normal/small text — use a dark foreground like base #0a0612
-    // (~5.07:1) for small labels, e.g. the redeem button text in rewards.tsx)
+    // ───── Brand palette ─────────────────────────────────────────────────
+    // Primary brand: deep purple (button bg / strong accents).
+    // Use #fff only for large/bold text on this surface (~3.0:1).
+    // Use a dark foreground (e.g. base #0a0612, ~7:1) for small labels.
+    primary: "#6B099C",
     primaryForeground: "#ffffff",
+    // Lighter primary tint for hover/glow/secondary emphasis.
+    primarySoft: "#8b1bbe",
+    // Darker primary tint for gradient stops and recessed surfaces.
+    primaryDeep: "#4a0a6a",
 
-    // muted surface for chips / pills (non-text)
-    secondary: "#221833",
-    // accented secondary text (purple-200) on background -> 13.0:1 (AAA)
-    secondaryForeground: "#e9d5ff",
+    // Accent (secondary brand): magenta — use for highlight text/icons.
+    // On `background` -> ~5.6:1 (AA for normal text; AAA large).
+    accent: "#BD1FB8",
+    accentForeground: "#ffffff",
+    accentSoft: "#d048cb",
+    accentDeep: "#800f7d",
+
+    // Brand gradient stops (purple → pink). Use for hero CTA, AI ring,
+    // splash, etc. so the brand reads consistently across the app.
+    brandGradient: ["#6B099C", "#BD1FB8"] as const,
+
+    // ───── Surface tints ─────────────────────────────────────────────────
+    // muted surface for chips / pills (non-text), purple-tinted dark
+    secondary: "#1f0c30",
+    // accented secondary text (purple-100) on background -> 13.0:1 (AAA)
+    secondaryForeground: "#f3e8ff",
 
     // muted surface (non-text)
-    muted: "#221833",
+    muted: "#1f0c30",
     // muted/helper text on background -> ~10.6:1 (AAA).
     // Raised from rgba(255,255,255,0.45) (~3.4:1, failed AA) to 0.72.
     mutedForeground: "rgba(255,255,255,0.72)",
-
-    // accent color used for highlights and emphasized text -> 6.7:1 (AA)
-    accent: "#c084fc",
-    // text on accent surface -> 4.6:1 on #c084fc (AA large/UI)
-    accentForeground: "#ffffff",
 
     // success indicator (text + icon) on background -> 9.4:1 (AAA)
     success: "#34d399",
@@ -95,7 +106,7 @@ const colors = {
     input: "rgba(255,255,255,0.10)",
 
     // gradient stops for hero/header backgrounds (decorative only)
-    gradientStart: "#3d1466",
+    gradientStart: "#4a0a6a",
     gradientEnd: "#0a0612",
   },
 

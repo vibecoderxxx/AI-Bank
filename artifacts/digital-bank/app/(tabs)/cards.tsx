@@ -22,7 +22,7 @@ import { useBankData } from "@/context/BankContext";
 import { useColors } from "@/hooks/useColors";
 
 const CARD_THEMES: { base: [string, string]; accent: string }[] = [
-  { base: ["#3b1361", "#0a0612"], accent: "#a855f7" },
+  { base: ["#4a0a6a", "#0a0612"], accent: "#BD1FB8" },
   { base: ["#0e3a4a", "#0a0612"], accent: "#22d3ee" },
   { base: ["#3a1240", "#0a0612"], accent: "#ec4899" },
   { base: ["#0d3b2e", "#0a0612"], accent: "#10b981" },

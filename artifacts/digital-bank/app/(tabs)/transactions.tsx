@@ -17,7 +17,7 @@ import Svg, { Circle, G } from "react-native-svg";
 import { useBankData } from "@/context/BankContext";
 
 const CATEGORIES = [
-  { name: "Food & Drink", value: 482, color: "#a855f7", icon: "coffee" as const },
+  { name: "Food & Drink", value: 482, color: "#BD1FB8", icon: "coffee" as const },
   { name: "Shopping",     value: 364, color: "#ec4899", icon: "shopping-bag" as const },
   { name: "Transport",    value: 218, color: "#22d3ee", icon: "navigation" as const },
   { name: "Bills",        value: 356, color: "#fbbf24", icon: "file-text" as const },
@@ -46,7 +46,7 @@ const BRAND_STYLES: Record<CardTx["brand"], { bg: string; render: () => React.Re
   spotify: { bg: "#ffffff", render: () => <FontAwesome name="spotify" size={22} color="#1db954" /> },
   netflix: { bg: "#ffffff", render: () => <Text style={{ color: "#e50914", fontFamily: "Raleway_700Bold", fontSize: 18 }}>N</Text> },
   amazon:  { bg: "#ffffff", render: () => <FontAwesome name="amazon"  size={20} color="#ff9900" /> },
-  deposit: { bg: "rgba(168,85,247,0.18)", render: () => <Feather name="arrow-down-left" size={20} color="#a855f7" /> },
+  deposit: { bg: "rgba(189,31,184,0.18)", render: () => <Feather name="arrow-down-left" size={20} color="#BD1FB8" /> },
 };
 
 function formatMoney(value: number) {
@@ -108,7 +108,7 @@ export default function InsightsScreen() {
     <View style={styles.root}>
       {/* Purple gradient backdrop */}
       <LinearGradient
-        colors={["#3b1361", "#1a0a2e", "#0a0612"]}
+        colors={["#4a0a6a", "#1a0428", "#0a0612"]}
         locations={[0, 0.45, 1]}
         style={[styles.gradient, { pointerEvents: "none" }]}
       />

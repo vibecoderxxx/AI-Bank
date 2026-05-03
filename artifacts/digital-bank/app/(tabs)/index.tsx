@@ -28,7 +28,7 @@ const BANNERS = [
     id: "invite",
     title: "Invite friends, get paid",
     subtitle: "Earn up to €200 for each referral, until 12 May. T&Cs apply",
-    accent: "#a855f7",
+    accent: "#6B099C",
     emoji: "💳",
   },
   {
@@ -107,7 +107,7 @@ function AskAiPill() {
             }}
           >
             <LinearGradient
-              colors={["#67e8f9", "#a855f7", "#ec4899", "#67e8f9"]}
+              colors={["#6B099C", "#BD1FB8", "#d048cb", "#BD1FB8", "#6B099C"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={{ flex: 1 }}
@@ -123,13 +123,13 @@ function AskAiPill() {
               pointerEvents="none"
               style={[styles.sparkDot, { top: -3, right: -5, opacity: dot1Op, transform: [{ scale: dot1Scale }] }]}
             >
-              <Ionicons name="sparkles" size={7} color="#67e8f9" />
+              <Ionicons name="sparkles" size={7} color="#d048cb" />
             </Animated.View>
             <Animated.View
               pointerEvents="none"
               style={[styles.sparkDot, { bottom: -2, left: -4, opacity: dot2Op, transform: [{ scale: dot2Scale }] }]}
             >
-              <Ionicons name="sparkles" size={6} color="#ec4899" />
+              <Ionicons name="sparkles" size={6} color="#BD1FB8" />
             </Animated.View>
           </View>
           <Text style={styles.askAiText}>Ask AI Assistant</Text>
@@ -238,7 +238,7 @@ export default function HomeScreen() {
     <View style={styles.root}>
       {/* Purple radial-ish gradient backdrop */}
       <LinearGradient
-        colors={["#3d1466", "#1a0a35", "#0a0612"]}
+        colors={["#4a0a6a", "#1a0428", "#0a0612"]}
         locations={[0, 0.45, 1]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
@@ -267,9 +267,9 @@ export default function HomeScreen() {
               }
               router.push("/chat");
             }}
-            tintColor="#a855f7"
-            colors={["#a855f7"]}
-            progressBackgroundColor="#1a0a35"
+            tintColor="#BD1FB8"
+            colors={["#BD1FB8"]}
+            progressBackgroundColor="#1a0428"
             title="Pull down to ask AI"
             titleColor="rgba(255,255,255,0.75)"
           />
@@ -442,13 +442,13 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 1.5,
     overflow: "hidden",
-    backgroundColor: "#1a0a35",
+    backgroundColor: "#1a0428",
   },
   askAiInner: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    backgroundColor: "#1a0a35",
+    backgroundColor: "#1a0428",
     borderRadius: 20.5,
     paddingHorizontal: spacing.lg - 1.5,
     paddingVertical: spacing.sm - 1.5,
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: "#ef4444",
     borderWidth: 1.5,
-    borderColor: "#1a0a35",
+    borderColor: "#1a0428",
   },
 
   /* Balance */
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
-    backgroundColor: "#1a0a35",
+    backgroundColor: "#1a0428",
   },
   contactAvatarImg: { width: "100%", height: "100%", borderRadius: 26 },
   contactInitial: { color: "#fff", fontSize: 18, fontFamily: "Raleway_700Bold" },

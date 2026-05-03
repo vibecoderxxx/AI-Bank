@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const BANKS = ["Revolut", "N26", "Wise", "Monzo", "BNP Paribas", "Santander", "ING", "HSBC"];
-const COLORS = ["#a855f7", "#22d3ee", "#f59e0b", "#ec4899", "#10b981", "#ef4444"];
+const COLORS = ["#6B099C", "#BD1FB8", "#22d3ee", "#f59e0b", "#10b981", "#f87171"];
 
 export default function AddBeneficiaryScreen() {
   const insets = useSafeAreaInsets();
@@ -59,7 +59,7 @@ export default function AddBeneficiaryScreen() {
   return (
     <View style={styles.root}>
       <LinearGradient
-        colors={["#3b1361", "#1a0a2e", "#0a0612"]}
+        colors={["#4a0a6a", "#1a0428", "#0a0612"]}
         locations={[0, 0.45, 1]}
         style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]}
       />
@@ -269,8 +269,8 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.08)",
   },
   bankChipActive: {
-    backgroundColor: "#a855f7",
-    borderColor: "#a855f7",
+    backgroundColor: "#6B099C",
+    borderColor: "#6B099C",
   },
   bankChipText: { color: "rgba(255,255,255,0.7)", fontSize: 13, fontFamily: "Raleway_500Medium" },
   bankChipTextActive: { color: "#fff", fontFamily: "Raleway_600SemiBold" },

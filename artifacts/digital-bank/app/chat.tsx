@@ -35,12 +35,12 @@ function ChatIllustration() {
     <Svg width={180} height={140} viewBox="0 0 180 140" fill="none">
       <Defs>
         <SvgGradient id="bubA" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#a855f7" />
+          <Stop offset="0" stopColor="#6B099C" />
           <Stop offset="1" stopColor="#ec4899" />
         </SvgGradient>
         <SvgGradient id="bubB" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#22d3ee" />
-          <Stop offset="1" stopColor="#a855f7" />
+          <Stop offset="1" stopColor="#BD1FB8" />
         </SvgGradient>
         <SvgGradient id="spark" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#fde68a" />
@@ -188,7 +188,7 @@ const SUGGESTIONS: Array<{
 }> = [
   { label: "Pay €25 to @Marco for dinner", dot: "#ec4899", width: "82%" },
   { label: "Show my latest transfers",     dot: "#22d3ee", width: "62%" },
-  { label: "Request €40 from @Emma",       dot: "#a855f7", width: "70%" },
+  { label: "Request €40 from @Emma",       dot: "#BD1FB8", width: "70%" },
   { label: "Snap a receipt and pay",       dot: "#10b981", width: "58%" },
   { label: "What can you do?",             dot: "#f59e0b", width: "48%" },
 ];
@@ -262,7 +262,7 @@ function PaymentCard({
           <View style={{ flex: 1 }} />
           <TouchableOpacity onPress={onConfirm} activeOpacity={0.85}>
             <LinearGradient
-              colors={["#22d3ee", "#a855f7", "#ec4899"]}
+              colors={["#6B099C", "#BD1FB8", "#d048cb"]}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={styles.payApproveBorder}
@@ -798,7 +798,7 @@ export default function ChatScreen() {
     <View style={styles.container}>
       {/* Purple gradient backdrop — same as Home/Insights */}
       <LinearGradient
-        colors={["#3d1466", "#1a0a35", "#0a0612"]}
+        colors={["#4a0a6a", "#1a0428", "#0a0612"]}
         locations={[0, 0.45, 1]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
@@ -1173,7 +1173,7 @@ const styles = StyleSheet.create({
   },
   botAvatarText: { fontSize: 12, color: "#a78bfa" },
   bubble: { maxWidth: "75%", borderRadius: 18, overflow: "hidden" },
-  userBubble: { backgroundColor: "#a855f7", borderBottomRightRadius: 4 },
+  userBubble: { backgroundColor: "#6B099C", borderBottomRightRadius: 4 },
   botBubble: {
     backgroundColor: "rgba(255,255,255,0.08)",
     borderWidth: 1,

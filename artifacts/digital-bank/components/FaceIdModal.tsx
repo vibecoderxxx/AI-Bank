@@ -131,7 +131,7 @@ export default function FaceIdModal({
             {/* Spinning gradient ring */}
             <Animated.View style={{ transform: [{ rotate: ringRotate }] }}>
               <LinearGradient
-                colors={["#22d3ee", "#a855f7", "#ec4899", "#22d3ee"]}
+                colors={["#6B099C", "#BD1FB8", "#d048cb", "#BD1FB8", "#6B099C"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.ring}

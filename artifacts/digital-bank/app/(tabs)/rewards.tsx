@@ -118,7 +118,7 @@ export default function RewardsScreen() {
     >
       {/* Header */}
       <LinearGradient
-        colors={["#1a0a3d", "#0d1a3a"]}
+        colors={["#3a0a55", "#1a0828"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + spacing.xl }]}

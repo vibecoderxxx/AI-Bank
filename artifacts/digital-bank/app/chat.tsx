@@ -740,52 +740,32 @@ export default function ChatScreen() {
         body: JSON.stringify({ content: aiContent }),
       });
 
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) throw new Error(`Chat request failed: ${res.status}`);
+
       let full = "";
+      let doneSeen = false;
       const handleLine = (line: string) => {
         if (!line.startsWith("data: ")) return;
         try {
           const data = JSON.parse(line.slice(6));
-          if (data.content) { full += data.content; setStreamingContent(full); }
-          if (data.done) {
-            setMessages((prev) => [
-              { id: (Date.now() + 1).toString(), role: "assistant", content: full },
-              ...prev,
-            ]);
-            setStreamingContent("");
-            if (viaVoice && full) speakReply(full);
-          }
+          if (typeof data.content === "string") full += data.content;
+          if (data.done) doneSeen = true;
         } catch {}
       };
 
-      if (res.body && typeof (res.body as ReadableStream).getReader === "function") {
-        const reader = (res.body as ReadableStream<Uint8Array>).getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const parts = buffer.split("\n");
-          buffer = parts.pop() ?? "";
-          for (const line of parts) handleLine(line);
-        }
-        if (buffer) handleLine(buffer);
-      } else {
-        const text = await res.text();
-        for (const line of text.split("\n")) handleLine(line);
+      const text = await res.text();
+      for (const line of text.split("\n")) handleLine(line);
+
+      if (!full) {
+        throw new Error(doneSeen ? "Empty response" : "No data received");
       }
-      setStreamingContent((cur) => {
-        if (cur && full) {
-          setMessages((prev) => [
-            { id: (Date.now() + 3).toString(), role: "assistant", content: full },
-            ...prev,
-          ]);
-          if (viaVoice) speakReply(full);
-          return "";
-        }
-        return cur;
-      });
+
+      setMessages((prev) => [
+        { id: (Date.now() + 1).toString(), role: "assistant", content: full },
+        ...prev,
+      ]);
+      setStreamingContent("");
+      if (viaVoice) speakReply(full);
     } catch {
       setMessages((prev) => [
         { id: (Date.now() + 2).toString(), role: "assistant", content: "Sorry, I'm having trouble connecting right now. Please try again." },

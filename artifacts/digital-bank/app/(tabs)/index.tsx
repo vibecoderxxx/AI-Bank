@@ -277,7 +277,7 @@ export default function HomeScreen() {
           <AskAiPill />
 
           <TouchableOpacity style={styles.iconCircle} onPress={() => router.push("/notifications")}>
-            <Feather name="bell" size={16} color="rgba(255,255,255,0.85)" />
+            <Ionicons name="notifications-outline" size={18} color="rgba(255,255,255,0.85)" />
             <View style={styles.notifDot} />
           </TouchableOpacity>
         </View>

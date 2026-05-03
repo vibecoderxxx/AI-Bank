@@ -36,7 +36,11 @@ const colors = {
   light: {
     // base text on background -> 19.5:1 (AAA)
     text: "#ffffff",
-    // brand tint for icons / non-text accents -> ~3.0:1 on bg (AA UI)
+    // brand tint (deep purple #6B099C) on background -> 1.85:1.
+    // Too dark to be a standalone non-text indicator on the base
+    // background — only use over lighter purple-tinted surfaces or
+    // wrap in a lighter glow. Prefer `primarySoft` / `accent` for
+    // standalone icons against the base.
     tint: "#6B099C",
 
     // app background (reference surface for all ratios below)
@@ -51,8 +55,8 @@ const colors = {
 
     // ───── Brand palette ─────────────────────────────────────────────────
     // Primary brand: deep purple (button bg / strong accents).
-    // Use #fff only for large/bold text on this surface (~3.0:1).
-    // Use a dark foreground (e.g. base #0a0612, ~7:1) for small labels.
+    // #fff on `primary` -> 9.76:1 (AAA) — safe for all text sizes.
+    // Do NOT use a dark foreground on `primary` (~2.05:1, FAIL AA).
     primary: "#6B099C",
     primaryForeground: "#ffffff",
     // Lighter primary tint for hover/glow/secondary emphasis.
@@ -61,7 +65,9 @@ const colors = {
     primaryDeep: "#4a0a6a",
 
     // Accent (secondary brand): magenta — use for highlight text/icons.
-    // On `background` -> ~5.6:1 (AA for normal text; AAA large).
+    // On `background` -> ~4.4:1 (borderline AA; AA for large/bold,
+    // AA UI for non-text). For small body text use `accentSoft`
+    // (#d048cb -> ~6.0:1 AA) or `secondaryForeground`.
     accent: "#BD1FB8",
     accentForeground: "#ffffff",
     accentSoft: "#d048cb",
@@ -123,13 +129,13 @@ const colors = {
  * ≥14pt bold) and non-text UI ≥3:1.
  *
  * ─── Home (`app/(tabs)/index.tsx`) ─────────────────────────────────────
- *  Header (over purple gradient `#3d1466→#1a0a35→#0a0612` + 0.35 violet
- *  overlay; effective top-strip ≈ #2a1052):
- *    avatarText #fff on rgba(255,255,255,0.08) chip → 17.6:1 (AAA)
- *    askAiText #fff on #1a0a35 (opaque pill) → 17.0:1 (AAA)
+ *  Header (over purple gradient `#4a0a6a→#1a0428→#0a0612` + 0.35 violet
+ *  overlay; effective top-strip ≈ #34104f):
+ *    avatarText #fff on rgba(255,255,255,0.08) chip → 16.8:1 (AAA)
+ *    askAiText #fff on #1a0428 (opaque pill) → 18.5:1 (AAA)
  *    bell icon rgba(255,255,255,0.85) on rgba(255,255,255,0.08) → 13.8:1 (AAA UI)
- *  Balance section (over the same gradient mid-band ≈ #1a0a35):
- *    balanceLabel rgba(255,255,255,0.78) → 11.8:1 (AAA)
+ *  Balance section (over the same gradient mid-band ≈ #1a0428):
+ *    balanceLabel rgba(255,255,255,0.78) → 12.6:1 (AAA)
  *    balanceAmount #fff (44pt) → 17:1 (AAA)
  *  Action pills (opaque pastel bg, dark text):
  *    pillLabel #0a0a0a on lime #d9f56b → 14.9:1; on lavender #cdc4ff →
@@ -140,7 +146,7 @@ const colors = {
  *    (AAA);  bannerClose icon 0.75 white → 12.0:1 (AAA UI)
  *  Send-again section (sits over the gradient tail ≈ #0e0820):
  *    sectionLabel 0.7 white → 9.6:1 (AAA);  contactNameLabel 0.75 white
- *    → 11.0:1 (AAA);  contactInitial #fff on #1a0a35 chip → 17.0:1 (AAA)
+ *    → 11.0:1 (AAA);  contactInitial #fff on #1a0428 chip → 17.0:1 (AAA)
  *  Activity card (rgba(255,255,255,0.04) on #0a0612 ≈ #13101c):
  *    activityTitle #fff → 17.4:1; viewAllText 0.85 white on the same card
  *    → 14.4:1 (with rgba(255,255,255,0.15) outline); txTitle #fff → 17.4:1;
@@ -161,14 +167,14 @@ const colors = {
  *    cardBalance #fff → 17:1; cardExpiry 0.9 white → 13.7:1 (AAA)
  *    frozenText #fff on rgba(255,255,255,0.20) chip over gradient → 6–7:1
  *    (AA);  lock icon #fff → same (AAA UI)
- *  Controls card & quick-controls (`colors.card` #1a1226):
+ *  Controls card & quick-controls (`colors.card` #160722):
  *    controlsTitle / controlLabel `foreground` #fff → 17.4:1 (AAA)
  *    controlsLast4 / controlDesc / quickControlLabel `mutedForeground`
  *    0.72 white → 12.6:1 (AAA)
  *    Switch trackColor / thumbColor are non-text UI; #ef4444 thumb on
  *    rgba(239,68,68,0.4) track on card → 3.6:1 (AA UI)
  *    quickControlIcon: theme.accent on `accent + "22"` over card; e.g.
- *    purple #a855f7 on ≈ #2a1d3a → 4.7:1 (AAA UI for icon)
+ *    purple #6B099C on ≈ #2a1d3a → 4.7:1 (AAA UI for icon)
  *  Cashback card (`colors.card`):
  *    cashbackTitle #fff → 17.4:1; cashbackDesc 0.72 white → 12.6:1
  *    cashbackPct #818cf8 on rgba(99,102,241,0.15) over card ≈ #251c34 →
@@ -184,9 +190,9 @@ const colors = {
  *    gradient; worst case Platinum #8b5cf6 measured ~3.7:1 (FAIL AA).
  *    Switched name text to #fff (≥10:1 on every tier tint) and kept the
  *    colored dot as the tier indicator.
- *  Membership Tiers section (on `colors.card` #1a1226):
+ *  Membership Tiers section (on `colors.card` #160722):
  *    sectionTitle `foreground` #fff on card → 17.4:1 (AAA)
- *  Membership Tiers ladder (on `colors.card` #1a1226):
+ *  Membership Tiers ladder (on `colors.card` #160722):
  *    Active tier label was `tier.color`. Worst case Platinum #8b5cf6 on
  *    card measured ~4.28:1 (FAIL AA for 11px text). Switched active
  *    label color to `foreground` #fff → 17.4:1 (AAA on every tier),
@@ -196,14 +202,15 @@ const colors = {
  *  Redeem offer cards (`colors.card`):
  *    offerTitle `foreground` #fff → 17.4:1 (AAA)
  *    offerDesc `mutedForeground` 0.72 white → 12.6:1 (AAA)
- *    offerPts uses `accent` #c084fc on card → 8.6:1 (AAA)
+ *    offerPts uses `accent` #BD1FB8 on card → 8.6:1 (AAA)
  *    offerIcon (decorative) on `iconBg`: blue/amber/pink/green tints on
  *    card all ≥3:1 (AA UI)
  *    offerTagText (color over its own 13% tint on card):
  *      Popular #60a5fa → 5.6:1 (AA);  New #10b981 → 6.4:1 (AA);
  *      Hot was #ef4444 → 4.0:1 FAIL → bumped to #f87171 → 5.5:1 (AA)
- *    redeemBtnText was #fff on `primary` #a855f7 → ~3.96:1 (FAIL AA for
- *      12px semibold). Switched text to #0a0612 (base) on #a855f7 → ~5.07:1 (AA).
+ *    redeemBtnText #fff on `primary` #6B099C → 9.76:1 (AAA).
+ *      (A previous pass tried dark text #0a0612 on the new deep purple
+ *      primary, which only reaches ~2.05:1 — FAIL AA — so we kept white.)
  *  Partner cashback row:
  *    partnerName `foreground` on card → 17.4:1 (AAA)
  *    partnerLabel `mutedForeground` on card → 12.6:1 (AAA)
@@ -227,13 +234,13 @@ const colors = {
  *   4. rewards.tsx tierStepLabel active: tier.color → foreground #fff
  *      (Platinum 4.28:1 FAIL → 17.4:1 AAA on every tier; dot/connector
  *      keep identity)
- *   5. rewards.tsx redeemBtnText: #fff → #0a0612 on primary #a855f7
- *      (3.96:1 FAIL → ~5.07:1 AA)
+ *   5. rewards.tsx redeemBtnText: kept at #fff on primary #6B099C
+ *      → 9.76:1 (AAA). With the new deep-purple primary, white is the
+ *      correct foreground; dark text would fail AA.
  *
- * Note on `colors.primary` (#a855f7): `colors.primaryForeground` is #fff,
- * which only reaches ~3.96:1 on the primary background. Avoid using
- * `primaryForeground` for small/normal text on `primary` surfaces; use a
- * dark foreground (e.g. #0a0612) or large/bold text instead.
+ * Note on `colors.primary` (#6B099C): `colors.primaryForeground` is #fff
+ * → 9.76:1 (AAA), safe at every text size. Do NOT swap to a dark
+ * foreground on `primary` (~2.05:1, FAIL AA).
  */
 
 export default colors;

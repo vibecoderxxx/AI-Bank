@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   offerPtsRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingTop: spacing.sm, borderTopWidth: 1 },
   offerPts: { fontSize: 13, fontFamily: "Raleway_600SemiBold" },
   redeemBtn: { marginTop: spacing.sm, borderRadius: 10, paddingVertical: spacing.sm, alignItems: "center" },
-  redeemBtnText: { color: "#0a0612", fontSize: 12, fontFamily: "Raleway_600SemiBold" },
+  redeemBtnText: { color: "#ffffff", fontSize: 12, fontFamily: "Raleway_600SemiBold" },
   partnerCard: {
     width: 110,
     borderRadius: 16,

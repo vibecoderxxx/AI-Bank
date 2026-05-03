@@ -123,10 +123,10 @@ const colors = {
  * Token usage rules (WCAG 2.x against #0a0612 base unless noted):
  *   - `primary` #6B099C → backgrounds only (text/icons on it use #fff,
  *     9.76:1 AAA). Standalone on base = 1.85:1, do not use as foreground.
- *   - `accent` #BD1FB8 → large/bold text or non-text UI only (4.4:1 base,
- *     3.73:1 on `card` — fails AA for small text).
- *   - `accentSoft` #d048cb → small text and standalone icons (≈6.0:1 base,
- *     5.7:1 on `card`, AA).
+ *   - `accent` #BD1FB8 → large/bold text (≥18pt or ≥14pt bold) and non-text
+ *     UI only. 3.87:1 on base, 3.73:1 on `card` — fails AA for small text.
+ *   - `accentSoft` #d048cb → standalone icons and 13px+ accent text.
+ *     5.22:1 on base (AA), 4.41:1 on `card` (AA large only).
  *   - `accentDeep` #800f7d / `primaryDeep` #4a0a6a → gradient stops only.
  *   - Body text uses `foreground` (#fff, ≥17:1 on card/base, AAA).
  *   - Helper text uses `mutedForeground` (0.72 white, 12.6:1 on card, AAA).

@@ -33,6 +33,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
 
 import FaceIdModal from "@/components/FaceIdModal";
+import { ListeningBlob } from "@/components/ListeningBlob";
 import { useBankData } from "@/context/BankContext";
 
 function ChatIllustration() {
@@ -1308,6 +1309,7 @@ export default function ChatScreen() {
 
       {/* Body */}
       <View style={styles.body}>
+        <ListeningBlob visible={isRecording} />
         {isEmpty ? (
           <ScrollView contentContainerStyle={styles.welcomeContainer} showsVerticalScrollIndicator={false}>
             <View style={styles.illoWrap}>

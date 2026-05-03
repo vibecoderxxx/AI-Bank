@@ -972,12 +972,11 @@ export default function ChatScreen() {
     recognition.start();
   };
 
-  const silenceStartRef = useRef<number | null>(null);
-  const speechSeenRef = useRef(false);
   const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const SILENCE_DB_THRESHOLD = -45;
-  const SILENCE_HOLD_MS = 1100;
-  const MAX_RECORDING_MS = 30000;
+  // Safety cap only — recording is ended when the user taps the stop button.
+  // We intentionally do NOT auto-stop on silence so the user can pause while
+  // speaking without losing the turn.
+  const MAX_RECORDING_MS = 120_000;
 
   const finishVoiceTurn = useCallback(async () => {
     const recording = recordingRef.current;
@@ -1070,34 +1069,9 @@ export default function ChatScreen() {
         playsInSilentModeIOS: true,
       });
 
-      const opts = {
-        ...Audio.RecordingOptionsPresets.HIGH_QUALITY,
-        isMeteringEnabled: true,
-      };
+      const opts = { ...Audio.RecordingOptionsPresets.HIGH_QUALITY };
       const recording = new Audio.Recording();
       await recording.prepareToRecordAsync(opts as Audio.RecordingOptions);
-      recording.setProgressUpdateInterval(150);
-
-      silenceStartRef.current = null;
-      speechSeenRef.current = false;
-
-      recording.setOnRecordingStatusUpdate((status) => {
-        if (!status.isRecording) return;
-        const m = (status as unknown as { metering?: number }).metering;
-        const now = Date.now();
-        if (typeof m === "number") {
-          if (m > SILENCE_DB_THRESHOLD) {
-            speechSeenRef.current = true;
-            silenceStartRef.current = null;
-          } else if (speechSeenRef.current) {
-            if (silenceStartRef.current == null) {
-              silenceStartRef.current = now;
-            } else if (now - silenceStartRef.current >= SILENCE_HOLD_MS) {
-              if (recordingRef.current === recording) finishVoiceTurn();
-            }
-          }
-        }
-      });
 
       await recording.startAsync();
       recordingRef.current = recording;

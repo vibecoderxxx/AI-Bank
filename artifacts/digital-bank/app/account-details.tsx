@@ -14,7 +14,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, G, Path } from "react-native-svg";
 
 import { useBankData } from "@/context/BankContext";
 
@@ -25,22 +24,6 @@ const ACCOUNT = {
   bic: "LUMNDEFFXXX",
   correspondentBic: "CHASDEFX",
 };
-
-function EuFlag({ size = 18 }: { size?: number }) {
-  const stars = Array.from({ length: 12 }).map((_, i) => {
-    const angle = (i / 12) * Math.PI * 2 - Math.PI / 2;
-    const r = size * 0.32;
-    const cx = size / 2 + Math.cos(angle) * r;
-    const cy = size / 2 + Math.sin(angle) * r;
-    return <Circle key={i} cx={cx} cy={cy} r={size * 0.04} fill="#FFCC00" />;
-  });
-  return (
-    <Svg width={size} height={size}>
-      <Circle cx={size / 2} cy={size / 2} r={size / 2} fill="#003399" />
-      <G>{stars}</G>
-    </Svg>
-  );
-}
 
 function CopyRow({
   label,
@@ -127,13 +110,6 @@ export default function AccountDetails() {
 
         {/* Title */}
         <Text style={styles.title}>Account details</Text>
-
-        {/* Currency chip */}
-        <View style={styles.currencyChip}>
-          <EuFlag size={20} />
-          <Text style={styles.currencyText}>Euro</Text>
-          <Feather name="chevron-down" size={14} color="rgba(255,255,255,0.7)" />
-        </View>
 
         {/* Details card */}
         <View style={styles.card}>
@@ -238,19 +214,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.8,
     marginBottom: spacing.md,
   },
-
-  currencyChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: spacing.sm,
-    backgroundColor: "#1a1326",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: 999,
-    marginBottom: spacing.xl,
-  },
-  currencyText: { color: "#fff", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
 
   card: {
     backgroundColor: "#15101f",

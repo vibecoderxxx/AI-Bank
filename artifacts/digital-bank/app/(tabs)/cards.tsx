@@ -265,7 +265,7 @@ export default function CardsScreen() {
 
       {/* Active card controls */}
       <View style={{ paddingHorizontal: spacing.xl }}>
-        <View style={[styles.controlsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={[styles.controlsCard, { backgroundColor: "#7373730a", borderColor: colors.border }]}>
           <View style={styles.controlsHeaderRow}>
             <Text style={[styles.controlsTitle, { color: colors.foreground }]}>
               {activeCard.name}

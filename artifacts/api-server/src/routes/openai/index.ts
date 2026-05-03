@@ -107,7 +107,7 @@ Crucially, before taking ANY action on the user's behalf — sending money, payi
 
     const stream = await openai.chat.completions.create({
       model: "gpt-5-nano",
-      max_completion_tokens: 1200,
+      max_completion_tokens: 4000,
       messages: chatMessages,
       stream: true,
     });
@@ -262,7 +262,7 @@ router.post("/voice-reply", async (req, res) => {
     const [replyCompletion, ttsPromiseHolder] = [
       openai.chat.completions.create({
         model: "gpt-5-nano",
-        max_completion_tokens: 400,
+        max_completion_tokens: 1500,
         messages: chatMessages,
       }),
       null as null,

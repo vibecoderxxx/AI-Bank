@@ -768,9 +768,11 @@ export default function ChatScreen() {
       ]);
       setStreamingContent("");
       if (viaVoice) speakReply(full);
-    } catch {
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "Unknown error";
+      console.warn("[chat] send failed:", reason);
       setMessages((prev) => [
-        { id: (Date.now() + 2).toString(), role: "assistant", content: "Sorry, I'm having trouble connecting right now. Please try again." },
+        { id: (Date.now() + 2).toString(), role: "assistant", content: `Sorry, I couldn't reply just now (${reason}). Please try again.` },
         ...prev,
       ]);
       setStreamingContent("");

@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Digital Bank",
-    "slug": "digital-bank",
+    "name": "Lulubank",
+    "slug": "lulubank",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "digital-bank",
+    "scheme": "lulubank",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
@@ -14,9 +14,12 @@
       "backgroundColor": "#6B099C"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.lulubank.app"
     },
-    "android": {},
+    "android": {
+      "package": "com.lulubank.app"
+    },
     "web": {
       "favicon": "./assets/images/icon.png"
     },

@@ -1310,7 +1310,7 @@ export default function ChatScreen() {
       {/* Body */}
       <View style={styles.body}>
         <ListeningBlob visible={isRecording} />
-        {isEmpty ? (
+        {isRecording ? null : isEmpty ? (
           <ScrollView contentContainerStyle={styles.welcomeContainer} showsVerticalScrollIndicator={false}>
             <View style={styles.illoWrap}>
               <ChatIllustration />
@@ -1375,7 +1375,7 @@ export default function ChatScreen() {
         <View style={[styles.inputArea, { paddingBottom: bottomPadding + spacing.sm }]}>
 
           {/* Contact mention suggestions */}
-          {showContacts && filteredContacts.length > 0 && (
+          {!isRecording && showContacts && filteredContacts.length > 0 && (
             <View style={styles.contactPopover}>
               <Text style={styles.contactPopoverLabel}>Tag to send money</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.contactList}>
@@ -1405,70 +1405,86 @@ export default function ChatScreen() {
             </View>
           )}
 
-          {/* Stacked input card — text on top, action row below */}
-          <View style={styles.inputCard}>
-            <TextInput
-              ref={inputRef}
-              value={input}
-              onChangeText={handleInputChange}
-              placeholder={isRecording ? "Listening…" : "Message"}
-              placeholderTextColor={isRecording ? "#a78bfa" : "rgba(255,255,255,0.55)"}
-              style={[styles.textInput, isRecording && styles.textInputRecording]}
-              multiline
-              maxLength={500}
-              returnKeyType="send"
-              blurOnSubmit={false}
-              onSubmitEditing={() => sendMessage()}
-              editable={!isRecording}
-            />
-
-            <View style={styles.inputActionRow}>
-              <TouchableOpacity style={styles.actionBtn} onPress={takePhoto} hitSlop={6}>
-                <Feather name="image" size={20} color="rgba(255,255,255,0.75)" />
-              </TouchableOpacity>
+          {isRecording ? (
+            /* Minimal listening UI — single big stop button */
+            <View style={styles.recordingDock}>
               <TouchableOpacity
-                style={styles.actionBtn}
-                onPress={handleIbanSnap}
-                hitSlop={6}
-                disabled={scanningIban}
+                style={styles.stopBtn}
+                onPress={handleMic}
+                accessibilityRole="button"
+                accessibilityLabel="Stop recording"
               >
-                {scanningIban ? (
-                  <ActivityIndicator size="small" color="rgba(255,255,255,0.75)" />
-                ) : (
-                  <Feather name="camera" size={20} color="rgba(255,255,255,0.75)" />
-                )}
+                <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
+                  <Feather name="square" size={22} color="#fff" />
+                </Animated.View>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.actionBtn}
-                hitSlop={6}
-                onPress={() => {
-                  const newText = input.endsWith(" ") || input === "" ? input + "@" : input + " @";
-                  setInput(newText);
-                  setShowContacts(true);
-                  setContactQuery("");
-                  inputRef.current?.focus();
-                }}
-              >
-                <Feather name="at-sign" size={20} color="rgba(255,255,255,0.75)" />
-              </TouchableOpacity>
-
-              <View style={{ flex: 1 }} />
-
-              {canSend ? (
-                <TouchableOpacity style={styles.sendBtn} onPress={() => sendMessage()}>
-                  <Feather name="arrow-up" size={18} color="#0a0612" />
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity style={[styles.micBtn, isRecording && styles.micBtnActive]} onPress={handleMic}>
-                  <Animated.View style={{ transform: [{ scale: isRecording ? pulseAnim : new Animated.Value(1) }] }}>
-                    <Feather name="mic" size={18} color={isRecording ? "#ff4d6d" : "rgba(255,255,255,0.7)"} />
-                  </Animated.View>
-                </TouchableOpacity>
-              )}
+              <Text style={styles.stopHint}>Tap to stop and send</Text>
             </View>
-          </View>
+          ) : (
+            <>
+              {/* Stacked input card — text on top, action row below */}
+              <View style={styles.inputCard}>
+                <TextInput
+                  ref={inputRef}
+                  value={input}
+                  onChangeText={handleInputChange}
+                  placeholder="Message"
+                  placeholderTextColor="rgba(255,255,255,0.55)"
+                  style={styles.textInput}
+                  multiline
+                  maxLength={500}
+                  returnKeyType="send"
+                  blurOnSubmit={false}
+                  onSubmitEditing={() => sendMessage()}
+                />
 
-          <Text style={styles.footerText}>Made in Europe ♥</Text>
+                <View style={styles.inputActionRow}>
+                  <TouchableOpacity style={styles.actionBtn} onPress={takePhoto} hitSlop={6}>
+                    <Feather name="image" size={20} color="rgba(255,255,255,0.75)" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.actionBtn}
+                    onPress={handleIbanSnap}
+                    hitSlop={6}
+                    disabled={scanningIban}
+                  >
+                    {scanningIban ? (
+                      <ActivityIndicator size="small" color="rgba(255,255,255,0.75)" />
+                    ) : (
+                      <Feather name="camera" size={20} color="rgba(255,255,255,0.75)" />
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.actionBtn}
+                    hitSlop={6}
+                    onPress={() => {
+                      const newText = input.endsWith(" ") || input === "" ? input + "@" : input + " @";
+                      setInput(newText);
+                      setShowContacts(true);
+                      setContactQuery("");
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <Feather name="at-sign" size={20} color="rgba(255,255,255,0.75)" />
+                  </TouchableOpacity>
+
+                  <View style={{ flex: 1 }} />
+
+                  {canSend ? (
+                    <TouchableOpacity style={styles.sendBtn} onPress={() => sendMessage()}>
+                      <Feather name="arrow-up" size={18} color="#0a0612" />
+                    </TouchableOpacity>
+                  ) : (
+                    <TouchableOpacity style={styles.micBtn} onPress={handleMic}>
+                      <Feather name="mic" size={18} color="rgba(255,255,255,0.7)" />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+
+              <Text style={styles.footerText}>Made in Europe ♥</Text>
+            </>
+          )}
         </View>
       </KeyboardAvoidingView>
 
@@ -1976,6 +1992,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   micBtnActive: { backgroundColor: "rgba(255,77,109,0.2)" },
+  recordingDock: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: spacing.lg,
+    gap: spacing.sm,
+  },
+  stopBtn: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "#bd1fb8",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#bd1fb8",
+    shadowOpacity: 0.6,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+  },
+  stopHint: {
+    color: "rgba(255,255,255,0.55)",
+    fontSize: 12,
+    fontFamily: "Raleway_500Medium",
+  },
   footerText: {
     textAlign: "center",
     color: "rgba(255,255,255,0.45)",

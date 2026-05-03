@@ -22,45 +22,50 @@ const TIERS = [
   { name: "Platinum", min: 7000,  max: 10000, color: "#8b5cf6" },
 ];
 
+const NEUTRAL_ICON_BG = "rgba(255,255,255,0.06)";
+const NEUTRAL_ICON_COLOR = "#ffffff";
+const NEUTRAL_TAG_BG = "rgba(255,255,255,0.08)";
+const NEUTRAL_TAG_COLOR = "rgba(255,255,255,0.85)";
+
 const REDEEM_OFFERS = [
   {
     id: "r1",
     icon: "percent",
-    iconBg: "rgba(59,130,246,0.15)",
-    iconColor: "#60a5fa",
+    iconBg: NEUTRAL_ICON_BG,
+    iconColor: NEUTRAL_ICON_COLOR,
     title: "5% Cashback",
     desc: "On next transaction",
     points: 500,
     tag: "Popular",
-    tagColor: "#60a5fa",
+    tagColor: NEUTRAL_TAG_COLOR,
   },
   {
     id: "r2",
     icon: "coffee",
-    iconBg: "rgba(245,158,11,0.15)",
-    iconColor: "#fbbf24",
+    iconBg: NEUTRAL_ICON_BG,
+    iconColor: NEUTRAL_ICON_COLOR,
     title: "Free Coffee",
     desc: "At any partner café",
     points: 300,
     tag: "New",
-    tagColor: "#10b981",
+    tagColor: NEUTRAL_TAG_COLOR,
   },
   {
     id: "r3",
     icon: "shopping-bag",
-    iconBg: "rgba(219,39,119,0.15)",
-    iconColor: "#f472b6",
+    iconBg: NEUTRAL_ICON_BG,
+    iconColor: NEUTRAL_ICON_COLOR,
     title: "€10 Voucher",
     desc: "Valid at 200+ stores",
     points: 1000,
     tag: "Hot",
-    tagColor: "#f87171",
+    tagColor: NEUTRAL_TAG_COLOR,
   },
   {
     id: "r4",
     icon: "zap",
-    iconBg: "rgba(16,185,129,0.15)",
-    iconColor: "#34d399",
+    iconBg: NEUTRAL_ICON_BG,
+    iconColor: NEUTRAL_ICON_COLOR,
     title: "Double Points",
     desc: "For 7 days on all spend",
     points: 750,
@@ -70,17 +75,17 @@ const REDEEM_OFFERS = [
 ];
 
 const PARTNERS = [
-  { id: "p1", name: "Zalando",  icon: "shopping-bag", bg: "rgba(219,39,119,0.15)", color: "#f472b6", cashback: "3%" },
-  { id: "p2", name: "Booking",  icon: "map-pin",      bg: "rgba(59,130,246,0.15)", color: "#60a5fa", cashback: "5%" },
-  { id: "p3", name: "Spotify",  icon: "music",        bg: "rgba(16,185,129,0.15)", color: "#34d399", cashback: "2%" },
-  { id: "p4", name: "Uber",     icon: "navigation",   bg: "rgba(245,158,11,0.15)", color: "#fbbf24", cashback: "4%" },
+  { id: "p1", name: "Zalando",  icon: "shopping-bag", bg: NEUTRAL_ICON_BG, color: NEUTRAL_ICON_COLOR, cashback: "3%" },
+  { id: "p2", name: "Booking",  icon: "map-pin",      bg: NEUTRAL_ICON_BG, color: NEUTRAL_ICON_COLOR, cashback: "5%" },
+  { id: "p3", name: "Spotify",  icon: "music",        bg: NEUTRAL_ICON_BG, color: NEUTRAL_ICON_COLOR, cashback: "2%" },
+  { id: "p4", name: "Uber",     icon: "navigation",   bg: NEUTRAL_ICON_BG, color: NEUTRAL_ICON_COLOR, cashback: "4%" },
 ];
 
 const HISTORY = [
-  { id: "h1", icon: "arrow-up-right", iconBg: "rgba(16,185,129,0.15)",  iconColor: "#10b981", title: "Grocery Spend",      pts: "+120 pts", date: "Today" },
-  { id: "h2", icon: "gift",           iconBg: "rgba(124,58,237,0.15)",   iconColor: "#a78bfa", title: "Referral Bonus",     pts: "+500 pts", date: "Yesterday" },
-  { id: "h3", icon: "minus-circle",   iconBg: "rgba(239,68,68,0.15)",   iconColor: "#f87171", title: "Redeemed Cashback",  pts: "−300 pts", date: "3 days ago" },
-  { id: "h4", icon: "arrow-up-right", iconBg: "rgba(16,185,129,0.15)",  iconColor: "#10b981", title: "Online Purchase",    pts: "+85 pts",  date: "5 days ago" },
+  { id: "h1", icon: "arrow-up-right", iconBg: NEUTRAL_ICON_BG, iconColor: NEUTRAL_ICON_COLOR, title: "Grocery Spend",      pts: "+120 pts", date: "Today" },
+  { id: "h2", icon: "gift",           iconBg: NEUTRAL_ICON_BG, iconColor: NEUTRAL_ICON_COLOR, title: "Referral Bonus",     pts: "+500 pts", date: "Yesterday" },
+  { id: "h3", icon: "minus-circle",   iconBg: NEUTRAL_ICON_BG, iconColor: NEUTRAL_ICON_COLOR, title: "Redeemed Cashback",  pts: "−300 pts", date: "3 days ago" },
+  { id: "h4", icon: "arrow-up-right", iconBg: NEUTRAL_ICON_BG, iconColor: NEUTRAL_ICON_COLOR, title: "Online Purchase",    pts: "+85 pts",  date: "5 days ago" },
 ];
 
 const CURRENT_POINTS = 2340;
@@ -209,7 +214,7 @@ export default function RewardsScreen() {
               onPress={() => setRedeeming(redeeming === offer.id ? null : offer.id)}
             >
               {offer.tag ? (
-                <View style={[styles.offerTag, { backgroundColor: offer.tagColor + "22" }]}>
+                <View style={[styles.offerTag, { backgroundColor: NEUTRAL_TAG_BG }]}>
                   <Text style={[styles.offerTagText, { color: offer.tagColor }]}>{offer.tag}</Text>
                 </View>
               ) : null}
@@ -254,8 +259,8 @@ export default function RewardsScreen() {
                 <Feather name={p.icon as any} size={22} color={p.color} />
               </View>
               <Text style={[styles.partnerName, { color: colors.foreground }]}>{p.name}</Text>
-              <View style={[styles.partnerBadge, { backgroundColor: "rgba(99,102,241,0.15)" }]}>
-                <Text style={[styles.partnerCashback, { color: "#818cf8" }]}>{p.cashback}</Text>
+              <View style={[styles.partnerBadge, { backgroundColor: NEUTRAL_TAG_BG }]}>
+                <Text style={[styles.partnerCashback, { color: "#ffffff" }]}>{p.cashback}</Text>
               </View>
               <Text style={[styles.partnerLabel, { color: colors.mutedForeground }]}>cashback</Text>
             </TouchableOpacity>

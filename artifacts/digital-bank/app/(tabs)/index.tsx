@@ -1,4 +1,4 @@
-import { Feather, FontAwesome5, Ionicons } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -317,17 +317,6 @@ export default function HomeScreen() {
 
             <TouchableOpacity
               activeOpacity={0.85}
-              onPress={() => router.push("/account-details")}
-              style={[styles.pillBtn, { backgroundColor: "#cdf6ec" }]}
-            >
-              <View style={styles.pillIcon}>
-                <FontAwesome5 name="dollar-sign" size={13} color="#0a0a0a" />
-              </View>
-              <Text style={styles.pillLabel}>PAY</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.85}
               onPress={() => handleAction("receive")}
               style={[styles.pillBtn, { backgroundColor: "#cdc4ff" }]}
             >
@@ -340,12 +329,12 @@ export default function HomeScreen() {
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => router.push("/account-details")}
-              style={[styles.pillBtn, { backgroundColor: "#ffd6ef" }]}
+              style={[styles.pillBtn, { backgroundColor: "#cdf6ec" }]}
             >
               <View style={styles.pillIcon}>
-                <Feather name="more-horizontal" size={16} color="#0a0a0a" />
+                <Feather name="credit-card" size={14} color="#0a0a0a" />
               </View>
-              <Text style={styles.pillLabel}>MORE</Text>
+              <Text style={styles.pillLabel}>DETAILS</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>

@@ -634,6 +634,37 @@ export default function ChatScreen() {
     }
   }, [isRecording]);
 
+  const playBase64Audio = useCallback(async (base64: string) => {
+    if (Platform.OS === "web") {
+      try {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const blob = new Blob([bytes], { type: "audio/mpeg" });
+        const url = URL.createObjectURL(blob);
+        const audio = new (window as unknown as { Audio: typeof globalThis.Audio }).Audio(url);
+        audio.onended = () => URL.revokeObjectURL(url);
+        audio.onerror = () => URL.revokeObjectURL(url);
+        await audio.play();
+      } catch {}
+      return;
+    }
+    try { await ttsSoundRef.current?.unloadAsync(); } catch {}
+    ttsSoundRef.current = null;
+    await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
+    const { sound } = await Audio.Sound.createAsync(
+      { uri: `data:audio/mpeg;base64,${base64}` },
+      { shouldPlay: true }
+    );
+    ttsSoundRef.current = sound;
+    sound.setOnPlaybackStatusUpdate((status) => {
+      if (status.isLoaded && status.didJustFinish) {
+        sound.unloadAsync().catch(() => {});
+        if (ttsSoundRef.current === sound) ttsSoundRef.current = null;
+      }
+    });
+  }, []);
+
   const speakReply = useCallback(async (text: string) => {
     if (!text || !text.trim()) return;
     try {
@@ -645,22 +676,9 @@ export default function ChatScreen() {
       if (!res.ok) return;
       const data = (await res.json()) as { audio?: string };
       if (!data.audio) return;
-      try { await ttsSoundRef.current?.unloadAsync(); } catch {}
-      ttsSoundRef.current = null;
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
-      const { sound } = await Audio.Sound.createAsync(
-        { uri: `data:audio/mpeg;base64,${data.audio}` },
-        { shouldPlay: true }
-      );
-      ttsSoundRef.current = sound;
-      sound.setOnPlaybackStatusUpdate((status) => {
-        if (status.isLoaded && status.didJustFinish) {
-          sound.unloadAsync().catch(() => {});
-          if (ttsSoundRef.current === sound) ttsSoundRef.current = null;
-        }
-      });
+      await playBase64Audio(data.audio);
     } catch {}
-  }, []);
+  }, [playBase64Audio]);
 
   const sendMessage = useCallback(async (text?: string, imageUri?: string, viaVoice?: boolean) => {
     const content = (text || input).trim();
@@ -767,7 +785,7 @@ export default function ChatScreen() {
         ...prev,
       ]);
       setStreamingContent("");
-      if (viaVoice) speakReply(full);
+      speakReply(full);
     } catch (err) {
       const reason = err instanceof Error ? err.message : "Unknown error";
       console.warn("[chat] send failed:", reason);
@@ -1074,20 +1092,7 @@ export default function ChatScreen() {
       });
 
       if (data.audio) {
-        try { await ttsSoundRef.current?.unloadAsync(); } catch {}
-        ttsSoundRef.current = null;
-        await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
-        const { sound } = await Audio.Sound.createAsync(
-          { uri: `data:audio/mpeg;base64,${data.audio}` },
-          { shouldPlay: true }
-        );
-        ttsSoundRef.current = sound;
-        sound.setOnPlaybackStatusUpdate((status) => {
-          if (status.isLoaded && status.didJustFinish) {
-            sound.unloadAsync().catch(() => {});
-            if (ttsSoundRef.current === sound) ttsSoundRef.current = null;
-          }
-        });
+        await playBase64Audio(data.audio);
       }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -1103,7 +1108,7 @@ export default function ChatScreen() {
       setIsTranscribing(false);
       setIsLoading(false);
     }
-  }, []);
+  }, [playBase64Audio]);
 
   const startRecording = async () => {
     try {

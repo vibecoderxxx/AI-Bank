@@ -353,27 +353,37 @@ function PaymentCard({
       </View>
 
       {pending && (
-        <View style={styles.payActions}>
-          <TouchableOpacity onPress={onCancel} activeOpacity={0.7} hitSlop={8}>
-            <Text style={styles.payTextLink}>Decline</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={onCancel} activeOpacity={0.7} hitSlop={8}>
-            <Text style={styles.payTextLink}>Edit</Text>
-          </TouchableOpacity>
-          <View style={{ flex: 1 }} />
-          <TouchableOpacity onPress={onConfirm} activeOpacity={0.85}>
-            <LinearGradient
-              colors={["#6B099C", "#BD1FB8", "#d048cb"]}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={styles.payApproveBorder}
-            >
-              <View style={styles.payApproveInner}>
-                <Text style={styles.payApproveText}>{data.kind === "request" ? "Send request" : "Approve"}</Text>
-              </View>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
+        <>
+          <View style={styles.payConfirmRow}>
+            <Feather name="alert-circle" size={14} color="rgba(255,255,255,0.55)" />
+            <Text style={styles.payConfirmText}>
+              {data.kind === "request"
+                ? `Request €${data.amount.toFixed(2)} from ${data.recipientName} — confirm?`
+                : `Send €${data.amount.toFixed(2)} to ${data.recipientName} — confirm?`}
+            </Text>
+          </View>
+          <View style={styles.payActions}>
+            <TouchableOpacity onPress={onCancel} activeOpacity={0.7} hitSlop={8}>
+              <Text style={styles.payTextLink}>Decline</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={onCancel} activeOpacity={0.7} hitSlop={8}>
+              <Text style={styles.payTextLink}>Edit</Text>
+            </TouchableOpacity>
+            <View style={{ flex: 1 }} />
+            <TouchableOpacity onPress={onConfirm} activeOpacity={0.85}>
+              <LinearGradient
+                colors={["#6B099C", "#BD1FB8", "#d048cb"]}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={styles.payApproveBorder}
+              >
+                <View style={styles.payApproveInner}>
+                  <Text style={styles.payApproveText}>{data.kind === "request" ? "Send request" : "Approve"}</Text>
+                </View>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </>
       )}
 
       {confirmed && (
@@ -2205,11 +2215,27 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 3,
   },
+  payConfirmRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.06)",
+  },
+  payConfirmText: {
+    flex: 1,
+    color: "rgba(255,255,255,0.78)",
+    fontSize: 13,
+    fontFamily: "Raleway_500Medium",
+    lineHeight: 18,
+  },
   payActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.lg,
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
   },
   payTextLink: {
     color: "#7c8cff",

@@ -800,10 +800,33 @@ export default function ChatScreen() {
         throw new Error(doneSeen ? "Empty response" : "No data received");
       }
 
-      setMessages((prev) => [
-        { id: (Date.now() + 1).toString(), role: "assistant", content: full },
-        ...prev,
-      ]);
+      const aiPayIntent = parsePaymentIntent(full);
+      const aiReqIntent = !aiPayIntent ? parseRequestIntent(full) : null;
+      const aiMatched = aiPayIntent || aiReqIntent;
+      if (aiMatched) {
+        const cardMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content: "",
+          paymentCard: {
+            kind: aiReqIntent ? "request" : "send",
+            recipientName: aiMatched.contact.name,
+            recipientInitials: aiMatched.contact.initials,
+            recipientColor: aiMatched.contact.color,
+            amount: aiMatched.amount,
+            phone: aiMatched.contact.phone,
+            iban: aiMatched.contact.iban,
+            reference: aiMatched.reference,
+            status: "pending",
+          },
+        };
+        setMessages((prev) => [cardMsg, ...prev]);
+      } else {
+        setMessages((prev) => [
+          { id: (Date.now() + 1).toString(), role: "assistant", content: full },
+          ...prev,
+        ]);
+      }
       setStreamingContent("");
       speakReply(full);
     } catch (err) {
@@ -1102,8 +1125,31 @@ export default function ChatScreen() {
       setMessages((prev) => {
         const filtered = prev.filter((m) => m.id !== placeholderId);
         const next = [...filtered];
+
         if (data.replyText) {
-          next.unshift({ id: (Date.now() + 5).toString(), role: "assistant", content: data.replyText });
+          const voicePayIntent = parsePaymentIntent(data.replyText);
+          const voiceReqIntent = !voicePayIntent ? parseRequestIntent(data.replyText) : null;
+          const voiceMatched = voicePayIntent || voiceReqIntent;
+          if (voiceMatched) {
+            next.unshift({
+              id: (Date.now() + 5).toString(),
+              role: "assistant",
+              content: "",
+              paymentCard: {
+                kind: voiceReqIntent ? "request" : "send",
+                recipientName: voiceMatched.contact.name,
+                recipientInitials: voiceMatched.contact.initials,
+                recipientColor: voiceMatched.contact.color,
+                amount: voiceMatched.amount,
+                phone: voiceMatched.contact.phone,
+                iban: voiceMatched.contact.iban,
+                reference: voiceMatched.reference,
+                status: "pending",
+              },
+            });
+          } else {
+            next.unshift({ id: (Date.now() + 5).toString(), role: "assistant", content: data.replyText });
+          }
         }
         if (data.userText) {
           next.unshift({ id: (Date.now() + 6).toString(), role: "user", content: data.userText });

@@ -319,10 +319,12 @@ function PaymentCard({
   data,
   onConfirm,
   onCancel,
+  onEdit,
 }: {
   data: PaymentCardData;
   onConfirm: () => void;
   onCancel: () => void;
+  onEdit: () => void;
 }) {
   const confirmed = data.status === "confirmed";
   const cancelled = data.status === "cancelled";
@@ -378,7 +380,7 @@ function PaymentCard({
             <TouchableOpacity onPress={onCancel} activeOpacity={0.7} hitSlop={8}>
               <Text style={styles.payTextLink}>Decline</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={onCancel} activeOpacity={0.7} hitSlop={8}>
+            <TouchableOpacity onPress={onEdit} activeOpacity={0.7} hitSlop={8}>
               <Text style={styles.payTextLink}>Edit</Text>
             </TouchableOpacity>
             <View style={{ flex: 1 }} />
@@ -560,6 +562,7 @@ function ChatBubble({
   message,
   onConfirmPayment,
   onCancelPayment,
+  onEditPayment,
   onTikkieCopy,
   onTikkieShare,
   onTikkieMarkPaid,
@@ -567,6 +570,7 @@ function ChatBubble({
   message: Message;
   onConfirmPayment: (id: string) => void;
   onCancelPayment: (id: string) => void;
+  onEditPayment: (id: string) => void;
   onTikkieCopy: (id: string) => void;
   onTikkieShare: (id: string) => void;
   onTikkieMarkPaid: (id: string) => void;
@@ -610,6 +614,7 @@ function ChatBubble({
             data={message.paymentCard!}
             onConfirm={() => onConfirmPayment(message.id)}
             onCancel={() => onCancelPayment(message.id)}
+            onEdit={() => onEditPayment(message.id)}
           />
         )}
         {hasTikkieCard && (
@@ -1401,18 +1406,42 @@ export default function ChatScreen() {
     });
   }, []);
 
+  const handleEditPayment = useCallback((messageId: string) => {
+    const target = messagesRef.current.find((m) => m.id === messageId);
+    if (!target?.paymentCard || target.paymentCard.status !== "pending") return;
+
+    const card = target.paymentCard;
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.paymentCard
+          ? { ...m, paymentCard: { ...m.paymentCard, status: "cancelled" as const } }
+          : m
+      )
+    );
+
+    router.push({
+      pathname: "/transfer",
+      params: {
+        amount: card.amount.toString(),
+        name: card.recipientName,
+        iban: card.iban || "",
+      },
+    });
+  }, []);
+
   const renderItem = useCallback(
     ({ item }: { item: Message }) => (
       <ChatBubble
         message={item}
         onConfirmPayment={handleConfirmPayment}
         onCancelPayment={handleCancelPayment}
+        onEditPayment={handleEditPayment}
         onTikkieCopy={handleTikkieCopy}
         onTikkieShare={handleTikkieShare}
         onTikkieMarkPaid={handleTikkieMarkPaid}
       />
     ),
-    [handleConfirmPayment, handleCancelPayment, handleTikkieCopy, handleTikkieShare, handleTikkieMarkPaid]
+    [handleConfirmPayment, handleCancelPayment, handleEditPayment, handleTikkieCopy, handleTikkieShare, handleTikkieMarkPaid]
   );
   const keyExtractor = useCallback((item: Message) => item.id, []);
   const isEmpty = messages.length === 0 && !isLoading;

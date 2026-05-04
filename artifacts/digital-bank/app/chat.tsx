@@ -182,15 +182,27 @@ function parseTikkieIntent(text: string): { amount: number; note: string } | nul
 }
 
 function parsePaymentIntent(text: string): { contact: Contact; amount: number; reference?: string } | null {
-  const mentionMatch = text.match(/@([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+)?)/);
-  if (!mentionMatch) return null;
+  let contact: Contact | undefined;
 
-  const mentionedName = mentionMatch[1].trim().toLowerCase();
-  const contact = CONTACTS.find((c) => {
-    const full = c.name.toLowerCase();
-    const first = full.split(" ")[0];
-    return full === mentionedName || full.startsWith(mentionedName) || first === mentionedName;
-  });
+  const mentionMatch = text.match(/@([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+)?)/);
+  if (mentionMatch) {
+    const mentionedName = mentionMatch[1].trim().toLowerCase();
+    contact = CONTACTS.find((c) => {
+      const full = c.name.toLowerCase();
+      const first = full.split(" ")[0];
+      return full === mentionedName || full.startsWith(mentionedName) || first === mentionedName;
+    });
+  }
+
+  if (!contact) {
+    const lower = text.toLowerCase();
+    contact = CONTACTS.find((c) => {
+      const full = c.name.toLowerCase();
+      const first = full.split(" ")[0];
+      return lower.includes(full) || lower.includes(first);
+    });
+  }
+
   if (!contact) return null;
 
   // Require either a CURRENCY-marked amount, or a payment verb followed

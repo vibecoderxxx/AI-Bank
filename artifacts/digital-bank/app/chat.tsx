@@ -2199,6 +2199,8 @@ const styles = StyleSheet.create({
   payApproveInner: {
     backgroundColor: "#1a1530",
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
   },

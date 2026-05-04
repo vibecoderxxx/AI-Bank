@@ -354,6 +354,7 @@ export default function TransferScreen() {
         visible={faceVisible}
         amount={parseFloat(amount) || 0}
         recipientName={recipientName || normalizeIban(recipientIban).slice(0, 8)}
+        recipientIban={normalizeIban(recipientIban) ? formatIban(recipientIban) : undefined}
         onSuccess={completeTransfer}
         onCancel={() => setFaceVisible(false)}
       />

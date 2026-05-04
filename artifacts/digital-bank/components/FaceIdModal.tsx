@@ -20,6 +20,8 @@ interface Props {
   visible: boolean;
   amount: number;
   recipientName: string;
+  recipientIban?: string;
+  recipientPhone?: string;
   onSuccess: () => void;
   onCancel: () => void;
 }
@@ -28,6 +30,8 @@ export default function FaceIdModal({
   visible,
   amount,
   recipientName,
+  recipientIban,
+  recipientPhone,
   onSuccess,
   onCancel,
 }: Props) {
@@ -168,6 +172,23 @@ export default function FaceIdModal({
 
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.subtitle}>{subtitle}</Text>
+
+          {(recipientIban || recipientPhone) && (
+            <View style={styles.detailsCard}>
+              {recipientIban ? (
+                <View style={styles.detailRow}>
+                  <Feather name="credit-card" size={12} color="rgba(255,255,255,0.5)" />
+                  <Text style={styles.detailText} numberOfLines={1}>{recipientIban}</Text>
+                </View>
+              ) : null}
+              {recipientPhone ? (
+                <View style={styles.detailRow}>
+                  <Feather name="phone" size={12} color="rgba(255,255,255,0.5)" />
+                  <Text style={styles.detailText}>{recipientPhone}</Text>
+                </View>
+              ) : null}
+            </View>
+          )}
 
           <View style={styles.dotsRow}>
             <View style={[styles.dot, phase !== "scanning" && styles.dotDone]} />
@@ -336,6 +357,28 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.45)",
   },
   dotDone: { backgroundColor: "#22d3ee" },
+  detailsCard: {
+    width: "100%",
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: 14,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.lg,
+    gap: 6,
+  },
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  detailText: {
+    color: "rgba(255,255,255,0.72)",
+    fontSize: 12,
+    fontFamily: "Raleway_500Medium",
+    flexShrink: 1,
+  },
   cancelBtn: { paddingVertical: spacing.sm, paddingHorizontal: spacing.xxl },
   cancelText: { color: "rgba(255,255,255,0.7)", fontSize: 14, fontFamily: "Raleway_600SemiBold" },
 });

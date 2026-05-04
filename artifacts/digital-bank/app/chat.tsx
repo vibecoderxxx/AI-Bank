@@ -100,6 +100,7 @@ interface PaymentCardData {
   recipientColor: string;
   amount: number;
   phone: string;
+  iban: string;
   reference?: string;
   status: "pending" | "confirmed" | "cancelled";
 }
@@ -127,16 +128,17 @@ interface Contact {
   initials: string;
   color: string;
   phone: string;
+  iban: string;
 }
 
 const CONTACTS: Contact[] = [
-  { id: "1", name: "Emma Larsson",   initials: "EL", color: "#6366f1", phone: "+33 6 12 34 56**" },
-  { id: "2", name: "Marco Ricci",    initials: "MR", color: "#10b981", phone: "+39 320 5567 89**" },
-  { id: "3", name: "Priya Nair",     initials: "PN", color: "#f59e0b", phone: "+91 98 7654 32**" },
-  { id: "4", name: "James Müller",   initials: "JM", color: "#ef4444", phone: "+49 171 2345 67**" },
-  { id: "5", name: "Sofia Andersen", initials: "SA", color: "#8b5cf6", phone: "+45 22 33 44 5**" },
-  { id: "6", name: "Luca Ferrari",   initials: "LF", color: "#0ea5e9", phone: "+39 333 1122 33**" },
-  { id: "7", name: "Amelia Chen",    initials: "AC", color: "#ec4899", phone: "+60 16 2345 67**" },
+  { id: "1", name: "Emma Larsson",   initials: "EL", color: "#6366f1", phone: "+33 6 12 34 56**", iban: "FR76 3000 6000 0112 3456 7890 189" },
+  { id: "2", name: "Marco Ricci",    initials: "MR", color: "#10b981", phone: "+39 320 5567 89**", iban: "IT60 X054 2811 1010 0000 0123 456" },
+  { id: "3", name: "Priya Nair",     initials: "PN", color: "#f59e0b", phone: "+91 98 7654 32**", iban: "DE89 3704 0044 0532 0130 00" },
+  { id: "4", name: "James Müller",   initials: "JM", color: "#ef4444", phone: "+49 171 2345 67**", iban: "DE27 1007 0024 0066 4440 00" },
+  { id: "5", name: "Sofia Andersen", initials: "SA", color: "#8b5cf6", phone: "+45 22 33 44 5**", iban: "DK50 0040 0440 1162 43" },
+  { id: "6", name: "Luca Ferrari",   initials: "LF", color: "#0ea5e9", phone: "+39 333 1122 33**", iban: "IT40 S054 2811 1010 0000 0654 321" },
+  { id: "7", name: "Amelia Chen",    initials: "AC", color: "#ec4899", phone: "+60 16 2345 67**", iban: "NL91 ABNA 0417 1643 00" },
 ];
 
 function parseRequestIntent(text: string): { contact: Contact; amount: number; reference?: string } | null {
@@ -339,7 +341,14 @@ function PaymentCard({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.payRecipientName}>{data.recipientName}</Text>
-          <Text style={styles.payRecipientMeta}>{data.phone}</Text>
+          <View style={styles.payDetailRow}>
+            <Feather name="credit-card" size={11} color="rgba(255,255,255,0.5)" />
+            <Text style={styles.payRecipientMeta} numberOfLines={1}>{data.iban}</Text>
+          </View>
+          <View style={styles.payDetailRow}>
+            <Feather name="phone" size={11} color="rgba(255,255,255,0.5)" />
+            <Text style={styles.payRecipientMeta}>{data.phone}</Text>
+          </View>
         </View>
       </View>
 
@@ -735,6 +744,7 @@ export default function ChatScreen() {
           recipientColor: matched.contact.color,
           amount: matched.amount,
           phone: matched.contact.phone,
+          iban: matched.contact.iban,
           reference: matched.reference,
           status: "pending",
         },
@@ -1664,6 +1674,8 @@ export default function ChatScreen() {
         visible={!!faceIdCard}
         amount={faceIdCard?.amount ?? 0}
         recipientName={faceIdCard?.recipientName ?? ""}
+        recipientIban={faceIdCard?.iban}
+        recipientPhone={faceIdCard?.phone}
         onSuccess={() => {
           const id = faceIdMessageId;
           setFaceIdMessageId(null);
@@ -2182,9 +2194,16 @@ const styles = StyleSheet.create({
   },
   payRecipientMeta: {
     color: "rgba(255,255,255,0.72)",
-    fontSize: 12,
+    fontSize: 11,
     fontFamily: "Raleway_400Regular",
     marginTop: 0,
+    flexShrink: 1,
+  },
+  payDetailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 3,
   },
   payActions: {
     flexDirection: "row",

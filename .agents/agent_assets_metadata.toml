@@ -53,3 +53,87 @@ id = "KBLmMBg83DyxB7y_7_Ghm"
 uri = "file://.local/outputs/AI-Bank-Assistant.pptx"
 type = "slides"
 title = "AI Bank Assistant.pptx"
+
+[[outputs]]
+id = "jA9vRoDngqOTENS7L5ZGK"
+uri = "file://screenshots/lulu-bank-screens.tar.gz"
+type = "unspecified"
+title = "All 13 LULU Bank screens (tar.gz)"
+
+[[outputs]]
+id = "sSONH1_FQoOMNioDo3tHd"
+uri = "file://screenshots/digital-bank/01-home.jpg"
+type = "image"
+title = "01 — Home"
+
+[[outputs]]
+id = "P-4wDaCP6nN1VLCfUKzdV"
+uri = "file://screenshots/digital-bank/02-transactions.jpg"
+type = "image"
+title = "02 — Activity / Transactions"
+
+[[outputs]]
+id = "nO5z1eVBcWtLj39pfjQ8a"
+uri = "file://screenshots/digital-bank/03-cards.jpg"
+type = "image"
+title = "03 — Cards"
+
+[[outputs]]
+id = "9uhDOzq6VwhgDIYF9YEsJ"
+uri = "file://screenshots/digital-bank/04-rewards.jpg"
+type = "image"
+title = "04 — Rewards"
+
+[[outputs]]
+id = "R21qLFwBglYX0OnmUzSnB"
+uri = "file://screenshots/digital-bank/05-profile.jpg"
+type = "image"
+title = "05 — Profile"
+
+[[outputs]]
+id = "u-3UzMsvVlYjbhITASmKF"
+uri = "file://screenshots/digital-bank/06-chat.jpg"
+type = "image"
+title = "06 — AI Assistant"
+
+[[outputs]]
+id = "3endoaiGhNQTnSSOQ0JQA"
+uri = "file://screenshots/digital-bank/07-transfer.jpg"
+type = "image"
+title = "07 — Send money"
+
+[[outputs]]
+id = "SktriNH1yR6TunOxPCLDy"
+uri = "file://screenshots/digital-bank/08-request-money.jpg"
+type = "image"
+title = "08 — Request money"
+
+[[outputs]]
+id = "sYqoc6T3WSH2lMzudFRRx"
+uri = "file://screenshots/digital-bank/09-tikkie.jpg"
+type = "image"
+title = "09 — Tikkie"
+
+[[outputs]]
+id = "QD03RyaTYgqPqRghCb0OR"
+uri = "file://screenshots/digital-bank/10-notifications.jpg"
+type = "image"
+title = "10 — Notifications"
+
+[[outputs]]
+id = "BRja_ypVccbrZm8RpKCfE"
+uri = "file://screenshots/digital-bank/11-account-details.jpg"
+type = "image"
+title = "11 — Account details"
+
+[[outputs]]
+id = "M6XpROtH3MgsPwuFu39mR"
+uri = "file://screenshots/digital-bank/12-add-beneficiary.jpg"
+type = "image"
+title = "12 — Add Beneficiary"
+
+[[outputs]]
+id = "CCLddsehnqXdb-k_67cCD"
+uri = "file://screenshots/digital-bank/13-kyc.jpg"
+type = "image"
+title = "13 — KYC / Verify Identity"
